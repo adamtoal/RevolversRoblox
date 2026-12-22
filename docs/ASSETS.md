@@ -31,6 +31,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | `Fire` | `108977478060232` | no | 0.5 s, priority Action2. Play with fade 0: `track:Play(0)`. Marker `Shot` on the first frame. After loading set `track.Priority = Enum.AnimationPriority.Action3`, so it shows during rolls |
 | `DoubleJump` | `138793581152070` | no | 0.55 s, priority Action2. Leaves the right arm alone, so the gun keeps aiming |
 | `RollForward` | `72958491244758` | no | 0.75 s, 14 studs, priority Action2 |
+| `RollBackward` | `131215033140776` | no | 0.75 s, priority Action2. First person only, when rolling backward |
 | `DodgeLeft` | `135403957001086` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `DodgeRight` | `96838673077147` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 

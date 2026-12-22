@@ -31,7 +31,7 @@ group.Actions = {
 }
 
 local animations: { [string]: Animation } = {}
-for _, name in { "DoubleJump", "RollForward", "DodgeLeft", "DodgeRight" } do
+for _, name in { "DoubleJump", "RollForward", "RollBackward", "DodgeLeft", "DodgeRight" } do
 	local animation = Instance.new("Animation")
 	animation.AnimationId = (Animations :: any)[name]
 	animations[name] = animation
@@ -114,11 +114,13 @@ local function simulateAbilities(player: Player, humanoid: Humanoid, root: BaseP
 			local faceAction = getAction(context, "FaceCameraAction")
 			if faceAction ~= nil and faceAction:GetState() == true then
 				-- First person: the body keeps facing the camera, so pick the animation by direction.
-				-- Sideways uses Adam's side rolls; backward has no animation yet and uses the forward roll.
+				-- Sideways uses Adam's side rolls, backward his backward roll.
 				local side = direction:Dot(facing:Cross(Vector3.yAxis)) -- +1 = right, -1 = left
 				if math.abs(side) > SIDE_ROLL then
 					duration = Movement.DodgeDuration
 					animation = if side > 0 then "DodgeRight" else "DodgeLeft"
+				elseif direction:Dot(facing) < 0 then
+					animation = "RollBackward"
 				end
 			else
 				-- Third person: turn to face the roll, so the forward roll matches it.
