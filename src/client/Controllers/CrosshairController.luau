@@ -2,8 +2,9 @@
 -- Crosshair where the player aims: four short lines around a gap, plus a centre dot (see
 -- "Reference images/image.png"). It sits at the mouse cursor in third person, or the screen centre in
 -- first person or on a controller (CameraController decides). Call CrosshairController.kick() when the
--- player fires: the gap widens, then shrinks back, and a ring of dots fills in until the revolver is
--- ready again. CrosshairController.hitMarker() flashes a red X when the server confirms a kill.
+-- player fires: the crosshair is replaced by a ring of dots that fills in until the revolver is ready
+-- again, then the crosshair returns. (The gap kick still runs but is hidden behind the ring while
+-- FireCooldown is longer than CrosshairKickRecover.) CrosshairController.hitMarker() flashes a red X when the server confirms a kill.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -69,7 +70,8 @@ function CrosshairController.start()
 	local right = newBar(root, horizontal)
 	local up = newBar(root, vertical)
 	local down = newBar(root, vertical)
-	newBar(root, UDim2.fromOffset(thickness, thickness)) -- centre dot
+	local dot = newBar(root, UDim2.fromOffset(thickness, thickness)) -- centre dot
+	local crosshair = { left, right, up, down, dot }
 
 	-- Cooldown ring: dots clockwise from the top, lit as the cooldown runs out.
 	local ring: { Frame } = {}
@@ -106,12 +108,16 @@ function CrosshairController.start()
 		up.Position = UDim2.fromOffset(0, -offset)
 		down.Position = UDim2.fromOffset(0, offset)
 
-		-- Cooldown ring, shown only while cooling down. Timed locally from when the shot showed.
+		-- While cooling down, the ring replaces the crosshair. Timed locally from when the shot showed.
 		local cooldown = (os.clock() - kickedAt) / Combat.FireCooldown
+		local coolingDown = cooldown < 1
 		local lit = math.floor(math.clamp(cooldown, 0, 1) * RING_DOTS)
-		for i, dot in ring do
-			dot.Visible = cooldown < 1
-			dot.BackgroundTransparency = if i <= lit then 0 else 0.75
+		for i, ringDot in ring do
+			ringDot.Visible = coolingDown
+			ringDot.BackgroundTransparency = if i <= lit then 0 else 0.75
+		end
+		for _, bar in crosshair do
+			bar.Visible = not coolingDown
 		end
 
 		local showHit = os.clock() - hitAt < HIT_MARKER_TIME
