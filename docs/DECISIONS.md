@@ -3,10 +3,21 @@
 Newest first within each section. Values marked "tunable" live in `src/shared/Config/`.
 
 ## Milestone status
-- **0 - Project foundation:** built, waiting for Studio test and approval (2026-12-21).
-- 1 - Core combat prototype: not started.
+- **1A - Server Authority setup, revolver in hand, Hold, walk speed:** built, waiting for test and approval (2026-12-21).
+- **0 - Project foundation:** passed (2026-12-21).
+- Next: 1B camera and crosshair, 1C shooting, 1D movement abilities, 1E two-player playtest.
 
 ## Decided
+- 2026-12-21: Server Authority is on (`Workspace.AuthorityMode = Server`). All gameplay that must be
+  predicted and checked (movement, abilities, firing, cooldowns) lives in `Shared/Simulation` groups
+  (`PlayerMovement`, `Combat`) and follows Roblox's Simulation template. Gameplay input goes through
+  InputActions in each player's `GameplayContext`, not UserInputService. Services/Controllers are
+  for everything outside the simulation (spawning the revolver, rounds, UI, effects).
+- 2026-12-21: Character Controller Library not used for now: roll and dodge would need its Studio beta.
+  Movement abilities are built in `Simulation/PlayerMovement` instead.
+- 2026-12-21: Separate animation clips (not an animation graph). adamtoal has already uploaded them.
+- 2026-12-21: The revolver is cloned into the character as a Model named `Revolver`, attached by a
+  Motor6D `Frame` in `RightHand` (docs/ASSETS.md). Everyone uses the `Base` skin until Milestone 5.
 - 2026-12-21: The game is an original revolver arena shooter. Maps, models, art and name are original
   designs, not copies of another game.
 - 2026-12-21: vrzxc owns all code in `src/`; adamtoal owns models, animations and maps and writes no code.
@@ -16,11 +27,9 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - 2026-12-21: Animations play in place; code moves the character. The server never waits on animations.
 
 ## Open (decide before the milestone that needs it)
-- Before Milestone 1: use Roblox's Server Authority mode and the Character Controller Library?
-  Both are Roblox's current recommendation and would change how movement, abilities and anti-cheat work.
-- Before Milestone 1: one animation graph (driven by parameters) instead of separate clips? Roblox now
-  recommends graphs; it changes what adamtoal builds.
-- Before adamtoal lays out maps: double jump height and roll distance (placeholders in Config/Movement).
+- Avatar accessories (hats, back items) still show on players. The brief wants standard silhouettes;
+  decide before Cowboy/Sheriff characters go in.
+- Before adamtoal lays out maps: double jump height (placeholder in Config/Movement).
 - Shared ability cooldown: 2.5-3 s in the brief vs a faster roll. Test both.
 - FFA score cap, tie rules, minimum players.
 - Who builds the UI.
