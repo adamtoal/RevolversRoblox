@@ -3,8 +3,8 @@
 --   Running: fixed speed. Third person: the character turns toward where it walks (Roblox's normal
 --   behaviour). First person: it faces the camera, so the gun stays in view.
 --   Abilities, all on one shared cooldown (Config/Movement.SharedAbilityCooldown):
---     double jump (jump again in the air, once per time in the air), roll forward, dodge left/right
---     (on the ground only). Adam's animations play in place; this code moves the character.
+--     double jump (jump again in the air, once per time in the air) and roll (toward where you move)
+--     on the ground only. Adam's animations play in place; this code moves the character.
 -- The server runs the same code, so it decides cooldowns, distances and speeds: a modified client
 -- can't dash farther or more often.
 
@@ -21,14 +21,12 @@ local group = {}
 group.Actions = {
 	-- Where shots go: the direction from the gun's muzzle to the aim point, sent by CameraController every frame.
 	{ Name = "AimAction", Type = Enum.InputActionType.Direction3D, Scriptable = true },
-	-- The camera's look direction, always. Dodges go left/right of it; in first person the character faces
-	-- it. Kept apart from AimAction so the body doesn't turn when the aim point gets nearer or farther.
+	-- The camera's look direction, always. In first person the character faces it.
+	-- Kept apart from AimAction so the body doesn't turn when the aim point gets nearer or farther.
 	{ Name = "LookAction", Type = Enum.InputActionType.Direction3D, Scriptable = true },
 	-- True in first person: face LookAction. False in third person: turn toward where you walk.
 	{ Name = "FaceCameraAction", Type = Enum.InputActionType.Bool, Scriptable = true },
-	{ Name = "RollAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.R, Enum.KeyCode.ButtonB } },
-	{ Name = "DodgeLeftAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.Q, Enum.KeyCode.ButtonL1 } },
-	{ Name = "DodgeRightAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.E, Enum.KeyCode.ButtonR1 } },
+	{ Name = "RollAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl, Enum.KeyCode.ButtonB } },
 	-- Double jump uses Roblox's built-in JumpAction (Space, controller A), so it needs no action here.
 }
 
@@ -53,6 +51,8 @@ end
 local BOX_SIZE = Vector3.new(2, 4, 1)
 local BOX_RAISE = 0.3 -- box centre above the root
 local WALL_GAP = 0.1 -- stop this far short of a wall
+-- First person: a roll this far sideways (0-1) plays a side roll instead of the forward roll.
+local SIDE_ROLL = 0.7
 local castParams = RaycastParams.new()
 castParams.FilterType = Enum.RaycastFilterType.Exclude
 
@@ -92,8 +92,6 @@ local function simulateAbilities(player: Player, humanoid: Humanoid, root: BaseP
 	-- Read every press each step, so a press held from before the cooldown ended doesn't count later.
 	local jumpPressed = pressed(root, player:FindFirstChild("JumpAction", true) :: InputAction?, "JumpWasHeld")
 	local rollPressed = pressed(root, getAction(context, "RollAction"), "RollWasHeld")
-	local leftPressed = pressed(root, getAction(context, "DodgeLeftAction"), "DodgeLeftWasHeld")
-	local rightPressed = pressed(root, getAction(context, "DodgeRightAction"), "DodgeRightWasHeld")
 
 	local doubleJumped = root:GetAttribute("DoubleJumpUsed") == true
 	if grounded then
@@ -108,20 +106,23 @@ local function simulateAbilities(player: Player, humanoid: Humanoid, root: BaseP
 			doubleJumped = true
 			readyAt = now + Movement.SharedAbilityCooldown
 			playAnimation(humanoid, "DoubleJump")
-		elseif grounded and (rollPressed or leftPressed or rightPressed) then
-			local direction: Vector3, distance: number, duration: number, animation: string
+		elseif grounded and rollPressed then
+			-- Roll toward where you're moving; standing still, toward where the character faces.
 			local facing = flat(root.CFrame.LookVector) or Vector3.zAxis
-			if rollPressed then
-				-- Forward: where the character faces (the camera in first person, the walking direction in third).
-				direction, distance, duration, animation = facing, Movement.RollDistance, Movement.RollDuration, "RollForward"
+			local direction = flat(humanoid.MoveDirection) or facing
+			local distance, duration, animation = Movement.RollDistance, Movement.RollDuration, "RollForward"
+			local faceAction = getAction(context, "FaceCameraAction")
+			if faceAction ~= nil and faceAction:GetState() == true then
+				-- First person: the body keeps facing the camera, so pick the animation by direction.
+				-- Sideways uses Adam's side rolls; backward has no animation yet and uses the forward roll.
+				local side = direction:Dot(facing:Cross(Vector3.yAxis)) -- +1 = right, -1 = left
+				if math.abs(side) > SIDE_ROLL then
+					distance, duration = Movement.DodgeDistance, Movement.DodgeDuration
+					animation = if side > 0 then "DodgeRight" else "DodgeLeft"
+				end
 			else
-				-- Straight left or right of where the camera faces.
-				local look = cameraLook(context)
-				local forward = if look then flat(look) or facing else facing
-				local right = forward:Cross(Vector3.yAxis)
-				direction = if rightPressed then right else -right
-				distance, duration = Movement.DodgeDistance, Movement.DodgeDuration
-				animation = if rightPressed then "DodgeRight" else "DodgeLeft"
+				-- Third person: turn to face the roll, so the forward roll always matches it.
+				root.CFrame = CFrame.lookAlong(root.Position, direction)
 			end
 			root:SetAttribute("AbilityVelocity", direction * (distance / duration))
 			endsAt = now + duration
