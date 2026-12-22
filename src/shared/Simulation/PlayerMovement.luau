@@ -127,6 +127,7 @@ local function simulateAbilities(player: Player, humanoid: Humanoid, root: BaseP
 				root.CFrame = CFrame.lookAlong(root.Position, direction)
 			end
 			root:SetAttribute("RollDirection", direction)
+			root:SetAttribute("RollAnimation", animation) -- other players' screens play the same one (RemoteAnimationController)
 			endsAt = now + duration
 			busy = true
 			readyAt = now + Movement.SharedAbilityCooldown
