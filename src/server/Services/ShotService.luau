@@ -4,12 +4,12 @@
 -- shot is allowed (alive, cooldown passed). After each simulation step this service sees the new shot,
 -- casts a ray from the shooter's gun muzzle along that direction, and eliminates a living enemy it hits.
 -- The ray starts at the barrel (server's own copy of the gun), never the camera: what counts is where the gun is.
+-- A gun clipping into a wall or corner hits that surface (Revolver.cast).
 -- Then it tells every client, for shot effects and kill feedback.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
@@ -31,9 +31,8 @@ local function isEnemy(a: Player, b: Player): boolean
 end
 
 local function resolveShot(shooter: Player, character: Model, root: BasePart)
-	local muzzle = Revolver.muzzle(character)
 	local direction = root:GetAttribute("ShotDirection")
-	if muzzle == nil or not Validate.direction(direction) then return end
+	if not Validate.direction(direction) then return end
 
 	-- Ignore the shooter, and every HumanoidRootPart: it's an invisible box bigger than the body.
 	local exclude: { Instance } = { character }
@@ -46,9 +45,8 @@ local function resolveShot(shooter: Player, character: Model, root: BasePart)
 	end
 	rayParams.FilterDescendantsInstances = exclude
 
-	local origin = muzzle.WorldPosition
-	local result = Workspace:Raycast(origin, (direction :: Vector3) * Combat.MaxRange, rayParams)
-	local hitPosition = if result then result.Position else origin + (direction :: Vector3) * Combat.MaxRange
+	local hitPosition, result = Revolver.cast(character, direction :: Vector3, Combat.MaxRange, rayParams)
+	if hitPosition == nil then return end
 
 	local victim: Player? = nil
 	if result then

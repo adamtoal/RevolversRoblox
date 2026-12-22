@@ -32,26 +32,21 @@ local shownCount = 0
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
--- Same ray as the server (from the gun muzzle, ignoring the shooter and every HumanoidRootPart), for visuals only.
-local function castFromMuzzle(character: Model, origin: Vector3, direction: Vector3): RaycastResult?
-	local exclude: { Instance } = { character, Workspace.CurrentCamera }
-	for _, other in Players:GetPlayers() do
-		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
-		if root then
-			table.insert(exclude, root)
-		end
-	end
-	rayParams.FilterDescendantsInstances = exclude
-	return Workspace:Raycast(origin, direction * Combat.MaxRange, rayParams)
-end
-
 local function playOwnShot(character: Model, root: BasePart)
 	local direction = root:GetAttribute("ShotDirection")
 	local gunMuzzle = Revolver.muzzle(character)
 	if typeof(direction) ~= "Vector3" or gunMuzzle == nil then return end
-	local origin = gunMuzzle.WorldPosition
-	local result = castFromMuzzle(character, origin, direction)
-	local hitPosition = if result then result.Position else origin + direction * Combat.MaxRange
+	-- Same cast as the server (Revolver.cast, ignoring the shooter and every HumanoidRootPart), for visuals only.
+	local exclude: { Instance } = { character, Workspace.CurrentCamera }
+	for _, other in Players:GetPlayers() do
+		local otherRoot = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+		if otherRoot then
+			table.insert(exclude, otherRoot)
+		end
+	end
+	rayParams.FilterDescendantsInstances = exclude
+	local hitPosition, result = Revolver.cast(character, direction, Combat.MaxRange, rayParams)
+	if hitPosition == nil then return end
 
 	Viewmodel.fired()
 	CrosshairController.kick()

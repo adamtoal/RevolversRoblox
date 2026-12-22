@@ -10,7 +10,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - Next: 1D movement abilities, 1E two-player playtest.
 - Tracers draw instantly (hitscan look); vrzxc changed the tracer in Adam's ShotEffects in Studio (2026-12-21); tell Adam.
 - Fire cooldown 0.75 s (tunable), chosen in playtest instead of the brief's 1.5 s. The cooldown ring replaces the crosshair until the revolver is ready (2026-12-21).
-- 1C: hits are decided only on the server: a ray from the shooter's gun muzzle (not the head or camera) along the aim, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
+- 1C: hits are decided only on the server: a ray from the shooter's gun muzzle (not the head or camera) along the aim; a gun clipping into a wall or corner (anything between the upper torso and the muzzle) hits that surface instead, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
 
 ## Decided
 - 2026-12-21: Third person is free aim: the mouse cursor is the crosshair, you shoot where you click, and
