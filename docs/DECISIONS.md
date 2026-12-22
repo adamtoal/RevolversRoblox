@@ -3,11 +3,16 @@
 Newest first within each section. Values marked "tunable" live in `src/shared/Config/`.
 
 ## Milestone status
-- **1A - Server Authority setup, revolver in hand, Hold, walk speed:** built, waiting for test and approval (2026-12-21).
+- **1B - Shoulder camera, first person, dot crosshair:** built, waiting for test and approval (2026-12-21).
+- **1A - Server Authority setup, revolver in hand, Hold, walk speed:** passed (2026-12-21).
 - **0 - Project foundation:** passed (2026-12-21).
 - Next: 1B camera and crosshair, 1C shooting, 1D movement abilities, 1E two-player playtest.
 
 ## Decided
+- 2026-12-21: Custom camera (`Client/Controllers/CameraController`): shoulder view, V / R3 / scroll for first
+  person, mouse always locked. It sends the camera's look direction through the `AimAction` input; the
+  simulation turns the character to face it (Roblox's AutoRotate is forced off inside the simulation,
+  because writes from outside it get reset on predicted characters).
 - 2026-12-21: Server Authority is on (`Workspace.AuthorityMode = Server`). All gameplay that must be
   predicted and checked (movement, abilities, firing, cooldowns) lives in `Shared/Simulation` groups
   (`PlayerMovement`, `Combat`) and follows Roblox's Simulation template. Gameplay input goes through

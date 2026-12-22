@@ -34,9 +34,16 @@ local function ensureInputContext(player: Player)
 				local action = Instance.new("InputAction")
 				action.Name = spec.Name
 				action.Type = spec.Type
-				for _, key in spec.Keys do
+				for _, key in spec.Keys or {} do
 					local binding = Instance.new("InputBinding")
 					binding.KeyCode = key
+					binding.Parent = action
+				end
+				-- Computed input (e.g. aim direction): one binding a client script drives with binding:Fire(value).
+				if spec.Scriptable then
+					local binding = Instance.new("InputBinding")
+					binding.Name = "Scriptable"
+					binding.Type = Enum.InputBindingType.Scriptable
 					binding.Parent = action
 				end
 				action.Parent = context
