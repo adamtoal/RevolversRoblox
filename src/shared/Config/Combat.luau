@@ -3,7 +3,7 @@
 
 return table.freeze({
 	-- Seconds from one shot until the revolver is ready again. No reload, unlimited ammo.
-	FireCooldown = 1.25,
+	FireCooldown = 0.5,
 
 	-- Longest hitscan shot, in studs. Not decided yet; set high enough to cover a whole map.
 	MaxRange = 1000,
