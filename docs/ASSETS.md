@@ -2,7 +2,7 @@
 
 The names scripts and art both rely on. adamtoal builds these, vrzxc codes against them.
 Draft until both agree. Change a name here first, then in the game.
-In Studio so far: `Revolvers.Base`. Uploaded: all six animations below.
+In Studio so far: `Revolvers.Base`, both characters, the shot effects and the Outpost map. Uploaded: all six animations below.
 
 ## Revolvers: `ReplicatedStorage.Assets.Revolvers.<SkinName>`
 Each skin is a Model. The first one is `Base`.
@@ -39,7 +39,25 @@ IDs will go in one shared config module that vrzxc sets up.
 - The server never waits on an animation or marker to decide anything.
 
 ## Characters: `ReplicatedStorage.Assets.Characters`
-`Cowboy` and `Sheriff`. Standard R15 rigs with identical body sizes, so hitboxes match.
+`Cowboy` and `Sheriff`, finished and in Studio. Standard R15 rigs with identical body sizes, so hitboxes match.
+- **Using one:** clone it, name it after the player, set `player.Character`, then parent it to Workspace. Players' own avatars are not used.
+- `Outfit` holds the hat, face, hair, boots and so on, each welded to one body part. They have `CanQuery`, `CanCollide` and `CanTouch` off,
+  so rays pass through them and hit the body. Keep it that way: hats must not count as headshots.
+- The real `Head` is invisible on purpose (`Transparency = 1`) and is still the headshot hitbox. The visible head is `Outfit.Face`.
+  Code that hides or fades a character must not reset `Head.Transparency` to 0.
+- The revolver is not included. Attach it with the steps above.
+
+## Shot effects: `ReplicatedStorage.Assets.Effects`
+Muzzle flash, bullet tracer and impacts. Built by adamtoal in Studio; code only calls one function, on the client:
+
+`require(ReplicatedStorage.Assets.Effects.ShotEffects).play(muzzle, hitPosition, hitNormal, hitPart)`
+
+- `muzzle`: the gun's `Frame.Muzzle` attachment. In first person the real gun is hidden, so pass a CFrame from the viewmodel instead:
+  `viewFrame.CFrame * revolver.Frame.Muzzle.CFrame`.
+- `hitNormal` and `hitPart` are `nil` on a miss. Pass the end of the ray as `hitPosition`; only the impact is skipped.
+- It picks the impact itself: a bright pop on characters, dust in the surface's colour on the map.
+- Visual only, it decides nothing. Call it once per shot and from outside the simulation, or a resimulated step replays it.
+- Play it on every client, so other players see the tracer too.
 
 ## Maps: `ServerStorage.Maps.<MapName>`
 Each map is a Model with:
@@ -48,9 +66,10 @@ Each map is a Model with:
   String attribute `Team` = `Cowboys`, `Sheriffs` or `Any`
 - `Bounds`: one invisible Part around the playable area
 
-First map: `Town`.
+First map: `Outpost`. For the first playtest it is still at `Workspace.Outpost` (same `Geometry`, `Spawns`, `Bounds` layout), centred on (0, 0, -1200).
+It moves to `ServerStorage.Maps.Outpost` once map loading exists. Every indoor floor is 16 studs tall, which fits a normal 7.2 stud jump.
 
 ## Open questions
-- Double jump height and roll distance. Map heights and gaps depend on these, so they are needed before Town is laid out.
+- Double jump height and roll distance. Map heights and gaps depend on these, so they are needed before the next map is laid out.
 - Shared cooldown: the brief says 2.5-3 s. In gameplay footage the original's forward roll repeats every 1.2-1.5 s. Test both.
 - Who builds the UI.
