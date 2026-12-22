@@ -8,6 +8,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - **1A - Server Authority setup, revolver in hand, Hold, walk speed:** passed (2026-12-21).
 - **0 - Project foundation:** passed (2026-12-21).
 - **1D - Double jump, roll, shared cooldown:** passed (2026-12-22).
+- Other players are animated on each screen by `Client/Controllers/RemoteAnimationController` (2026-12-22; solo-tested on a dummy only, check in 1E).
 - Next: 1E two-player playtest.
 - 1D controls (changed in playtest): double jump = jump again in the air (Space / A); roll = Ctrl / B, toward where you move (facing if standing). No separate dodge keys. Third person turns to face the roll; first person plays the side rolls when rolling sideways. Rolls only on the ground. Shared cooldown 1.5 s (brief 2.5-3 s).
 - 1D: the roll keeps normal walking control (steer mid-roll, keep running after) and adds speed on top up to RollSpeed (28 studs/s); the extra is moved by position each step with a box check ahead for walls, because the Humanoid slowed any speed we set. First-person viewmodel ignores the arm while rolling (2026-12-22; solo playtest: 28 studs/s, 20.4 studs, steering works, running continues, gun steady in first person).
