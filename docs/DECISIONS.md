@@ -4,7 +4,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 
 ## Milestone status
 - **1B - Shoulder camera, first person, crosshair:** passed (2026-12-21).
-- **1C - Teams, characters, spawns, shooting, shot effects, kill feedback:** built, waiting for the 2-player test (2026-12-21).
+- **1C - Teams, characters, spawns, shooting, shot effects, kill feedback:** passed (2026-12-21).
 - **1A - Server Authority setup, revolver in hand, Hold, walk speed:** passed (2026-12-21).
 - **0 - Project foundation:** passed (2026-12-21).
 - Next: 1D movement abilities, 1E two-player playtest.
