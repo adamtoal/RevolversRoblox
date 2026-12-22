@@ -1,0 +1,206 @@
+--!strict
+-- Camera, client-only visuals outside the simulation.
+--   Third person: over the shoulder, free mouse cursor. Aim at whatever the cursor points at; hold right
+--   mouse to turn the camera. On a controller, aim at the screen centre and turn with the right stick.
+--   First person: mouse locked, aim at the screen centre. The real body is hidden and Viewmodel draws a
+--   local copy of the gun arm with damped sway.
+-- Sends the aim direction (from the gun's muzzle toward the aim point) to the simulation through
+-- AimAction, the camera's look direction through LookAction, and through FaceCameraAction whether the
+-- character should face it (first person only).
+-- Hits on the camera ray that aren't in front of the muzzle are skipped, so a wall between your face
+-- and the gun (gun poking past a corner) doesn't catch the shot.
+-- Scroll zooms the shoulder view between ZoomMin and ZoomMax; past ZoomMin it switches to first person.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
+local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
+local Revolver = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Revolver") :: ModuleScript)
+local Viewmodel = require(script.Parent:WaitForChild("Viewmodel") :: ModuleScript)
+
+local player = Players.LocalPlayer
+local userSettings = UserSettings():GetService("UserGameSettings")
+
+local CameraController = {}
+
+-- Where the crosshair goes, in screen pixels (read by CrosshairController).
+CameraController.aimScreenPosition = Vector2.zero
+
+local yaw = 0
+local pitch = 0
+local firstPerson = false
+
+function CameraController.isFirstPerson(): boolean
+	return firstPerson
+end
+local zoom = Camera.ZoomDefault -- third-person camera distance
+local turning = false -- right mouse held in third person
+local gamepadLook = Vector2.zero
+
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function usingGamepad(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+end
+
+local function onInputBegan(input: InputObject, processed: boolean)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		turning = true
+	end
+	if processed then return end
+	if input.KeyCode == Camera.ToggleKey or input.KeyCode == Camera.ToggleGamepadKey then
+		firstPerson = not firstPerson
+	end
+end
+
+local function onInputEnded(input: InputObject)
+	if input.UserInputType == Enum.UserInputType.MouseButton2 then
+		turning = false
+	end
+end
+
+local function onInputChanged(input: InputObject, processed: boolean)
+	if input.UserInputType == Enum.UserInputType.MouseWheel and not processed then
+		-- Scroll zooms the shoulder view; scrolling in past the closest distance switches to first person.
+		if input.Position.Z > 0 then
+			if not firstPerson then
+				if zoom - Camera.ZoomStep < Camera.ZoomMin then
+					firstPerson = true
+				else
+					zoom -= Camera.ZoomStep
+				end
+			end
+		elseif firstPerson then
+			firstPerson = false
+			zoom = Camera.ZoomMin
+		else
+			zoom = math.min(zoom + Camera.ZoomStep, Camera.ZoomMax)
+		end
+	elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+		local v = Vector2.new(input.Position.X, input.Position.Y)
+		gamepadLook = if v.Magnitude > Camera.GamepadDeadzone then v else Vector2.zero
+	end
+end
+
+-- Hide the whole real body in first person (Viewmodel draws the gun arm instead); show it in shoulder view.
+local function updateVisibility(character: Model)
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.LocalTransparencyModifier = if firstPerson then 1 else 0
+		end
+	end
+end
+
+local function scriptableBinding(actionName: string): InputBinding?
+	local context = player:FindFirstChild("GameplayContext")
+	local action = context and context:FindFirstChild(actionName)
+	return action and action:FindFirstChild("Scriptable") :: InputBinding?
+end
+
+local function update(deltaTime: number)
+	local camera = Workspace.CurrentCamera
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head") :: BasePart?
+	if camera == nil or character == nil or head == nil then return end
+
+	local gamepad = usingGamepad()
+	local centreAim = firstPerson or gamepad
+
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = Camera.FieldOfView
+	if firstPerson then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+	elseif turning then
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+	else
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	end
+	UserInputService.MouseIconEnabled = false -- the crosshair dot is the cursor
+
+	-- Look input: mouse movement (first person, or right mouse held) plus right stick.
+	local mouseDelta = Vector2.zero
+	if firstPerson or turning then
+		mouseDelta = UserInputService:GetMouseDelta() * Camera.MouseSensitivity * userSettings.MouseSensitivity
+	end
+	local stick = gamepadLook * Camera.GamepadSpeed * deltaTime
+	yaw -= math.rad(mouseDelta.X + stick.X)
+	pitch = math.clamp(pitch - math.rad(mouseDelta.Y - stick.Y), -math.rad(Camera.PitchLimit), math.rad(Camera.PitchLimit))
+
+	local rotation = CFrame.fromOrientation(pitch, yaw, 0)
+	local origin = head.Position
+	rayParams.FilterDescendantsInstances = { character }
+	local cameraCFrame
+	if firstPerson then
+		cameraCFrame = CFrame.new(origin) * rotation * CFrame.new(Camera.FirstPersonOffset)
+	else
+		-- Raycast from the head to the shoulder position so the camera never ends up behind a wall.
+		local offset = Vector3.new(Camera.ShoulderOffset.X, Camera.ShoulderOffset.Y, zoom)
+		local wanted = (CFrame.new(origin) * rotation * CFrame.new(offset)).Position
+		local hit = Workspace:Raycast(origin, wanted - origin, rayParams)
+		local position = if hit then hit.Position + (origin - wanted).Unit * Camera.WallPadding else wanted
+		cameraCFrame = CFrame.new(position) * rotation
+	end
+	camera.CFrame = cameraCFrame
+	camera.Focus = CFrame.new(origin)
+
+	updateVisibility(character)
+	if firstPerson then
+		Viewmodel.update(character, cameraCFrame, deltaTime)
+	else
+		Viewmodel.hide()
+	end
+
+	-- Aim: screen centre, or the mouse cursor in third person.
+	local screen = if centreAim then camera.ViewportSize / 2 else UserInputService:GetMouseLocation()
+	CameraController.aimScreenPosition = screen
+	local ray = camera:ViewportPointToRay(screen.X, screen.Y)
+	local muzzleAttachment = Revolver.muzzle(character)
+	local muzzle = if muzzleAttachment then muzzleAttachment.WorldPosition else origin
+	-- Find what the crosshair points at, skipping anything not in front of the gun (a wall between your
+	-- face and the barrel, even at an angle): such hits are passed through and the ray continues.
+	local start = ray.Origin
+	local aimPoint = ray.Origin + ray.Direction * Combat.MaxRange
+	for _ = 1, 5 do
+		local hit = Workspace:Raycast(start, aimPoint - start, rayParams)
+		if hit == nil then break end
+		if (hit.Position - muzzle):Dot(ray.Direction) > 0.1 then
+			aimPoint = hit.Position
+			break
+		end
+		start = hit.Position + ray.Direction * 0.05
+	end
+	local toAim = aimPoint - muzzle
+	local aimDirection = if toAim.Magnitude > 0.5 then toAim.Unit else ray.Direction
+
+	local aimBinding = scriptableBinding("AimAction")
+	if aimBinding then
+		(aimBinding :: any):Fire(aimDirection)
+	end
+	-- Where the camera looks (dodges go left/right of it), and whether the character faces it
+	-- (first person) or turns toward where it walks (third person).
+	local lookBinding = scriptableBinding("LookAction")
+	if lookBinding then
+		(lookBinding :: any):Fire(cameraCFrame.LookVector)
+	end
+	local faceBinding = scriptableBinding("FaceCameraAction")
+	if faceBinding then
+		(faceBinding :: any):Fire(firstPerson)
+	end
+end
+
+function CameraController.start()
+	UserInputService.InputBegan:Connect(onInputBegan)
+	UserInputService.InputEnded:Connect(onInputEnded)
+	UserInputService.InputChanged:Connect(onInputChanged)
+	-- Run right after Roblox's own camera step, so ours wins.
+	RunService:BindToRenderStep("RevolverCamera", Enum.RenderPriority.Camera.Value + 1, update)
+end
+
+return CameraController
+

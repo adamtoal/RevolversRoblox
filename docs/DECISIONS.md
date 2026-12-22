@@ -1,0 +1,59 @@
+# Decisions and milestones
+
+Newest first within each section. Values marked "tunable" live in `src/shared/Config/`.
+
+## Milestone status
+- **1B - Shoulder camera, first person, crosshair:** passed (2026-12-21).
+- **1C - Teams, characters, spawns, shooting, shot effects, kill feedback:** passed (2026-12-21).
+- **1A - Server Authority setup, revolver in hand, Hold, walk speed:** passed (2026-12-21).
+- **0 - Project foundation:** passed (2026-12-21).
+- **1D - Double jump, roll, shared cooldown:** passed (2026-12-22).
+- Next: 1E two-player playtest.
+- 1D controls (changed in playtest): double jump = jump again in the air (Space / A); roll = Ctrl / B, toward where you move (facing if standing). No separate dodge keys. Third person turns to face the roll; first person plays the side rolls when rolling sideways. Rolls only on the ground. Shared cooldown 1.5 s (brief 2.5-3 s).
+- 1D: the roll keeps normal walking control (steer mid-roll, keep running after) and adds speed on top up to RollSpeed (28 studs/s); the extra is moved by position each step with a box check ahead for walls, because the Humanoid slowed any speed we set. First-person viewmodel ignores the arm while rolling (2026-12-22; solo playtest: 28 studs/s, 20.4 studs, steering works, running continues, gun steady in first person).
+- Tracers draw instantly (hitscan look); vrzxc changed the tracer in Adam's ShotEffects in Studio (2026-12-21); tell Adam.
+- Fire cooldown 0.75 s (tunable), chosen in playtest instead of the brief's 1.5 s. The cooldown ring replaces the crosshair until the revolver is ready (2026-12-21).
+- 1C: hits are decided only on the server: a ray from the shooter's gun muzzle (not the head or camera) along the aim; a gun clipping into a wall or corner (anything between the upper torso and the muzzle) hits that surface instead, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
+
+## Decided
+- 2026-12-21: Third person is free aim: the mouse cursor is the crosshair, you shoot where you click, and
+  holding right mouse turns the camera. The character turns toward where it walks (Roblox default), not
+  toward the cursor. Scroll zooms 5-16 studs; scrolling in past 5 switches to first person.
+  First person locks the mouse, aims at the screen centre, and the character faces the camera.
+  A controller always aims at the screen centre.
+- 2026-12-21: First person uses a local viewmodel (`Client/Controllers/Viewmodel`): the real body is hidden
+  and a copy of the right arm and revolver is drawn in front of the camera. Under Server Authority a script
+  can't change the real character's pose (Roblox re-applies the animated pose before drawing), so damping
+  the real arm had no effect. Sway = Config.Camera.FirstPersonSway (share of the live animation shown).
+- 2026-12-21: Crosshair is four short lines around a gap plus a centre dot (Reference images/image.png).
+  The gap widens briefly on each shot (`CrosshairController.kick()`, wired up in 1C).
+- 2026-12-21: Custom camera (`Client/Controllers/CameraController`): shoulder view, V / R3 / scroll for first
+  person. It sends the camera's look direction through the `AimAction` input; the
+  simulation turns the character to face it (Roblox's AutoRotate is forced off inside the simulation,
+  because writes from outside it get reset on predicted characters).
+- 2026-12-21: Server Authority is on (`Workspace.AuthorityMode = Server`). All gameplay that must be
+  predicted and checked (movement, abilities, firing, cooldowns) lives in `Shared/Simulation` groups
+  (`PlayerMovement`, `Combat`) and follows Roblox's Simulation template. Gameplay input goes through
+  InputActions in each player's `GameplayContext`, not UserInputService. Services/Controllers are
+  for everything outside the simulation (spawning the revolver, rounds, UI, effects).
+- 2026-12-21: Character Controller Library not used for now: roll and dodge would need its Studio beta.
+  Movement abilities are built in `Simulation/PlayerMovement` instead.
+- 2026-12-21: Separate animation clips (not an animation graph). adamtoal has already uploaded them.
+- 2026-12-21: The revolver is cloned into the character as a Model named `Revolver`, attached by a
+  Motor6D `Frame` in `RightHand` (docs/ASSETS.md). Everyone uses the `Base` skin until Milestone 5.
+- 2026-12-21: The game is an original revolver arena shooter. Maps, models, art and name are original
+  designs, not copies of another game.
+- 2026-12-21: vrzxc owns all code in `src/`; adamtoal owns models, animations and maps and writes no code.
+- 2026-12-21: Asset names are in `docs/ASSETS.md`; changing one needs both developers.
+- 2026-12-21: Systems are one ModuleScript each in `Server/Services` or `Client/Controllers`, started
+  by the `Main` scripts. All tunables in `Shared/Config`. All remotes declared in `Shared/Remotes`.
+- 2026-12-21: Animations play in place; code moves the character. The server never waits on animations.
+
+## Open (decide before the milestone that needs it)
+- Avatar accessories (hats, back items) still show on players. The brief wants standard silhouettes;
+  decide before Cowboy/Sheriff characters go in.
+- Before adamtoal lays out maps: double jump height (placeholder in Config/Movement).
+- Shared ability cooldown: 2.5-3 s in the brief vs a faster roll. Test both.
+- FFA score cap, tie rules, minimum players.
+- Who builds the UI.
+- Milestone 3: lobby and matches on one server, or separate places.

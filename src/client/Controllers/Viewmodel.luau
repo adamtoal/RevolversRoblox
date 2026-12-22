@@ -1,0 +1,185 @@
+--!strict
+-- First-person viewmodel: a local copy of the right arm and revolver, drawn in front of the camera.
+-- The real character's pose can't be changed from a script under Server Authority (Roblox re-applies
+-- the animated pose before drawing), so in first person the real body is hidden and this copy is shown.
+-- Each part's pose is read relative to the body (head position, facing direction), not the camera, so
+-- looking around doesn't move the arm on screen; it is then drawn relative to the camera. Each part
+-- follows its standing pose, blended toward the live animated pose by Config.Camera.FirstPersonSway. Local and visual only: nobody else sees it, and hits never use it.
+-- Used by CameraController (no start function).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
+local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
+
+-- How fast the sway blends between "follow the arm fully" (while Fire plays) and FirstPersonSway.
+local RECOIL_BLEND_SPEED = 12
+-- Seconds after a roll ends before the viewmodel follows the arm again (the roll animation fading out).
+local ROLL_SETTLE = 0.3
+
+local ARM_PARTS = { "RightUpperArm", "RightLowerArm", "RightHand" }
+-- Keep only what draws the part's surface; joints and attachments would tie the copy to the character.
+local KEEP_CHILDREN = { SurfaceAppearance = true, Decal = true, Texture = true, SpecialMesh = true }
+
+type Tracked = { source: BasePart, view: BasePart }
+
+local Viewmodel = {}
+
+local model: Model? = nil
+local builtFor: Model? = nil
+local tracked: { Tracked } = {} -- arm parts and the revolver Frame: follow their camera-relative pose
+local gunParts: { Tracked } = {} -- other revolver parts: follow the Frame, keeping their own animation
+local viewFrame: BasePart? = nil
+local sourceFrame: BasePart? = nil
+local rest: { [BasePart]: CFrame } = {}
+local recoilUntil = 0 -- os.clock() until which the viewmodel follows the arm fully (Fire animation)
+local follow = Camera.FirstPersonSway -- current share of the live animation shown
+
+local function prepare(part: BasePart)
+	for _, child in part:GetChildren() do
+		if not KEEP_CHILDREN[child.ClassName] then
+			child:Destroy()
+		end
+	end
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.LocalTransparencyModifier = 0
+end
+
+local function clear()
+	if model then
+		model:Destroy()
+	end
+	model, builtFor, viewFrame, sourceFrame = nil, nil, nil, nil
+	tracked, gunParts, rest = {}, {}, {}
+end
+
+local function build(character: Model): boolean
+	clear()
+	local revolver = character:FindFirstChild("Revolver")
+	local frame = revolver and revolver:FindFirstChild("Frame") :: BasePart?
+	if revolver == nil or frame == nil then return false end
+
+	local newModel = Instance.new("Model")
+	newModel.Name = "Viewmodel"
+	-- A Humanoid plus copies of the clothing makes the arm copy wear the same shirt as the character.
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RigType = Enum.HumanoidRigType.R15
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.Parent = newModel
+	for _, child in character:GetChildren() do
+		if child:IsA("Shirt") or child:IsA("BodyColors") then
+			child:Clone().Parent = newModel
+		end
+	end
+
+	for _, name in ARM_PARTS do
+		local source = character:FindFirstChild(name) :: BasePart?
+		if source == nil then return false end
+		local view = source:Clone()
+		prepare(view)
+		view.Parent = newModel
+		table.insert(tracked, { source = source, view = view })
+	end
+
+	for _, source in revolver:GetDescendants() do
+		if source:IsA("BasePart") then
+			local view = source:Clone()
+			prepare(view)
+			view.Parent = newModel
+			if source == frame then
+				table.insert(tracked, { source = source, view = view })
+				viewFrame, sourceFrame = view, source
+			else
+				table.insert(gunParts, { source = source, view = view })
+			end
+		end
+	end
+
+	model, builtFor = newModel, character
+	return true
+end
+
+-- The local player just fired: show the Fire animation's recoil fully while it plays.
+function Viewmodel.fired()
+	recoilUntil = os.clock() + Combat.FireAnimationLength
+end
+
+-- Where shot effects start in first person: the viewmodel's muzzle. nil when the viewmodel isn't shown.
+function Viewmodel.muzzleCFrame(): CFrame?
+	if model == nil or model.Parent == nil or viewFrame == nil or sourceFrame == nil then return nil end
+	local muzzle = sourceFrame:FindFirstChild("Muzzle") :: Attachment?
+	return if muzzle then viewFrame.CFrame * muzzle.CFrame else nil
+end
+
+-- Hide the viewmodel (third person, or no character).
+function Viewmodel.hide()
+	if model then
+		model.Parent = nil
+	end
+	rest = {}
+end
+
+function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: number)
+	local stale = builtFor ~= character or sourceFrame == nil or not sourceFrame:IsDescendantOf(character)
+	if stale and not build(character) then return end
+	assert(model and viewFrame and sourceFrame)
+
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local head = character:FindFirstChild("Head") :: BasePart?
+	if root == nil or head == nil then return end
+	local velocity = root.AssemblyLinearVelocity
+	local standing = Vector2.new(velocity.X, velocity.Z).Magnitude < 1
+	-- Rolling (plus a moment for the roll animation to fade out): the arm tumbles with the body, so the
+	-- viewmodel ignores it completely and holds the standing pose.
+	local abilityEndsAt = root:GetAttribute("AbilityEndsAt")
+	local rolling = typeof(abilityEndsAt) == "number" and time() < abilityEndsAt + ROLL_SETTLE
+	local ease = 1 - math.exp(-Camera.FirstPersonSwaySmoothing * deltaTime)
+	local followTarget = if rolling then 0 elseif os.clock() < recoilUntil then 1 else Camera.FirstPersonSway
+	follow += (followTarget - follow) * (1 - math.exp(-RECOIL_BLEND_SPEED * deltaTime))
+
+	-- Pose of each tracked part relative to the body: head position, character's facing. Looking up/down
+	-- or turning changes the camera but not this, so the arm stays put on screen.
+	local body = CFrame.new(head.Position) * root.CFrame.Rotation
+	local shown: { CFrame } = {}
+	local handPose: CFrame? = nil
+	for i, item in tracked do
+		local current = body:ToObjectSpace(item.source.CFrame)
+		local pose = rest[item.source] or current
+		if standing and not rolling and os.clock() >= recoilUntil then
+			-- Standing: ease toward the live pose (settles back after moving). Moving, rolling or recoiling: keep it.
+			pose = pose:Lerp(current, ease)
+		end
+		rest[item.source] = pose
+		shown[i] = pose:Lerp(current, follow)
+		if item.source.Name == "RightHand" then
+			handPose = shown[i]
+		end
+	end
+
+	-- Hold adjustment: tilt the gun down around the hand, then shift the whole arm (camera space).
+	local hand = if handPose then handPose.Position else Vector3.zero
+	local adjust = CFrame.new(Camera.FirstPersonGunShift)
+		* CFrame.new(hand)
+		* CFrame.Angles(math.rad(-Camera.FirstPersonGunTilt), 0, 0)
+		* CFrame.new(-hand)
+	for i, item in tracked do
+		item.view.CFrame = cameraCFrame * adjust * shown[i]
+	end
+
+	-- Hammer, cylinder and trigger keep their animated position relative to the gun's Frame.
+	local frameCFrame = sourceFrame.CFrame
+	for _, item in gunParts do
+		item.view.CFrame = viewFrame.CFrame * frameCFrame:ToObjectSpace(item.source.CFrame)
+	end
+
+	model.Parent = Workspace.CurrentCamera
+end
+
+return Viewmodel
+
