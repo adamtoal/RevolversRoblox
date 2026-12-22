@@ -3,7 +3,9 @@
 --   Third person: over the shoulder, free mouse cursor. Aim at whatever the cursor points at; hold right
 --   mouse to turn the camera. On a controller, aim at the screen centre and turn with the right stick.
 --   First person: mouse locked, aim at the screen centre, gun arm visible with damped sway.
--- Sends the aim direction (from the head toward the aim point) to the simulation through AimAction.
+-- Sends the aim direction (from the head toward the aim point) to the simulation through AimAction,
+-- and through FaceAimAction whether the character should face it (first person only).
+-- Scroll zooms the shoulder view between ZoomMin and ZoomMax; past ZoomMin it switches to first person.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +31,7 @@ CameraController.aimScreenPosition = Vector2.zero
 local yaw = 0
 local pitch = 0
 local firstPerson = false
+local zoom = Camera.ZoomDefault -- third-person camera distance
 local turning = false -- right mouse held in third person
 local gamepadLook = Vector2.zero
 -- First-person sway: the arm's joints, parent first, and each part's standing pose relative to the camera.
@@ -64,7 +67,21 @@ end
 
 local function onInputChanged(input: InputObject, processed: boolean)
 	if input.UserInputType == Enum.UserInputType.MouseWheel and not processed then
-		firstPerson = input.Position.Z > 0
+		-- Scroll zooms the shoulder view; scrolling in past the closest distance switches to first person.
+		if input.Position.Z > 0 then
+			if not firstPerson then
+				if zoom - Camera.ZoomStep < Camera.ZoomMin then
+					firstPerson = true
+				else
+					zoom -= Camera.ZoomStep
+				end
+			end
+		elseif firstPerson then
+			firstPerson = false
+			zoom = Camera.ZoomMin
+		else
+			zoom = math.min(zoom + Camera.ZoomStep, Camera.ZoomMax)
+		end
 	elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
 		local v = Vector2.new(input.Position.X, input.Position.Y)
 		gamepadLook = if v.Magnitude > Camera.GamepadDeadzone then v else Vector2.zero
@@ -116,9 +133,9 @@ local function dampArm(character: Model, cameraCFrame: CFrame, deltaTime: number
 	end
 end
 
-local function aimBinding(): InputBinding?
+local function scriptableBinding(actionName: string): InputBinding?
 	local context = player:FindFirstChild("GameplayContext")
-	local action = context and context:FindFirstChild("AimAction")
+	local action = context and context:FindFirstChild(actionName)
 	return action and action:FindFirstChild("Scriptable") :: InputBinding?
 end
 
@@ -159,7 +176,8 @@ local function update(deltaTime: number)
 		cameraCFrame = CFrame.new(origin) * rotation * CFrame.new(Camera.FirstPersonOffset)
 	else
 		-- Raycast from the head to the shoulder position so the camera never ends up behind a wall.
-		local wanted = (CFrame.new(origin) * rotation * CFrame.new(Camera.ShoulderOffset)).Position
+		local offset = Vector3.new(Camera.ShoulderOffset.X, Camera.ShoulderOffset.Y, zoom)
+		local wanted = (CFrame.new(origin) * rotation * CFrame.new(offset)).Position
 		local hit = Workspace:Raycast(origin, wanted - origin, rayParams)
 		local position = if hit then hit.Position + (origin - wanted).Unit * Camera.WallPadding else wanted
 		cameraCFrame = CFrame.new(position) * rotation
@@ -182,9 +200,14 @@ local function update(deltaTime: number)
 	local aimPoint = if hit then hit.Position else ray.Origin + ray.Direction * Combat.MaxRange
 	local aimDirection = if firstPerson then cameraCFrame.LookVector else (aimPoint - origin).Unit
 
-	local binding = aimBinding()
-	if binding and aimDirection == aimDirection then -- skip NaN (aim point exactly at the head)
-		(binding :: any):Fire(aimDirection)
+	local aimBinding = scriptableBinding("AimAction")
+	if aimBinding and aimDirection == aimDirection then -- skip NaN (aim point exactly at the head)
+		(aimBinding :: any):Fire(aimDirection)
+	end
+	-- First person: the character faces the camera. Third person: Roblox's normal turn-toward-walking.
+	local faceBinding = scriptableBinding("FaceAimAction")
+	if faceBinding then
+		(faceBinding :: any):Fire(firstPerson)
 	end
 end
 
@@ -200,3 +223,4 @@ function CameraController.start()
 end
 
 return CameraController
+

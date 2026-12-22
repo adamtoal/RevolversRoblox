@@ -10,8 +10,12 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 
 ## Decided
 - 2026-12-21: Third person is free aim: the mouse cursor is the crosshair, you shoot where you click, and
-  holding right mouse turns the camera. First person locks the mouse and aims at the screen centre.
+  holding right mouse turns the camera. The character turns toward where it walks (Roblox default), not
+  toward the cursor. Scroll zooms 5-16 studs; scrolling in past 5 switches to first person.
+  First person locks the mouse, aims at the screen centre, and the character faces the camera.
   A controller always aims at the screen centre. First-person arm sway is damped (Config.Camera.FirstPersonSway).
+- 2026-12-21: Crosshair is four short lines around a gap plus a centre dot (Reference images/image.png).
+  The gap widens briefly on each shot (`CrosshairController.kick()`, wired up in 1C).
 - 2026-12-21: Custom camera (`Client/Controllers/CameraController`): shoulder view, V / R3 / scroll for first
   person. It sends the camera's look direction through the `AimAction` input; the
   simulation turns the character to face it (Roblox's AutoRotate is forced off inside the simulation,
