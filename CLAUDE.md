@@ -1,0 +1,35 @@
+# Revolvers
+
+Roblox game, place 135538148047894. Two developers (adamtoal, vrzxc) edit it through Team Create,
+each running their own Rojo server and Claude Code on their own PC.
+
+## Where things live
+- **Code: Git, under `src/`.** Rojo syncs it into Studio:
+  - `src/shared` -> `ReplicatedStorage.Shared`
+  - `src/server` -> `ServerScriptService.Server`
+  - `src/client` -> `StarterPlayer.StarterPlayerScripts.Client`
+- **Map, models, terrain, lighting, hand-built UI: Studio only** (Team Create). Not in Git.
+- Never edit Rojo-managed scripts in Studio or through MCP; the next sync overwrites them.
+- Never add Workspace, Lighting or other service properties to `default.project.json`; Rojo would
+  push them over the live map.
+- Collaborative Editing for scripts stays off in Game Settings.
+
+## Workflow
+Both Rojo servers push into one place, and the last sync wins with no warning.
+1. `git pull` before `rojo serve`. First time only: `rokit install`.
+2. Before accepting a sync in the Rojo plugin, check it only touches the three folders above.
+3. Commit and push when done.
+4. Split work by folder/system. Don't both edit the same files.
+
+## Code conventions
+- `--!strict` in every Luau file.
+- Server-authoritative gameplay: validate every RemoteEvent/RemoteFunction argument on the server.
+- Shared code goes in ModuleScripts in `src/shared`. No `_G`.
+- Entry points: `src/server/Main.server.luau` and `src/client/Main.client.luau`.
+
+## Ownership
+Ask before editing files in the other person's area.
+
+| Area | Owner |
+|---|---|
+| Not decided yet | |

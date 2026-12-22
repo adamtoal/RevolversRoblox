@@ -1,0 +1,2 @@
+--!strict
+-- Client entry point: require and init controllers here.
