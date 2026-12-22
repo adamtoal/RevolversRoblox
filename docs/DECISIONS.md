@@ -13,7 +13,11 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
   holding right mouse turns the camera. The character turns toward where it walks (Roblox default), not
   toward the cursor. Scroll zooms 5-16 studs; scrolling in past 5 switches to first person.
   First person locks the mouse, aims at the screen centre, and the character faces the camera.
-  A controller always aims at the screen centre. First-person arm sway is damped (Config.Camera.FirstPersonSway).
+  A controller always aims at the screen centre.
+- 2026-12-21: First person uses a local viewmodel (`Client/Controllers/Viewmodel`): the real body is hidden
+  and a copy of the right arm and revolver is drawn in front of the camera. Under Server Authority a script
+  can't change the real character's pose (Roblox re-applies the animated pose before drawing), so damping
+  the real arm had no effect. Sway = Config.Camera.FirstPersonSway (share of the live animation shown).
 - 2026-12-21: Crosshair is four short lines around a gap plus a centre dot (Reference images/image.png).
   The gap widens briefly on each shot (`CrosshairController.kick()`, wired up in 1C).
 - 2026-12-21: Custom camera (`Client/Controllers/CameraController`): shoulder view, V / R3 / scroll for first

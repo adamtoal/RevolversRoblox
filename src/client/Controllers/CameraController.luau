@@ -2,7 +2,8 @@
 -- Camera, client-only visuals outside the simulation.
 --   Third person: over the shoulder, free mouse cursor. Aim at whatever the cursor points at; hold right
 --   mouse to turn the camera. On a controller, aim at the screen centre and turn with the right stick.
---   First person: mouse locked, aim at the screen centre, gun arm visible with damped sway.
+--   First person: mouse locked, aim at the screen centre. The real body is hidden and Viewmodel draws a
+--   local copy of the gun arm with damped sway.
 -- Sends the aim direction (from the head toward the aim point) to the simulation through AimAction,
 -- and through FaceAimAction whether the character should face it (first person only).
 -- Scroll zooms the shoulder view between ZoomMin and ZoomMax; past ZoomMin it switches to first person.
@@ -16,12 +17,10 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
+local Viewmodel = require(script.Parent:WaitForChild("Viewmodel") :: ModuleScript)
 
 local player = Players.LocalPlayer
 local userSettings = UserSettings():GetService("UserGameSettings")
-
--- Parts that stay visible in first person: the right arm holding the gun.
-local FIRST_PERSON_VISIBLE = { RightUpperArm = true, RightLowerArm = true, RightHand = true }
 
 local CameraController = {}
 
@@ -34,13 +33,6 @@ local firstPerson = false
 local zoom = Camera.ZoomDefault -- third-person camera distance
 local turning = false -- right mouse held in third person
 local gamepadLook = Vector2.zero
--- First-person sway: the arm's joints, parent first, and each part's standing pose relative to the camera.
-local ARM_JOINTS = {
-	{ part = "RightUpperArm", joint = "RightShoulder" },
-	{ part = "RightLowerArm", joint = "RightElbow" },
-	{ part = "RightHand", joint = "RightWrist" },
-}
-local armRest: { [string]: CFrame } = {}
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -88,48 +80,12 @@ local function onInputChanged(input: InputObject, processed: boolean)
 	end
 end
 
--- Hide the body in first person except the gun arm; show everything in shoulder view.
+-- Hide the whole real body in first person (Viewmodel draws the gun arm instead); show it in shoulder view.
 local function updateVisibility(character: Model)
 	for _, part in character:GetDescendants() do
 		if part:IsA("BasePart") then
-			local visible = not firstPerson
-				or FIRST_PERSON_VISIBLE[part.Name] == true and part.Parent == character
-				or part:FindFirstAncestor("Revolver") ~= nil
-			part.LocalTransparencyModifier = if visible then 0 else 1
+			part.LocalTransparencyModifier = if firstPerson then 1 else 0
 		end
-	end
-end
-
--- First person: show only part of the arm's movement relative to the camera. `armRest` holds each arm
--- part's pose while standing still; while moving it stays put, and FirstPersonSway blends the moving pose
--- back in. Local and visual only: it changes this frame's arm joints, which the Animator overwrites again.
-local function dampArm(character: Model, cameraCFrame: CFrame, deltaTime: number)
-	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if root == nil then return end
-	local velocity = root.AssemblyLinearVelocity
-	local standing = Vector2.new(velocity.X, velocity.Z).Magnitude < 1
-	local ease = 1 - math.exp(-Camera.FirstPersonSwaySmoothing * deltaTime)
-
-	-- Read every part's animated pose first: writing a parent joint moves the children.
-	local targets = {}
-	for _, link in ARM_JOINTS do
-		local part = character:FindFirstChild(link.part) :: BasePart?
-		local joint = part and part:FindFirstChild(link.joint) :: Motor6D?
-		if part == nil or joint == nil or joint.Part0 == nil then return end
-		local current = cameraCFrame:ToObjectSpace(part.CFrame)
-		local rest = armRest[link.part] or current
-		if standing then
-			-- Standing: ease the rest pose toward the current one (it settles back after moving).
-			rest = rest:Lerp(current, ease)
-		end
-		armRest[link.part] = rest
-		table.insert(targets, { joint = joint, shown = cameraCFrame * rest:Lerp(current, Camera.FirstPersonSway) })
-	end
-
-	-- Parent first: part = Part0 * C0 * Transform * C1:Inverse(), solved for Transform.
-	for _, target in targets do
-		local joint = target.joint
-		joint.Transform = joint.C0:Inverse() * (joint.Part0 :: BasePart).CFrame:Inverse() * target.shown * joint.C1
 	end
 end
 
@@ -187,9 +143,9 @@ local function update(deltaTime: number)
 
 	updateVisibility(character)
 	if firstPerson then
-		dampArm(character, cameraCFrame, deltaTime)
+		Viewmodel.update(character, cameraCFrame, deltaTime)
 	else
-		armRest = {}
+		Viewmodel.hide()
 	end
 
 	-- Aim: screen centre, or the mouse cursor in third person.
@@ -215,9 +171,6 @@ function CameraController.start()
 	UserInputService.InputBegan:Connect(onInputBegan)
 	UserInputService.InputEnded:Connect(onInputEnded)
 	UserInputService.InputChanged:Connect(onInputChanged)
-	player.CharacterAdded:Connect(function()
-		armRest = {}
-	end)
 	-- Run right after Roblox's own camera step, so ours wins.
 	RunService:BindToRenderStep("RevolverCamera", Enum.RenderPriority.Camera.Value + 1, update)
 end

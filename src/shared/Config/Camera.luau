@@ -19,7 +19,7 @@ return table.freeze({
 	FirstPersonOffset = Vector3.new(0, 0, 0),
 	-- How much of the arm's natural movement (walk bob, turning lag) shows in first person.
 	-- 0 = gun frozen on screen, 1 = full movement.
-	FirstPersonSway = 0.05,
+	FirstPersonSway = 0.1,
 	-- How quickly the gun settles back after moving. Higher = snappier.
 	FirstPersonSwaySmoothing = 6,
 

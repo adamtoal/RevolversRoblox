@@ -1,0 +1,136 @@
+--!strict
+-- First-person viewmodel: a local copy of the right arm and revolver, drawn in front of the camera.
+-- The real character's pose can't be changed from a script under Server Authority (Roblox re-applies
+-- the animated pose before drawing), so in first person the real body is hidden and this copy is shown.
+-- Each part follows its standing pose relative to the camera, blended toward the live animated pose
+-- by Config.Camera.FirstPersonSway. Local and visual only: nobody else sees it, and hits never use it.
+-- Used by CameraController (no start function).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Camera = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Camera") :: ModuleScript)
+
+local ARM_PARTS = { "RightUpperArm", "RightLowerArm", "RightHand" }
+-- Keep only what draws the part's surface; joints and attachments would tie the copy to the character.
+local KEEP_CHILDREN = { SurfaceAppearance = true, Decal = true, Texture = true, SpecialMesh = true }
+
+type Tracked = { source: BasePart, view: BasePart }
+
+local Viewmodel = {}
+
+local model: Model? = nil
+local builtFor: Model? = nil
+local tracked: { Tracked } = {} -- arm parts and the revolver Frame: follow their camera-relative pose
+local gunParts: { Tracked } = {} -- other revolver parts: follow the Frame, keeping their own animation
+local viewFrame: BasePart? = nil
+local sourceFrame: BasePart? = nil
+local rest: { [BasePart]: CFrame } = {}
+
+local function prepare(part: BasePart)
+	for _, child in part:GetChildren() do
+		if not KEEP_CHILDREN[child.ClassName] then
+			child:Destroy()
+		end
+	end
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.LocalTransparencyModifier = 0
+end
+
+local function clear()
+	if model then
+		model:Destroy()
+	end
+	model, builtFor, viewFrame, sourceFrame = nil, nil, nil, nil
+	tracked, gunParts, rest = {}, {}, {}
+end
+
+local function build(character: Model): boolean
+	clear()
+	local revolver = character:FindFirstChild("Revolver")
+	local frame = revolver and revolver:FindFirstChild("Frame") :: BasePart?
+	if revolver == nil or frame == nil then return false end
+
+	local newModel = Instance.new("Model")
+	newModel.Name = "Viewmodel"
+	-- A Humanoid plus copies of the clothing makes the arm copy wear the same shirt as the character.
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RigType = Enum.HumanoidRigType.R15
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	humanoid.Parent = newModel
+	for _, child in character:GetChildren() do
+		if child:IsA("Shirt") or child:IsA("BodyColors") then
+			child:Clone().Parent = newModel
+		end
+	end
+
+	for _, name in ARM_PARTS do
+		local source = character:FindFirstChild(name) :: BasePart?
+		if source == nil then return false end
+		local view = source:Clone()
+		prepare(view)
+		view.Parent = newModel
+		table.insert(tracked, { source = source, view = view })
+	end
+
+	for _, source in revolver:GetDescendants() do
+		if source:IsA("BasePart") then
+			local view = source:Clone()
+			prepare(view)
+			view.Parent = newModel
+			if source == frame then
+				table.insert(tracked, { source = source, view = view })
+				viewFrame, sourceFrame = view, source
+			else
+				table.insert(gunParts, { source = source, view = view })
+			end
+		end
+	end
+
+	model, builtFor = newModel, character
+	return true
+end
+
+-- Hide the viewmodel (third person, or no character).
+function Viewmodel.hide()
+	if model then
+		model.Parent = nil
+	end
+	rest = {}
+end
+
+function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: number)
+	local stale = builtFor ~= character or sourceFrame == nil or not sourceFrame:IsDescendantOf(character)
+	if stale and not build(character) then return end
+	assert(model and viewFrame and sourceFrame)
+
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local velocity = if root then root.AssemblyLinearVelocity else Vector3.zero
+	local standing = Vector2.new(velocity.X, velocity.Z).Magnitude < 1
+	local ease = 1 - math.exp(-Camera.FirstPersonSwaySmoothing * deltaTime)
+
+	for _, item in tracked do
+		local current = cameraCFrame:ToObjectSpace(item.source.CFrame)
+		local pose = rest[item.source] or current
+		if standing then
+			-- Standing: ease toward the live pose (settles back after moving). Moving: keep the standing pose.
+			pose = pose:Lerp(current, ease)
+		end
+		rest[item.source] = pose
+		item.view.CFrame = cameraCFrame * pose:Lerp(current, Camera.FirstPersonSway)
+	end
+
+	-- Hammer, cylinder and trigger keep their animated position relative to the gun's Frame.
+	local frameCFrame = sourceFrame.CFrame
+	for _, item in gunParts do
+		item.view.CFrame = viewFrame.CFrame * frameCFrame:ToObjectSpace(item.source.CFrame)
+	end
+
+	model.Parent = Workspace.CurrentCamera
+end
+
+return Viewmodel
