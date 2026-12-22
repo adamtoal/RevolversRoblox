@@ -2,7 +2,7 @@
 
 The names scripts and art both rely on. adamtoal builds these, vrzxc codes against them.
 Draft until both agree. Change a name here first, then in the game.
-In Studio so far: `Revolvers.Base`. Uploaded: `Hold` and `Fire`.
+In Studio so far: `Revolvers.Base`. Uploaded: all six animations below.
 
 ## Revolvers: `ReplicatedStorage.Assets.Revolvers.<SkinName>`
 Each skin is a Model. The first one is `Base`.
@@ -28,12 +28,14 @@ IDs will go in one shared config module that vrzxc sets up.
 | Name | ID | Loops | Notes |
 |---|---|---|---|
 | `Hold` | `99063724363764` | yes | right arm only, priority Action |
-| `Fire` | `108977478060232` | no | 0.5 s, priority Action2. Play with fade 0: `track:Play(0)`. Marker `Shot` on the first frame |
-| `DoubleJump` | | no | |
-| `RollForward` | | no | the original's roll lasts about 0.75 s |
-| `DodgeLeft`, `DodgeRight` | | no | |
+| `Fire` | `108977478060232` | no | 0.5 s, priority Action2. Play with fade 0: `track:Play(0)`. Marker `Shot` on the first frame. After loading set `track.Priority = Enum.AnimationPriority.Action3`, so it shows during rolls |
+| `DoubleJump` | `138793581152070` | no | 0.55 s, priority Action2. Leaves the right arm alone, so the gun keeps aiming |
+| `RollForward` | `72958491244758` | no | 0.75 s, 14 studs, priority Action2 |
+| `DodgeLeft` | `135403957001086` | no | side roll, 0.85 s, 14 studs, priority Action2 |
+| `DodgeRight` | `96838673077147` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 
 - Animations play in place. **Code moves the character**, so distance and cooldown stay tunable.
+- Movement time in `Config/Movement` must match the animation length. For the dodges: `DodgeDistance = 14`, `DodgeDuration = 0.85`.
 - The server never waits on an animation or marker to decide anything.
 
 ## Characters: `ReplicatedStorage.Assets.Characters`
