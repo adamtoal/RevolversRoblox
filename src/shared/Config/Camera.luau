@@ -5,12 +5,18 @@ return table.freeze({
 	FieldOfView = 70,
 
 	-- Third person: camera position relative to the head, in camera space (right, up, back).
+	-- The mouse is free here: aim and shoot at the cursor. Hold right mouse to turn the camera.
 	ShoulderOffset = Vector3.new(2, 0.5, 8),
 	-- How far the camera stays off a wall it would otherwise go into.
 	WallPadding = 0.5,
 
-	-- First person: extra camera offset from the head (camera space). Nudge if the gun sits badly in view.
+	-- First person (mouse locked, aim at screen centre): extra camera offset from the head (camera space).
 	FirstPersonOffset = Vector3.new(0, 0, 0),
+	-- How much of the arm's natural movement (walk bob, turning lag) shows in first person.
+	-- 0 = gun frozen on screen, 1 = full movement.
+	FirstPersonSway = 0.15,
+	-- How quickly the gun settles back after moving. Higher = snappier.
+	FirstPersonSwaySmoothing = 6,
 
 	-- Switch between shoulder view and first person. Scrolling in/out also switches.
 	ToggleKey = Enum.KeyCode.V,

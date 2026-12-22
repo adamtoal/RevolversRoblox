@@ -9,8 +9,11 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - Next: 1B camera and crosshair, 1C shooting, 1D movement abilities, 1E two-player playtest.
 
 ## Decided
+- 2026-12-21: Third person is free aim: the mouse cursor is the crosshair, you shoot where you click, and
+  holding right mouse turns the camera. First person locks the mouse and aims at the screen centre.
+  A controller always aims at the screen centre. First-person arm sway is damped (Config.Camera.FirstPersonSway).
 - 2026-12-21: Custom camera (`Client/Controllers/CameraController`): shoulder view, V / R3 / scroll for first
-  person, mouse always locked. It sends the camera's look direction through the `AimAction` input; the
+  person. It sends the camera's look direction through the `AimAction` input; the
   simulation turns the character to face it (Roblox's AutoRotate is forced off inside the simulation,
   because writes from outside it get reset on predicted characters).
 - 2026-12-21: Server Authority is on (`Workspace.AuthorityMode = Server`). All gameplay that must be
