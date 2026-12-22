@@ -14,11 +14,7 @@ group.Actions = {
 	{ Name = "FaceAimAction", Type = Enum.InputActionType.Bool, Scriptable = true },
 }
 
--- Clients control this value: only accept a real, roughly unit-length direction.
-local function validAim(v: Vector3): boolean
-	local m = v.Magnitude
-	return m == m and m > 0.9 and m < 1.1 -- m == m is false for NaN; rejects zero, infinity, huge values
-end
+local Validate = require(script.Parent.Parent:WaitForChild("Validate") :: ModuleScript)
 
 local function simulateFacing(humanoid: Humanoid, root: BasePart, context: Instance)
 	local faceAction = context:FindFirstChild("FaceAimAction") :: InputAction?
@@ -33,7 +29,7 @@ local function simulateFacing(humanoid: Humanoid, root: BasePart, context: Insta
 	local aimAction = context:FindFirstChild("AimAction") :: InputAction?
 	if aimAction == nil then return end
 	local aim = aimAction:GetState() :: Vector3
-	if not validAim(aim) then return end
+	if not Validate.direction(aim) then return end
 	local flat = Vector3.new(aim.X, 0, aim.Z)
 	if flat.Magnitude < 0.01 then return end -- looking straight up/down: keep the current facing
 	root.CFrame = CFrame.lookAlong(root.Position, flat)

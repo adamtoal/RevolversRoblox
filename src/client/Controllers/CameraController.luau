@@ -30,6 +30,10 @@ CameraController.aimScreenPosition = Vector2.zero
 local yaw = 0
 local pitch = 0
 local firstPerson = false
+
+function CameraController.isFirstPerson(): boolean
+	return firstPerson
+end
 local zoom = Camera.ZoomDefault -- third-person camera distance
 local turning = false -- right mouse held in third person
 local gamepadLook = Vector2.zero

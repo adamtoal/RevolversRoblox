@@ -5,7 +5,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local NAMES: { string } = {}
+local NAMES: { string } = {
+	"ShotFired", -- server -> all clients: (shooter, hitPosition, hitNormal?, hitPart?) for shot effects
+	"Eliminated", -- server -> all clients: (killer, victim)
+}
 
 local folder: Folder
 if RunService:IsServer() then

@@ -3,10 +3,12 @@
 Newest first within each section. Values marked "tunable" live in `src/shared/Config/`.
 
 ## Milestone status
-- **1B - Shoulder camera, first person, dot crosshair:** built, waiting for test and approval (2026-12-21).
+- **1B - Shoulder camera, first person, crosshair:** passed (2026-12-21).
+- **1C - Teams, characters, spawns, shooting, shot effects, kill feedback:** built, waiting for the 2-player test (2026-12-21).
 - **1A - Server Authority setup, revolver in hand, Hold, walk speed:** passed (2026-12-21).
 - **0 - Project foundation:** passed (2026-12-21).
-- Next: 1B camera and crosshair, 1C shooting, 1D movement abilities, 1E two-player playtest.
+- Next: 1D movement abilities, 1E two-player playtest.
+- 1C: hits are decided only on the server: a ray from the shooter's head along the aim, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
 
 ## Decided
 - 2026-12-21: Third person is free aim: the mouse cursor is the crosshair, you shoot where you click, and

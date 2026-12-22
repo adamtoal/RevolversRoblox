@@ -10,7 +10,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Camera = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Camera") :: ModuleScript)
+local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
+local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
+
+-- How fast the sway blends between "follow the arm fully" (while Fire plays) and FirstPersonSway.
+local RECOIL_BLEND_SPEED = 12
 
 local ARM_PARTS = { "RightUpperArm", "RightLowerArm", "RightHand" }
 -- Keep only what draws the part's surface; joints and attachments would tie the copy to the character.
@@ -27,6 +32,8 @@ local gunParts: { Tracked } = {} -- other revolver parts: follow the Frame, keep
 local viewFrame: BasePart? = nil
 local sourceFrame: BasePart? = nil
 local rest: { [BasePart]: CFrame } = {}
+local recoilUntil = 0 -- os.clock() until which the viewmodel follows the arm fully (Fire animation)
+local follow = Camera.FirstPersonSway -- current share of the live animation shown
 
 local function prepare(part: BasePart)
 	for _, child in part:GetChildren() do
@@ -96,6 +103,18 @@ local function build(character: Model): boolean
 	return true
 end
 
+-- The local player just fired: show the Fire animation's recoil fully while it plays.
+function Viewmodel.fired()
+	recoilUntil = os.clock() + Combat.FireAnimationLength
+end
+
+-- Where shot effects start in first person: the viewmodel's muzzle. nil when the viewmodel isn't shown.
+function Viewmodel.muzzleCFrame(): CFrame?
+	if model == nil or model.Parent == nil or viewFrame == nil or sourceFrame == nil then return nil end
+	local muzzle = sourceFrame:FindFirstChild("Muzzle") :: Attachment?
+	return if muzzle then viewFrame.CFrame * muzzle.CFrame else nil
+end
+
 -- Hide the viewmodel (third person, or no character).
 function Viewmodel.hide()
 	if model then
@@ -115,6 +134,8 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	local velocity = root.AssemblyLinearVelocity
 	local standing = Vector2.new(velocity.X, velocity.Z).Magnitude < 1
 	local ease = 1 - math.exp(-Camera.FirstPersonSwaySmoothing * deltaTime)
+	local followTarget = if os.clock() < recoilUntil then 1 else Camera.FirstPersonSway
+	follow += (followTarget - follow) * (1 - math.exp(-RECOIL_BLEND_SPEED * deltaTime))
 
 	-- Pose of each tracked part relative to the body: head position, character's facing. Looking up/down
 	-- or turning changes the camera but not this, so the arm stays put on screen.
@@ -124,12 +145,12 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	for i, item in tracked do
 		local current = body:ToObjectSpace(item.source.CFrame)
 		local pose = rest[item.source] or current
-		if standing then
-			-- Standing: ease toward the live pose (settles back after moving). Moving: keep the standing pose.
+		if standing and os.clock() >= recoilUntil then
+			-- Standing: ease toward the live pose (settles back after moving). Moving or recoiling: keep it.
 			pose = pose:Lerp(current, ease)
 		end
 		rest[item.source] = pose
-		shown[i] = pose:Lerp(current, Camera.FirstPersonSway)
+		shown[i] = pose:Lerp(current, follow)
 		if item.source.Name == "RightHand" then
 			handPose = shown[i]
 		end

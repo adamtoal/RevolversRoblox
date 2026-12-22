@@ -7,4 +7,8 @@ return table.freeze({
 
 	-- Longest hitscan shot, in studs. Not decided yet; set high enough to cover a whole map.
 	MaxRange = 1000,
+
+	-- Length of Adam's Fire animation (docs/ASSETS.md). The first-person viewmodel shows the full recoil
+	-- for this long after a shot.
+	FireAnimationLength = 0.5,
 })

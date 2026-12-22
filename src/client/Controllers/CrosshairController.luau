@@ -2,24 +2,32 @@
 -- Crosshair where the player aims: four short lines around a gap, plus a centre dot (see
 -- "Reference images/image.png"). It sits at the mouse cursor in third person, or the screen centre in
 -- first person or on a controller (CameraController decides). Call CrosshairController.kick() when the
--- player fires: the gap widens, then shrinks back. 1C calls it and adds the cooldown circle.
+-- player fires: the gap widens, then shrinks back, and a ring of dots fills in until the revolver is
+-- ready again. CrosshairController.hitMarker() flashes a red X when the server confirms a kill.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local Camera = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Camera") :: ModuleScript)
+local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
+local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
 
 local CrosshairController = {}
 
-local kickedAt = -math.huge
+local RING_DOTS = 24
+local RING_RADIUS = 22
+local HIT_MARKER_TIME = 0.3
 
-local function newBar(parent: Instance, size: UDim2): Frame
+local kickedAt = -math.huge
+local hitAt = -math.huge
+
+local function newBar(parent: Instance, size: UDim2, color: Color3?): Frame
 	local bar = Instance.new("Frame")
 	bar.AnchorPoint = Vector2.new(0.5, 0.5)
 	bar.Size = size
-	bar.BackgroundColor3 = Color3.new(1, 1, 1)
+	bar.BackgroundColor3 = color or Color3.new(1, 1, 1)
 	bar.BorderSizePixel = 0
 	local outline = Instance.new("UIStroke")
 	outline.Color = Color3.new(0, 0, 0)
@@ -30,8 +38,14 @@ local function newBar(parent: Instance, size: UDim2): Frame
 	return bar
 end
 
+-- The player fired: widen the gap and start the cooldown ring.
 function CrosshairController.kick()
 	kickedAt = os.clock()
+end
+
+-- The server confirmed this player's shot eliminated someone.
+function CrosshairController.hitMarker()
+	hitAt = os.clock()
 end
 
 function CrosshairController.start()
@@ -57,6 +71,25 @@ function CrosshairController.start()
 	local down = newBar(root, vertical)
 	newBar(root, UDim2.fromOffset(thickness, thickness)) -- centre dot
 
+	-- Cooldown ring: dots clockwise from the top, lit as the cooldown runs out.
+	local ring: { Frame } = {}
+	for i = 1, RING_DOTS do
+		local angle = (i - 1) / RING_DOTS * math.pi * 2
+		local dot = newBar(root, UDim2.fromOffset(3, 3))
+		dot.Position = UDim2.fromOffset(math.sin(angle) * RING_RADIUS, -math.cos(angle) * RING_RADIUS)
+		ring[i] = dot
+	end
+
+	-- Hit marker: a red X of four short diagonal bars.
+	local hitMarker: { Frame } = {}
+	for i = 0, 3 do
+		local degrees = 45 + 90 * i
+		local bar = newBar(root, UDim2.fromOffset(8, 2), Color3.fromRGB(255, 60, 60))
+		bar.Position = UDim2.fromOffset(math.cos(math.rad(degrees)) * 10, math.sin(math.rad(degrees)) * 10)
+		bar.Rotation = degrees
+		table.insert(hitMarker, bar)
+	end
+
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	-- After the camera step, so the crosshair matches this frame's aim.
@@ -72,6 +105,19 @@ function CrosshairController.start()
 		right.Position = UDim2.fromOffset(offset, 0)
 		up.Position = UDim2.fromOffset(0, -offset)
 		down.Position = UDim2.fromOffset(0, offset)
+
+		-- Cooldown ring, shown only while cooling down. Timed locally from when the shot showed.
+		local cooldown = (os.clock() - kickedAt) / Combat.FireCooldown
+		local lit = math.floor(math.clamp(cooldown, 0, 1) * RING_DOTS)
+		for i, dot in ring do
+			dot.Visible = cooldown < 1
+			dot.BackgroundTransparency = if i <= lit then 0 else 0.75
+		end
+
+		local showHit = os.clock() - hitAt < HIT_MARKER_TIME
+		for _, bar in hitMarker do
+			bar.Visible = showHit
+		end
 	end)
 end
 
