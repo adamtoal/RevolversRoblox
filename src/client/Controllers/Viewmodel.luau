@@ -113,7 +113,10 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	local standing = Vector2.new(velocity.X, velocity.Z).Magnitude < 1
 	local ease = 1 - math.exp(-Camera.FirstPersonSwaySmoothing * deltaTime)
 
-	for _, item in tracked do
+	-- Camera-space pose of each tracked part.
+	local shown: { CFrame } = {}
+	local handPose: CFrame? = nil
+	for i, item in tracked do
 		local current = cameraCFrame:ToObjectSpace(item.source.CFrame)
 		local pose = rest[item.source] or current
 		if standing then
@@ -121,7 +124,20 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 			pose = pose:Lerp(current, ease)
 		end
 		rest[item.source] = pose
-		item.view.CFrame = cameraCFrame * pose:Lerp(current, Camera.FirstPersonSway)
+		shown[i] = pose:Lerp(current, Camera.FirstPersonSway)
+		if item.source.Name == "RightHand" then
+			handPose = shown[i]
+		end
+	end
+
+	-- Hold adjustment: tilt the gun down around the hand, then shift the whole arm (camera space).
+	local hand = if handPose then handPose.Position else Vector3.zero
+	local adjust = CFrame.new(Camera.FirstPersonGunShift)
+		* CFrame.new(hand)
+		* CFrame.Angles(math.rad(-Camera.FirstPersonGunTilt), 0, 0)
+		* CFrame.new(-hand)
+	for i, item in tracked do
+		item.view.CFrame = cameraCFrame * adjust * shown[i]
 	end
 
 	-- Hammer, cylinder and trigger keep their animated position relative to the gun's Frame.

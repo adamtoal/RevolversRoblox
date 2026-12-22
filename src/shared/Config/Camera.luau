@@ -22,6 +22,10 @@ return table.freeze({
 	FirstPersonSway = 0.1,
 	-- How quickly the gun settles back after moving. Higher = snappier.
 	FirstPersonSwaySmoothing = 6,
+	-- How the gun arm sits in first person: degrees the gun tilts down (around the hand), and a shift in
+	-- studs (right, up, back) applied to the whole arm.
+	FirstPersonGunTilt = 10,
+	FirstPersonGunShift = Vector3.new(0.2, 0, 0),
 
 	-- Switch between shoulder view and first person.
 	ToggleKey = Enum.KeyCode.V,
