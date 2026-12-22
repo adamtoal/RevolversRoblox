@@ -9,10 +9,12 @@ return table.freeze({
 	-- (docs/ASSETS.md: the original's roll repeats every 1.2-1.5 s).
 	SharedAbilityCooldown = 1.5,
 
-	-- Placeholders, not decided. Adam needs jump height and roll distance before laying out maps.
+	-- Placeholder, not decided. Adam needs jump height and roll distance before laying out maps.
 	DoubleJumpHeight = 8,
-	RollDistance = 14,
-	RollDuration = 0.75,
-	DodgeDistance = 14,
-	DodgeDuration = 0.85, -- side roll (first person, moving sideways). Adam's call: 0.4 s was too quick for the animation
+
+	-- Speed while rolling, in studs/s (running is WalkSpeed). You can steer mid-roll and keep running
+	-- after it. Roll distance = RollSpeed x duration: 21 studs forward, about 24 sideways.
+	RollSpeed = 28,
+	RollDuration = 0.75, -- forward roll; matches Adam's animation
+	DodgeDuration = 0.85, -- side roll (first person, moving sideways); matches Adam's animation
 })

@@ -47,7 +47,7 @@ local function playAnimation(humanoid: Humanoid, name: string)
 	track:Play()
 end
 
--- Roll and dodge wall check: a box the width of the body, from 1.5 studs above the floor to head height.
+-- Roll wall check: a box the width of the body, from 1.5 studs above the floor to head height.
 local BOX_SIZE = Vector3.new(2, 4, 1)
 local BOX_RAISE = 0.3 -- box centre above the root
 local WALL_GAP = 0.1 -- stop this far short of a wall
@@ -80,8 +80,8 @@ local function flat(v: Vector3): Vector3?
 	return if f.Magnitude > 0.01 then f.Unit else nil
 end
 
--- Returns true while a roll or dodge is moving the character.
-local function simulateAbilities(player: Player, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number): boolean
+-- Double jump and roll. Roll state lives in attributes (AbilityEndsAt, RollDirection) so rollbacks restore it.
+local function simulateAbilities(player: Player, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	local now = time()
 	local alive = humanoid.Health > 0
 	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
@@ -110,21 +110,21 @@ local function simulateAbilities(player: Player, humanoid: Humanoid, root: BaseP
 			-- Roll toward where you're moving; standing still, toward where the character faces.
 			local facing = flat(root.CFrame.LookVector) or Vector3.zAxis
 			local direction = flat(humanoid.MoveDirection) or facing
-			local distance, duration, animation = Movement.RollDistance, Movement.RollDuration, "RollForward"
+			local duration, animation = Movement.RollDuration, "RollForward"
 			local faceAction = getAction(context, "FaceCameraAction")
 			if faceAction ~= nil and faceAction:GetState() == true then
 				-- First person: the body keeps facing the camera, so pick the animation by direction.
 				-- Sideways uses Adam's side rolls; backward has no animation yet and uses the forward roll.
 				local side = direction:Dot(facing:Cross(Vector3.yAxis)) -- +1 = right, -1 = left
 				if math.abs(side) > SIDE_ROLL then
-					distance, duration = Movement.DodgeDistance, Movement.DodgeDuration
+					duration = Movement.DodgeDuration
 					animation = if side > 0 then "DodgeRight" else "DodgeLeft"
 				end
 			else
-				-- Third person: turn to face the roll, so the forward roll always matches it.
+				-- Third person: turn to face the roll, so the forward roll matches it.
 				root.CFrame = CFrame.lookAlong(root.Position, direction)
 			end
-			root:SetAttribute("AbilityVelocity", direction * (distance / duration))
+			root:SetAttribute("RollDirection", direction)
 			endsAt = now + duration
 			busy = true
 			readyAt = now + Movement.SharedAbilityCooldown
@@ -132,37 +132,39 @@ local function simulateAbilities(player: Player, humanoid: Humanoid, root: BaseP
 		end
 	end
 
-	-- While rolling or dodging: slide the character a fixed distance each step, ignoring the movement keys.
-	-- The Humanoid slows anything that sets its speed, so the position is moved directly. A box cast
-	-- ahead (from just above step height to head height) stops it at walls, so it never passes through.
+	-- While rolling: you keep full control. The Humanoid walks as normal (so you can steer, and keep
+	-- running when the roll ends), and the roll adds speed on top so the total is RollSpeed. With no
+	-- movement keys held, the roll carries on in its last direction at RollSpeed. The extra speed moves
+	-- the character directly (the Humanoid slows anything that sets its speed); a box cast ahead, from
+	-- just above step height to head height, stops it at walls so it never passes through.
 	if busy and alive then
-		local velocity = root:GetAttribute("AbilityVelocity")
-		if typeof(velocity) == "Vector3" and velocity.Magnitude > 0 then
-			local direction = velocity.Unit
-			local wanted = velocity.Magnitude * deltaTime
+		local stored = root:GetAttribute("RollDirection")
+		local steer = flat(humanoid.MoveDirection)
+		local direction = steer or (if typeof(stored) == "Vector3" then flat(stored) else nil)
+		if direction then
+			local extraSpeed = if steer then Movement.RollSpeed - Movement.WalkSpeed else Movement.RollSpeed
+			local wanted = math.max(0, extraSpeed) * deltaTime
 			castParams.FilterDescendantsInstances = { root.Parent :: Instance }
 			local boxCenter = root.CFrame.Rotation + root.Position + Vector3.yAxis * BOX_RAISE
 			local hit = Workspace:Blockcast(boxCenter, BOX_SIZE, direction * (wanted + WALL_GAP), castParams)
 			local move = if hit then math.max(0, hit.Distance - WALL_GAP) else wanted
 			root.CFrame += direction * move
-			local v = root.AssemblyLinearVelocity
-			root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+			root:SetAttribute("RollDirection", direction)
 		end
 	end
 
 	root:SetAttribute("AbilityReadyAt", readyAt)
 	root:SetAttribute("AbilityEndsAt", endsAt)
 	root:SetAttribute("DoubleJumpUsed", doubleJumped)
-	return busy
 end
 
-local function simulateFacing(humanoid: Humanoid, root: BasePart, context: Instance, busy: boolean)
+local function simulateFacing(humanoid: Humanoid, root: BasePart, context: Instance)
 	local faceAction = getAction(context, "FaceCameraAction")
 	local look = cameraLook(context)
 	local faceCamera = faceAction ~= nil and faceAction:GetState() == true and look ~= nil
-	-- Roblox's own turn-toward-walking, only when not facing the camera and not mid-roll or dodge.
+	-- Roblox's own turn-toward-walking (also mid-roll, so steering turns the roll), unless facing the camera.
 	-- Set inside the simulation: writes from outside it get reset on predicted characters.
-	local autoRotate = not faceCamera and not busy
+	local autoRotate = not faceCamera
 	if humanoid.AutoRotate ~= autoRotate then
 		humanoid.AutoRotate = autoRotate
 	end
@@ -174,14 +176,14 @@ local function simulateFacing(humanoid: Humanoid, root: BasePart, context: Insta
 end
 
 function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
-	local busy = simulateAbilities(player, humanoid, root, context, deltaTime)
+	simulateAbilities(player, humanoid, root, context, deltaTime)
 	-- WalkSpeed is a predicted Humanoid property, so no attribute is needed. Set every step so nothing
-	-- (a client exploit, another script) can keep a different speed. Zero mid-roll: the roll moves the character itself.
-	local speed = if busy then 0 else Movement.WalkSpeed
+	-- (a client exploit, another script) can keep a different speed. Unchanged mid-roll: the roll adds on top.
+	local speed = Movement.WalkSpeed
 	if humanoid.WalkSpeed ~= speed then
 		humanoid.WalkSpeed = speed
 	end
-	simulateFacing(humanoid, root, context, busy)
+	simulateFacing(humanoid, root, context)
 end
 
 return group

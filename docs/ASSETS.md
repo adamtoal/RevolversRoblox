@@ -35,7 +35,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | `DodgeRight` | `96838673077147` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 
 - Animations play in place. **Code moves the character**, so distance and cooldown stay tunable.
-- Movement time in `Config/Movement` must match the animation length. For the dodges: `DodgeDistance = 14`, `DodgeDuration = 0.85`.
+- Movement time in `Config/Movement` must match the animation length: `RollDuration = 0.75`, `DodgeDuration = 0.85` (side rolls). Distance now comes from `RollSpeed` (28 studs/s, playtest choice), so the roll is no longer exactly 14 studs.
 - The server never waits on an animation or marker to decide anything.
 
 ## Characters: `ReplicatedStorage.Assets.Characters`

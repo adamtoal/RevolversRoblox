@@ -16,6 +16,8 @@ local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 
 -- How fast the sway blends between "follow the arm fully" (while Fire plays) and FirstPersonSway.
 local RECOIL_BLEND_SPEED = 12
+-- Seconds after a roll ends before the viewmodel follows the arm again (the roll animation fading out).
+local ROLL_SETTLE = 0.3
 
 local ARM_PARTS = { "RightUpperArm", "RightLowerArm", "RightHand" }
 -- Keep only what draws the part's surface; joints and attachments would tie the copy to the character.
@@ -133,8 +135,12 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	if root == nil or head == nil then return end
 	local velocity = root.AssemblyLinearVelocity
 	local standing = Vector2.new(velocity.X, velocity.Z).Magnitude < 1
+	-- Rolling (plus a moment for the roll animation to fade out): the arm tumbles with the body, so the
+	-- viewmodel ignores it completely and holds the standing pose.
+	local abilityEndsAt = root:GetAttribute("AbilityEndsAt")
+	local rolling = typeof(abilityEndsAt) == "number" and time() < abilityEndsAt + ROLL_SETTLE
 	local ease = 1 - math.exp(-Camera.FirstPersonSwaySmoothing * deltaTime)
-	local followTarget = if os.clock() < recoilUntil then 1 else Camera.FirstPersonSway
+	local followTarget = if rolling then 0 elseif os.clock() < recoilUntil then 1 else Camera.FirstPersonSway
 	follow += (followTarget - follow) * (1 - math.exp(-RECOIL_BLEND_SPEED * deltaTime))
 
 	-- Pose of each tracked part relative to the body: head position, character's facing. Looking up/down
@@ -145,8 +151,8 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	for i, item in tracked do
 		local current = body:ToObjectSpace(item.source.CFrame)
 		local pose = rest[item.source] or current
-		if standing and os.clock() >= recoilUntil then
-			-- Standing: ease toward the live pose (settles back after moving). Moving or recoiling: keep it.
+		if standing and not rolling and os.clock() >= recoilUntil then
+			-- Standing: ease toward the live pose (settles back after moving). Moving, rolling or recoiling: keep it.
 			pose = pose:Lerp(current, ease)
 		end
 		rest[item.source] = pose
