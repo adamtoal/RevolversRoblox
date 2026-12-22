@@ -21,6 +21,15 @@ Each skin is a Model. The first one is `Base`.
 - A skin may recolour, retexture or replace parts and add effects. It must keep `Frame`, `Grip` and `Muzzle`,
   with `Grip` and `Muzzle` in the same place as on `Base`, so every skin plays the same.
 
+### Skins with effects
+`Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`. Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
+- Their moving parts, firing reactions and tracers run by themselves (`Assets.Effects.SkinFx`), in third person and on the first-person `Viewmodel`.
+  Code keeps calling `ShotEffects.play` as before; it picks the skin's shot.
+- This relies on: the held gun being named `Revolver` in the character, the viewmodel being `CurrentCamera.Viewmodel` with a part named `Frame`,
+  and the viewmodel being updated before `RenderPriority.Camera + 4`. Tell adamtoal before changing any of these.
+- Some parts of these guns have `Transparency = 1` on purpose. Do not reset it.
+- Visual only: same muzzle, fire rate and hit checks as `Base`.
+
 ## Animations
 R15, uploaded under adamtoal's account because it owns the game.
 IDs will go in one shared config module that vrzxc sets up.
@@ -31,6 +40,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | `Fire` | `108977478060232` | no | 0.5 s, priority Action2. Play with fade 0: `track:Play(0)`. Marker `Shot` on the first frame. After loading set `track.Priority = Enum.AnimationPriority.Action3`, so it shows during rolls |
 | `DoubleJump` | `138793581152070` | no | 0.55 s, priority Action2. Leaves the right arm alone, so the gun keeps aiming |
 | `RollForward` | `72958491244758` | no | 0.75 s, 14 studs, priority Action2 |
+| `RollBackward` | `131215033140776` | no | 0.75 s like `RollForward`, priority Action2. For first person, when rolling away from where the camera faces |
 | `DodgeLeft` | `135403957001086` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `DodgeRight` | `96838673077147` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `Run` | `81703185033014` | yes | 0.59 s, leaves the right arm to `Hold`. Already set in both characters' `Animate.run`, so code does not play it. Feet are timed for `WalkSpeed = 16` |
