@@ -8,6 +8,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - **1A - Server Authority setup, revolver in hand, Hold, walk speed:** passed (2026-12-21).
 - **0 - Project foundation:** passed (2026-12-21).
 - Next: 1D movement abilities, 1E two-player playtest.
+- Fire cooldown 0.75 s (tunable), chosen in playtest instead of the brief's 1.5 s. The cooldown ring replaces the crosshair until the revolver is ready (2026-12-21).
 - 1C: hits are decided only on the server: a ray from the shooter's head along the aim, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
 
 ## Decided
