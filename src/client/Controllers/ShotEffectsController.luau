@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local ShotEffects = require(ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects"):WaitForChild("ShotEffects") :: ModuleScript)
 
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
@@ -31,16 +32,8 @@ local shownCount = 0
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
-local function revolverMuzzle(character: Model?): Attachment?
-	local revolver = character and character:FindFirstChild("Revolver")
-	local frame = revolver and revolver:FindFirstChild("Frame")
-	return frame and frame:FindFirstChild("Muzzle") :: Attachment?
-end
-
--- Same ray as the server (from the head, ignoring the shooter and every HumanoidRootPart), for visuals only.
-local function castFromHead(character: Model, direction: Vector3): RaycastResult?
-	local head = character:FindFirstChild("Head") :: BasePart?
-	if head == nil then return nil end
+-- Same ray as the server (from the gun muzzle, ignoring the shooter and every HumanoidRootPart), for visuals only.
+local function castFromMuzzle(character: Model, origin: Vector3, direction: Vector3): RaycastResult?
 	local exclude: { Instance } = { character, Workspace.CurrentCamera }
 	for _, other in Players:GetPlayers() do
 		local root = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
@@ -49,20 +42,22 @@ local function castFromHead(character: Model, direction: Vector3): RaycastResult
 		end
 	end
 	rayParams.FilterDescendantsInstances = exclude
-	return Workspace:Raycast(head.Position, direction * Combat.MaxRange, rayParams)
+	return Workspace:Raycast(origin, direction * Combat.MaxRange, rayParams)
 end
 
 local function playOwnShot(character: Model, root: BasePart)
 	local direction = root:GetAttribute("ShotDirection")
-	local head = character:FindFirstChild("Head") :: BasePart?
-	if typeof(direction) ~= "Vector3" or head == nil then return end
-	local result = castFromHead(character, direction)
-	local hitPosition = if result then result.Position else head.Position + direction * Combat.MaxRange
+	local gunMuzzle = Revolver.muzzle(character)
+	if typeof(direction) ~= "Vector3" or gunMuzzle == nil then return end
+	local origin = gunMuzzle.WorldPosition
+	local result = castFromMuzzle(character, origin, direction)
+	local hitPosition = if result then result.Position else origin + direction * Combat.MaxRange
 
 	Viewmodel.fired()
 	CrosshairController.kick()
+	-- First person: the tracer starts at the viewmodel's muzzle, since the real gun is hidden.
 	local muzzle: (Attachment | CFrame)? = if CameraController.isFirstPerson() then Viewmodel.muzzleCFrame() else nil
-	muzzle = muzzle or revolverMuzzle(character)
+	muzzle = muzzle or gunMuzzle
 	if muzzle then
 		ShotEffects.play(muzzle, hitPosition, result and result.Normal, result and result.Instance :: BasePart?)
 	end
@@ -86,7 +81,7 @@ end
 local function onShotFired(shooter: Player, hitPosition: Vector3, hitNormal: Vector3?, hitPart: BasePart?)
 	if shooter == player then return end -- already played from our own prediction
 	-- The shooter may be streamed out or respawning; then there's no gun to start from.
-	local muzzle = revolverMuzzle(shooter.Character)
+	local muzzle = Revolver.muzzle(shooter.Character)
 	if muzzle then
 		ShotEffects.play(muzzle, hitPosition, hitNormal, hitPart)
 	end

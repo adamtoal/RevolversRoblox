@@ -2,8 +2,8 @@
 -- Decides what every shot hit. Server only, outside the simulation.
 -- The Combat simulation group bumps `ShotCount` and records `ShotDirection` on the shooter's root when a
 -- shot is allowed (alive, cooldown passed). After each simulation step this service sees the new shot,
--- casts a ray from the shooter's head along that direction, and eliminates a living enemy it hits.
--- The ray starts at the head, so the camera position can never let a shot through or around cover.
+-- casts a ray from the shooter's gun muzzle along that direction, and eliminates a living enemy it hits.
+-- The ray starts at the barrel (server's own copy of the gun), never the camera: what counts is where the gun is.
 -- Then it tells every client, for shot effects and kill feedback.
 
 local Players = game:GetService("Players")
@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
 
 local ShotService = {}
@@ -30,9 +31,9 @@ local function isEnemy(a: Player, b: Player): boolean
 end
 
 local function resolveShot(shooter: Player, character: Model, root: BasePart)
-	local head = character:FindFirstChild("Head") :: BasePart?
+	local muzzle = Revolver.muzzle(character)
 	local direction = root:GetAttribute("ShotDirection")
-	if head == nil or not Validate.direction(direction) then return end
+	if muzzle == nil or not Validate.direction(direction) then return end
 
 	-- Ignore the shooter, and every HumanoidRootPart: it's an invisible box bigger than the body.
 	local exclude: { Instance } = { character }
@@ -45,7 +46,7 @@ local function resolveShot(shooter: Player, character: Model, root: BasePart)
 	end
 	rayParams.FilterDescendantsInstances = exclude
 
-	local origin = head.Position
+	local origin = muzzle.WorldPosition
 	local result = Workspace:Raycast(origin, (direction :: Vector3) * Combat.MaxRange, rayParams)
 	local hitPosition = if result then result.Position else origin + (direction :: Vector3) * Combat.MaxRange
 

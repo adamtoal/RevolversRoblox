@@ -4,33 +4,32 @@
 -- 1D adds double jump, roll and dodges. Runs inside the simulation: see the rules in Simulation/init.luau.
 
 local Movement = require(script.Parent.Parent:WaitForChild("Config"):WaitForChild("Movement") :: ModuleScript)
+local Validate = require(script.Parent.Parent:WaitForChild("Validate") :: ModuleScript)
 
 local group = {}
 
 group.Actions = {
-	-- Where the player aims (from the head), sent by CameraController every frame. 1C uses it for shooting.
+	-- Where shots go: the direction from the gun's muzzle to the aim point, sent by CameraController every frame.
 	{ Name = "AimAction", Type = Enum.InputActionType.Direction3D, Scriptable = true },
-	-- True in first person: face the aim direction instead of the walking direction.
-	{ Name = "FaceAimAction", Type = Enum.InputActionType.Bool, Scriptable = true },
+	-- First person: the camera's look direction, which the character faces. Zero in third person, where
+	-- the character turns toward where it walks. Kept apart from AimAction so the body doesn't turn when
+	-- the aim point gets nearer or farther.
+	{ Name = "FaceAction", Type = Enum.InputActionType.Direction3D, Scriptable = true },
 }
 
-local Validate = require(script.Parent.Parent:WaitForChild("Validate") :: ModuleScript)
-
 local function simulateFacing(humanoid: Humanoid, root: BasePart, context: Instance)
-	local faceAction = context:FindFirstChild("FaceAimAction") :: InputAction?
-	local faceAim = faceAction ~= nil and faceAction:GetState() == true
-	-- Roblox's own turn-toward-walking, only when not facing the aim. Set inside the simulation:
+	local faceAction = context:FindFirstChild("FaceAction") :: InputAction?
+	local face = if faceAction then faceAction:GetState() else nil
+	local faceCamera = Validate.direction(face) -- zero or invalid: don't face
+	-- Roblox's own turn-toward-walking, only when not facing the camera. Set inside the simulation:
 	-- writes from outside it get reset on predicted characters.
-	if humanoid.AutoRotate == faceAim then
-		humanoid.AutoRotate = not faceAim
+	if humanoid.AutoRotate == faceCamera then
+		humanoid.AutoRotate = not faceCamera
 	end
-	if not faceAim or humanoid.Health <= 0 then return end
+	if not faceCamera or humanoid.Health <= 0 then return end
 
-	local aimAction = context:FindFirstChild("AimAction") :: InputAction?
-	if aimAction == nil then return end
-	local aim = aimAction:GetState() :: Vector3
-	if not Validate.direction(aim) then return end
-	local flat = Vector3.new(aim.X, 0, aim.Z)
+	local look = face :: Vector3
+	local flat = Vector3.new(look.X, 0, look.Z)
 	if flat.Magnitude < 0.01 then return end -- looking straight up/down: keep the current facing
 	root.CFrame = CFrame.lookAlong(root.Position, flat)
 end

@@ -4,8 +4,10 @@
 --   mouse to turn the camera. On a controller, aim at the screen centre and turn with the right stick.
 --   First person: mouse locked, aim at the screen centre. The real body is hidden and Viewmodel draws a
 --   local copy of the gun arm with damped sway.
--- Sends the aim direction (from the head toward the aim point) to the simulation through AimAction,
--- and through FaceAimAction whether the character should face it (first person only).
+-- Sends the aim direction (from the gun's muzzle toward the aim point) to the simulation through
+-- AimAction, and the camera's look direction through FaceAction (first person only; zero otherwise).
+-- Hits on the camera ray that aren't in front of the muzzle are skipped, so a wall between your face
+-- and the gun (gun poking past a corner) doesn't catch the shot.
 -- Scroll zooms the shoulder view between ZoomMin and ZoomMax; past ZoomMin it switches to first person.
 
 local Players = game:GetService("Players")
@@ -17,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
+local Revolver = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Revolver") :: ModuleScript)
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel") :: ModuleScript)
 
 local player = Players.LocalPlayer
@@ -156,18 +159,32 @@ local function update(deltaTime: number)
 	local screen = if centreAim then camera.ViewportSize / 2 else UserInputService:GetMouseLocation()
 	CameraController.aimScreenPosition = screen
 	local ray = camera:ViewportPointToRay(screen.X, screen.Y)
-	local hit = Workspace:Raycast(ray.Origin, ray.Direction * Combat.MaxRange, rayParams)
-	local aimPoint = if hit then hit.Position else ray.Origin + ray.Direction * Combat.MaxRange
-	local aimDirection = if firstPerson then cameraCFrame.LookVector else (aimPoint - origin).Unit
+	local muzzleAttachment = Revolver.muzzle(character)
+	local muzzle = if muzzleAttachment then muzzleAttachment.WorldPosition else origin
+	-- Find what the crosshair points at, skipping anything not in front of the gun (a wall between your
+	-- face and the barrel, even at an angle): such hits are passed through and the ray continues.
+	local start = ray.Origin
+	local aimPoint = ray.Origin + ray.Direction * Combat.MaxRange
+	for _ = 1, 5 do
+		local hit = Workspace:Raycast(start, aimPoint - start, rayParams)
+		if hit == nil then break end
+		if (hit.Position - muzzle):Dot(ray.Direction) > 0.1 then
+			aimPoint = hit.Position
+			break
+		end
+		start = hit.Position + ray.Direction * 0.05
+	end
+	local toAim = aimPoint - muzzle
+	local aimDirection = if toAim.Magnitude > 0.5 then toAim.Unit else ray.Direction
 
 	local aimBinding = scriptableBinding("AimAction")
-	if aimBinding and aimDirection == aimDirection then -- skip NaN (aim point exactly at the head)
+	if aimBinding then
 		(aimBinding :: any):Fire(aimDirection)
 	end
 	-- First person: the character faces the camera. Third person: Roblox's normal turn-toward-walking.
-	local faceBinding = scriptableBinding("FaceAimAction")
+	local faceBinding = scriptableBinding("FaceAction")
 	if faceBinding then
-		(faceBinding :: any):Fire(firstPerson)
+		(faceBinding :: any):Fire(if firstPerson then cameraCFrame.LookVector else Vector3.zero)
 	end
 end
 
