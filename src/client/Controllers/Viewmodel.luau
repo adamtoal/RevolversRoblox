@@ -2,8 +2,9 @@
 -- First-person viewmodel: a local copy of the right arm and revolver, drawn in front of the camera.
 -- The real character's pose can't be changed from a script under Server Authority (Roblox re-applies
 -- the animated pose before drawing), so in first person the real body is hidden and this copy is shown.
--- Each part follows its standing pose relative to the camera, blended toward the live animated pose
--- by Config.Camera.FirstPersonSway. Local and visual only: nobody else sees it, and hits never use it.
+-- Each part's pose is read relative to the body (head position, facing direction), not the camera, so
+-- looking around doesn't move the arm on screen; it is then drawn relative to the camera. Each part
+-- follows its standing pose, blended toward the live animated pose by Config.Camera.FirstPersonSway. Local and visual only: nobody else sees it, and hits never use it.
 -- Used by CameraController (no start function).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -109,15 +110,19 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	assert(model and viewFrame and sourceFrame)
 
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local velocity = if root then root.AssemblyLinearVelocity else Vector3.zero
+	local head = character:FindFirstChild("Head") :: BasePart?
+	if root == nil or head == nil then return end
+	local velocity = root.AssemblyLinearVelocity
 	local standing = Vector2.new(velocity.X, velocity.Z).Magnitude < 1
 	local ease = 1 - math.exp(-Camera.FirstPersonSwaySmoothing * deltaTime)
 
-	-- Camera-space pose of each tracked part.
+	-- Pose of each tracked part relative to the body: head position, character's facing. Looking up/down
+	-- or turning changes the camera but not this, so the arm stays put on screen.
+	local body = CFrame.new(head.Position) * root.CFrame.Rotation
 	local shown: { CFrame } = {}
 	local handPose: CFrame? = nil
 	for i, item in tracked do
-		local current = cameraCFrame:ToObjectSpace(item.source.CFrame)
+		local current = body:ToObjectSpace(item.source.CFrame)
 		local pose = rest[item.source] or current
 		if standing then
 			-- Standing: ease toward the live pose (settles back after moving). Moving: keep the standing pose.
@@ -150,3 +155,4 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 end
 
 return Viewmodel
+
