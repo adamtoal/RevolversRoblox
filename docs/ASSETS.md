@@ -2,7 +2,7 @@
 
 The names scripts and art both rely on. adamtoal builds these, vrzxc codes against them.
 Draft until both agree. Change a name here first, then in the game.
-In Studio so far: `Revolvers.Base`, both characters, the shot effects and the Outpost map. Uploaded: all six animations below.
+In Studio so far: `Revolvers.Base`, both characters, the shot effects and the Outpost map. Uploaded: all seven animations below.
 
 ## Revolvers: `ReplicatedStorage.Assets.Revolvers.<SkinName>`
 Each skin is a Model. The first one is `Base`.
@@ -33,6 +33,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | `RollForward` | `72958491244758` | no | 0.75 s, 14 studs, priority Action2 |
 | `DodgeLeft` | `135403957001086` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `DodgeRight` | `96838673077147` | no | side roll, 0.85 s, 14 studs, priority Action2 |
+| `Run` | `81703185033014` | yes | 0.59 s, leaves the right arm to `Hold`. Already set in both characters' `Animate.run`, so code does not play it. Feet are timed for `WalkSpeed = 16` |
 
 - Animations play in place. **Code moves the character**, so distance and cooldown stay tunable.
 - Movement time in `Config/Movement` must match the animation length. For the dodges: `DodgeDistance = 14`, `DodgeDuration = 0.85`.
