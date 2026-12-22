@@ -5,7 +5,8 @@
 --   First person: mouse locked, aim at the screen centre. The real body is hidden and Viewmodel draws a
 --   local copy of the gun arm with damped sway.
 -- Sends the aim direction (from the gun's muzzle toward the aim point) to the simulation through
--- AimAction, and the camera's look direction through FaceAction (first person only; zero otherwise).
+-- AimAction, the camera's look direction through LookAction, and through FaceCameraAction whether the
+-- character should face it (first person only).
 -- Hits on the camera ray that aren't in front of the muzzle are skipped, so a wall between your face
 -- and the gun (gun poking past a corner) doesn't catch the shot.
 -- Scroll zooms the shoulder view between ZoomMin and ZoomMax; past ZoomMin it switches to first person.
@@ -181,10 +182,15 @@ local function update(deltaTime: number)
 	if aimBinding then
 		(aimBinding :: any):Fire(aimDirection)
 	end
-	-- First person: the character faces the camera. Third person: Roblox's normal turn-toward-walking.
-	local faceBinding = scriptableBinding("FaceAction")
+	-- Where the camera looks (dodges go left/right of it), and whether the character faces it
+	-- (first person) or turns toward where it walks (third person).
+	local lookBinding = scriptableBinding("LookAction")
+	if lookBinding then
+		(lookBinding :: any):Fire(cameraCFrame.LookVector)
+	end
+	local faceBinding = scriptableBinding("FaceCameraAction")
 	if faceBinding then
-		(faceBinding :: any):Fire(if firstPerson then cameraCFrame.LookVector else Vector3.zero)
+		(faceBinding :: any):Fire(firstPerson)
 	end
 end
 

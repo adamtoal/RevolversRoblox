@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
+local Movement = require(Config:WaitForChild("Movement") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
 
 local CrosshairController = {}
@@ -20,6 +21,8 @@ local CrosshairController = {}
 local RING_DOTS = 24
 local RING_RADIUS = 22
 local HIT_MARKER_TIME = 0.3
+local ABILITY_BAR_WIDTH = 36
+local ABILITY_BAR_OFFSET = 34 -- pixels below the crosshair centre
 
 local kickedAt = -math.huge
 local hitAt = -math.huge
@@ -92,6 +95,19 @@ function CrosshairController.start()
 		table.insert(hitMarker, bar)
 	end
 
+	-- Ability cooldown bar under the crosshair (double jump, roll, dodges share one cooldown).
+	-- Placeholder look until the UI owner designs it.
+	local abilityBack = newBar(root, UDim2.fromOffset(ABILITY_BAR_WIDTH, 3))
+	abilityBack.Position = UDim2.fromOffset(0, ABILITY_BAR_OFFSET)
+	abilityBack.BackgroundTransparency = 0.75
+	local abilityFill = newBar(abilityBack, UDim2.fromOffset(0, 3))
+	abilityFill.AnchorPoint = Vector2.new(0, 0)
+	abilityFill.Position = UDim2.fromOffset(0, 0)
+	local fillStroke = abilityFill:FindFirstChildOfClass("UIStroke")
+	if fillStroke then
+		fillStroke.Enabled = false
+	end
+
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	-- After the camera step, so the crosshair matches this frame's aim.
@@ -124,6 +140,15 @@ function CrosshairController.start()
 		for _, bar in hitMarker do
 			bar.Visible = showHit
 		end
+
+		-- Ability cooldown: read from the simulation's attribute on our own (predicted) character.
+		local character = Players.LocalPlayer.Character
+		local characterRoot = character and character:FindFirstChild("HumanoidRootPart")
+		local readyAt = if characterRoot then characterRoot:GetAttribute("AbilityReadyAt") else nil
+		local remaining = if typeof(readyAt) == "number" then readyAt - time() else 0
+		abilityBack.Visible = remaining > 0
+		local filled = 1 - math.clamp(remaining / Movement.SharedAbilityCooldown, 0, 1)
+		abilityFill.Size = UDim2.fromOffset(math.floor(ABILITY_BAR_WIDTH * filled), 3)
 	end)
 end
 

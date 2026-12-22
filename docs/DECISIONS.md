@@ -7,7 +7,10 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - **1C - Teams, characters, spawns, shooting, shot effects, kill feedback:** passed (2026-12-21).
 - **1A - Server Authority setup, revolver in hand, Hold, walk speed:** passed (2026-12-21).
 - **0 - Project foundation:** passed (2026-12-21).
-- Next: 1D movement abilities, 1E two-player playtest.
+- **1D - Double jump, roll, dodges, shared cooldown:** built, waiting for test and approval (2026-12-22).
+- Next: 1E two-player playtest.
+- 1D controls: double jump = jump again in the air (Space / A); roll forward = R / B; dodge left/right = Q / E, L1 / R1. Rolls and dodges only on the ground. Roll goes where the character faces; dodges go left/right of the camera.
+- 1D: rolls and dodges move the character by position each step with a box check ahead for walls, because the Humanoid slowed any speed we set (only 8.5 of 14 studs).
 - Tracers draw instantly (hitscan look); vrzxc changed the tracer in Adam's ShotEffects in Studio (2026-12-21); tell Adam.
 - Fire cooldown 0.75 s (tunable), chosen in playtest instead of the brief's 1.5 s. The cooldown ring replaces the crosshair until the revolver is ready (2026-12-21).
 - 1C: hits are decided only on the server: a ray from the shooter's gun muzzle (not the head or camera) along the aim; a gun clipping into a wall or corner (anything between the upper torso and the muzzle) hits that surface instead, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
