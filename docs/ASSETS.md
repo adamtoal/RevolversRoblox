@@ -2,7 +2,7 @@
 
 The names scripts and art both rely on. adamtoal builds these, vrzxc codes against them.
 Draft until both agree. Change a name here first, then in the game.
-None of these assets are in Studio yet.
+In Studio so far: `Revolvers.Base`. Uploaded: `Hold` and `Fire`.
 
 ## Revolvers: `ReplicatedStorage.Assets.Revolvers.<SkinName>`
 Each skin is a Model. The first one is `Base`.
@@ -15,6 +15,9 @@ Each skin is a Model. The first one is `Base`.
   - `Muzzle`: where the flash and tracer start (visual only, never used to decide hits)
   - `CylinderAxis`, `HammerPivot`, `TriggerPivot`, `CranePivot`: points the moving parts turn around
 - The barrel points along the model's -Z.
+- **Attaching it to a character:** clone the revolver into the character, then add a `Motor6D` named `Frame` in `RightHand`:
+  `Part0 = RightHand`, `Part1 = Revolver.Frame`, `C0 = RightHand.RightGripAttachment.CFrame`, `C1 = Revolver.Frame.Grip.CFrame`.
+  It must be a Motor6D, because the animations move the gun's parts through it.
 - A skin may recolour, retexture or replace parts and add effects. It must keep `Frame`, `Grip` and `Muzzle`,
   with `Grip` and `Muzzle` in the same place as on `Base`, so every skin plays the same.
 
@@ -22,13 +25,13 @@ Each skin is a Model. The first one is `Base`.
 R15, uploaded under adamtoal's account because it owns the game.
 IDs will go in one shared config module that vrzxc sets up.
 
-| Name | Loops | Notes |
-|---|---|---|
-| `Hold` | yes | upper body only |
-| `Fire` | no | marker `Shot` when the gun fires |
-| `DoubleJump` | no | |
-| `RollForward` | no | the original's roll lasts about 0.75 s |
-| `DodgeLeft`, `DodgeRight` | no | |
+| Name | ID | Loops | Notes |
+|---|---|---|---|
+| `Hold` | `99063724363764` | yes | right arm only, priority Action |
+| `Fire` | `108977478060232` | no | 0.5 s, priority Action2. Play with fade 0: `track:Play(0)`. Marker `Shot` on the first frame |
+| `DoubleJump` | | no | |
+| `RollForward` | | no | the original's roll lasts about 0.75 s |
+| `DodgeLeft`, `DodgeRight` | | no | |
 
 - Animations play in place. **Code moves the character**, so distance and cooldown stay tunable.
 - The server never waits on an animation or marker to decide anything.
