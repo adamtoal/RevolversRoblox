@@ -13,6 +13,6 @@ return table.freeze({
 	DoubleJumpHeight = 8,
 	RollDistance = 14,
 	RollDuration = 0.75,
-	DodgeDistance = 10,
-	DodgeDuration = 0.4,
+	DodgeDistance = 14,
+	DodgeDuration = 0.85, -- Adam's call: 0.4 s was too quick for the animation
 })
