@@ -8,9 +8,10 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - **1A - Server Authority setup, revolver in hand, Hold, walk speed:** passed (2026-12-21).
 - **0 - Project foundation:** passed (2026-12-21).
 - **1D - Double jump, roll, shared cooldown:** passed (2026-12-22).
+- **2A - Round loop (Waiting, Countdown, Playing, Ended):** passed (2026-12-22, two-player test). Players spawn and can fight during Waiting as a warm-up (kills will not score); firing and new abilities are frozen while Ended.
 - **1E - Two-player playtest:** passed (2026-12-22). Remote animations (idle, run, fall, double jump, rolls incl. first-person side rolls, Hold, Fire), one-shot hits and controller buttons all worked; no missed hits reported, so no lag compensation for now.
 - Other players are animated on each screen by `Client/Controllers/RemoteAnimationController` (2026-12-22; confirmed in 1E).
-- Next: Milestone 2 plan (rounds, score to win, round timer, spawn protection, kill feed).
+- Next: 2B score to win, then 2C spawn protection. Milestone 2 HUD and kill feed are for adamtoal (see Decided).
 - 1D controls (changed in playtest): double jump = jump again in the air (Space / A); roll = Ctrl / B, toward where you move (facing if standing). No separate dodge keys. Third person turns to face the roll; first person plays the side rolls when rolling sideways. Rolls only on the ground. Shared cooldown 1.5 s (brief 2.5-3 s).
 - 1D: the roll keeps normal walking control (steer mid-roll, keep running after) and adds speed on top up to RollSpeed (28 studs/s); the extra is moved by position each step with a box check ahead for walls, because the Humanoid slowed any speed we set. First-person viewmodel ignores the arm while rolling (2026-12-22; solo playtest: 28 studs/s, 20.4 studs, steering works, running continues, gun steady in first person).
 - Tracers draw instantly (hitscan look); vrzxc changed the tracer in Adam's ShotEffects in Studio (2026-12-21); tell Adam.
@@ -18,6 +19,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - 1C: hits are decided only on the server: a ray from the shooter's gun muzzle (not the head or camera) along the aim; a gun clipping into a wall or corner (anything between the upper torso and the muzzle) hits that surface instead, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
 
 ## Decided
+- 2026-12-22: adamtoal builds all UI, including the UI code, once the game logic is in place. vrzxc exposes what the UI needs (round attributes on `ReplicatedStorage.Round`, the `Eliminated` remote) and does no UI work. Milestone 2D (HUD, kill feed) moves to adamtoal.
 - 2026-12-21: Third person is free aim: the mouse cursor is the crosshair, you shoot where you click, and
   holding right mouse turns the camera. The character turns toward where it walks (Roblox default), not
   toward the cursor. Scroll zooms 5-16 studs; scrolling in past 5 switches to first person.
@@ -45,7 +47,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
   Motor6D `Frame` in `RightHand` (docs/ASSETS.md). Everyone uses the `Base` skin until Milestone 5.
 - 2026-12-21: The game is an original revolver arena shooter. Maps, models, art and name are original
   designs, not copies of another game.
-- 2026-12-21: vrzxc owns all code in `src/`; adamtoal owns models, animations and maps and writes no code.
+- 2026-12-21: vrzxc owns all code in `src/`; adamtoal owns models, animations and maps, and (from 2026-12-22) UI and its code.
 - 2026-12-21: Asset names are in `docs/ASSETS.md`; changing one needs both developers.
 - 2026-12-21: Systems are one ModuleScript each in `Server/Services` or `Client/Controllers`, started
   by the `Main` scripts. All tunables in `Shared/Config`. All remotes declared in `Shared/Remotes`.
@@ -57,5 +59,4 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - Before adamtoal lays out maps: double jump height (placeholder in Config/Movement).
 - Shared ability cooldown: 2.5-3 s in the brief vs a faster roll. Test both.
 - FFA score cap, tie rules, minimum players.
-- Who builds the UI.
 - Milestone 3: lobby and matches on one server, or separate places.

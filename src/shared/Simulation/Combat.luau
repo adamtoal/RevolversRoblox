@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Shared = script.Parent.Parent
 local Animations = require(Shared:WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
+local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
 
 local group = {}
@@ -47,8 +48,8 @@ local function simulateFire(humanoid: Humanoid, root: BasePart, context: Instanc
 	local shots = root:GetAttribute("ShotCount") or 0
 	local now = time()
 
-	-- 2. Decide. One shot per click, only when alive and the cooldown has passed.
-	if held and not wasHeld and now >= readyAt and humanoid.Health > 0 then
+	-- 2. Decide. One shot per click, only when alive, the cooldown has passed and the round isn't over.
+	if held and not wasHeld and now >= readyAt and humanoid.Health > 0 and not Round.frozen() then
 		local aim = aimAction:GetState()
 		if Validate.direction(aim) then
 			readyAt = now + Combat.FireCooldown

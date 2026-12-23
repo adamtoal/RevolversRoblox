@@ -46,4 +46,4 @@ Ask before editing files in the other person's area.
 | Models, animations, maps, lighting (Studio and Blender) | adamtoal |
 | All code in `src/`: combat, hit detection, movement, rounds, matchmaking, data | vrzxc |
 | `docs/ASSETS.md`: the names both sides rely on | both, agree before changing |
-| UI | not decided yet |
+| UI, including its code (after game logic is set up) | adamtoal |

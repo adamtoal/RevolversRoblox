@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = script.Parent.Parent
 local Animations = require(Shared:WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
 local Movement = require(Shared:WaitForChild("Config"):WaitForChild("Movement") :: ModuleScript)
+local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
 
 local group = {}
@@ -98,7 +99,8 @@ local function simulateAbilities(player: Player, humanoid: Humanoid, root: BaseP
 		doubleJumped = false
 	end
 
-	if alive and not busy and now >= readyAt then
+	-- No new abilities after the round ends (Shared/Round.frozen); a roll already going finishes.
+	if alive and not busy and now >= readyAt and not Round.frozen() then
 		if jumpPressed and not grounded and not doubleJumped then
 			-- Upward speed that rises DoubleJumpHeight under the current gravity.
 			local v = root.AssemblyLinearVelocity

@@ -1,0 +1,148 @@
+--!strict
+-- The round loop (Team Deathmatch): Waiting -> Countdown -> Playing -> Ended -> Waiting.
+-- State lives in attributes on ReplicatedStorage.Round (see Shared/Round), so clients just read it.
+--   Waiting: players roam and can fight (warm-up); kills don't score. Lasts until MinPlayers are on
+--     teams with at least one on each team.
+--   Countdown: Match.Countdown seconds, then everyone respawns at their team's spawns.
+--   Playing: Match.RoundDuration seconds, or until a team reaches the score cap.
+--   Ended: firing and abilities are frozen (Shared/Round.frozen), the winner is shown for
+--     Match.IntermissionDuration seconds.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Match = require(Shared:WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
+local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
+
+local TEAM_NAMES = { "Cowboys", "Sheriffs" }
+
+local RoundService = {}
+
+local folder: Folder
+
+local function now(): number
+	return Workspace:GetServerTimeNow()
+end
+
+local function setState(state: Round.State, duration: number?)
+	folder:SetAttribute("State", state)
+	folder:SetAttribute("EndsAt", if duration then now() + duration else 0)
+	print(`[RoundService] {state}`)
+end
+
+local function teamCounts(): { [string]: number }
+	local counts = { Cowboys = 0, Sheriffs = 0 }
+	for _, player in Players:GetPlayers() do
+		local team = player.Team
+		if team and counts[team.Name] then
+			counts[team.Name] += 1
+		end
+	end
+	return counts
+end
+
+local function enoughPlayers(): boolean
+	local counts = teamCounts()
+	return counts.Cowboys + counts.Sheriffs >= Match.MinPlayers and counts.Cowboys > 0 and counts.Sheriffs > 0
+end
+
+local function score(team: string): number
+	return folder:GetAttribute(`{team}Score`) or 0
+end
+
+-- The team with more kills, or "Draw".
+local function leader(): string
+	local cowboys, sheriffs = score("Cowboys"), score("Sheriffs")
+	if cowboys > sheriffs then
+		return "Cowboys"
+	elseif sheriffs > cowboys then
+		return "Sheriffs"
+	end
+	return "Draw"
+end
+
+-- A team at the cap, or nil.
+local function capReached(): string?
+	for _, team in TEAM_NAMES do
+		if score(team) >= Match.ScoreCap.TeamDeathmatch then
+			return team
+		end
+	end
+	return nil
+end
+
+-- Waits a frame at a time until the state's timer runs out or stop() returns true.
+-- Returns true if it stopped early.
+local function waitState(stop: (() -> boolean)?): boolean
+	local endsAt = folder:GetAttribute("EndsAt") :: number
+	while endsAt == 0 or now() < endsAt do
+		if stop and stop() then
+			return true
+		end
+		RunService.Heartbeat:Wait()
+	end
+	return false
+end
+
+local function respawnEveryone()
+	for _, player in Players:GetPlayers() do
+		-- Players still loading are spawned by SpawnService once they've loaded.
+		if player.Team and player.Presence == Enum.PlayerPresence.Connected then
+			task.spawn(SpawnService.spawn, player)
+		end
+	end
+end
+
+local function runRound()
+	setState("Waiting")
+	waitState(enoughPlayers)
+
+	setState("Countdown", Match.Countdown)
+	if waitState(function()
+		return not enoughPlayers()
+	end) then
+		return -- someone left: back to Waiting
+	end
+
+	for _, team in TEAM_NAMES do
+		folder:SetAttribute(`{team}Score`, 0)
+	end
+	folder:SetAttribute("Winner", "")
+	setState("Playing", Match.RoundDuration)
+	respawnEveryone()
+	waitState(function()
+		return capReached() ~= nil or not enoughPlayers()
+	end)
+
+	folder:SetAttribute("Winner", capReached() or leader())
+	setState("Ended", Match.IntermissionDuration)
+	waitState()
+end
+
+-- Kills only score while a round is being played.
+function RoundService.isPlaying(): boolean
+	return folder ~= nil and folder:GetAttribute("State") == "Playing"
+end
+
+function RoundService.start()
+	local newFolder = Instance.new("Folder")
+	newFolder.Name = Round.FOLDER_NAME
+	for _, team in TEAM_NAMES do
+		newFolder:SetAttribute(`{team}Score`, 0)
+	end
+	newFolder:SetAttribute("Winner", "")
+	newFolder:SetAttribute("State", "Waiting")
+	newFolder:SetAttribute("EndsAt", 0)
+	newFolder.Parent = ReplicatedStorage
+	folder = newFolder
+
+	while true do
+		runRound()
+	end
+end
+
+return RoundService
