@@ -1,14 +1,15 @@
 --!strict
--- The round loop (Team Deathmatch): Waiting -> Countdown -> Playing -> Ended -> Waiting.
+-- The round loop (Team Deathmatch): Lobby -> Countdown -> Playing -> Ended -> Lobby.
 -- State lives in attributes on ReplicatedStorage.Round (see Shared/Round), so clients just read it.
---   Waiting: players roam and can fight (warm-up); kills don't score. Lasts until MinPlayers are on
---     teams with at least one on each team.
---   Countdown: Match.Countdown seconds, then everyone respawns at their team's spawns.
+--   Lobby: players are in the lobby without guns (SpawnService, MapService). Lasts until
+--     Match.LobbyMinPlayers are on teams with at least one on each team.
+--   Countdown: Match.Countdown seconds in the lobby, then everyone respawns at their team's map spawns
+--     with a revolver.
 --   Playing: each elimination is one point for the killer's team (addKill, from ShotService).
 --     Ends at once when a team reaches Match.ScoreCap.TeamDeathmatch (that team wins), or after
 --     Match.RoundDuration seconds (more kills wins; equal scores are a draw).
 --   Ended: firing and abilities are frozen (Shared/Round.frozen), the winner is shown for
---     Match.IntermissionDuration seconds.
+--     Match.IntermissionDuration seconds, then everyone goes back to the lobby.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,7 +50,7 @@ end
 
 local function enoughPlayers(): boolean
 	local counts = teamCounts()
-	return counts.Cowboys + counts.Sheriffs >= Match.MinPlayers and counts.Cowboys > 0 and counts.Sheriffs > 0
+	return counts.Cowboys + counts.Sheriffs >= Match.LobbyMinPlayers and counts.Cowboys > 0 and counts.Sheriffs > 0
 end
 
 local function score(team: string): number
@@ -100,14 +101,16 @@ local function respawnEveryone()
 end
 
 local function runRound()
-	setState("Waiting")
+	if folder:GetAttribute("State") ~= "Lobby" then
+		setState("Lobby")
+	end
 	waitState(enoughPlayers)
 
 	setState("Countdown", Match.Countdown)
 	if waitState(function()
 		return not enoughPlayers()
 	end) then
-		return -- someone left: back to Waiting
+		return -- someone left: back to the lobby
 	end
 
 	for _, team in TEAM_NAMES do
@@ -126,6 +129,10 @@ local function runRound()
 	-- Until Adam's UI shows it on screen, the result is only in the Output.
 	print(`[RoundService] Result: {if winner == "Draw" then "Draw" else winner .. " win"} (Cowboys {score("Cowboys")} - Sheriffs {score("Sheriffs")})`)
 	waitState()
+
+	-- Back to the lobby, without guns.
+	setState("Lobby")
+	respawnEveryone()
 end
 
 -- Kills only score while a round is being played.
@@ -148,7 +155,7 @@ function RoundService.start()
 		newFolder:SetAttribute(`{team}Score`, 0)
 	end
 	newFolder:SetAttribute("Winner", "")
-	newFolder:SetAttribute("State", "Waiting")
+	newFolder:SetAttribute("State", "Lobby")
 	newFolder:SetAttribute("EndsAt", 0)
 	newFolder.Parent = ReplicatedStorage
 	folder = newFolder

@@ -3,7 +3,7 @@
 
 return table.freeze({
 	MaxPlayers = 8, -- tentative
-	MinPlayers = 2, -- a round starts once this many players are on teams, with at least one on each team
+	LobbyMinPlayers = 2, -- a match starts once this many players are on teams, with at least one on each team
 
 	-- Kills needed to win. One kill = one point.
 	ScoreCap = table.freeze({
