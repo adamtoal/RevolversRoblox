@@ -11,7 +11,10 @@ return table.freeze({
 		FreeForAll = 20, -- not decided yet
 	}),
 
-	Countdown = 5, -- seconds between enough players joining and the round starting
+	Countdown = 5, -- seconds between enough players joining and the round starting; the map vote closes when it ends
+	MapVoteOptions = 3, -- maps offered in each vote (fewer if fewer exist); the map just played can be offered again
+	MapVoteCooldown = 0.25, -- seconds between one player's votes (server rate limit)
+	SpawnStreamTimeout = 2, -- seconds a spawn waits for the map to stream in around the spawn point
 	RoundDuration = 210, -- seconds; brief says about 3-4 minutes
 	IntermissionDuration = 8, -- seconds the winner is shown before the next round
 	RespawnDelay = 2.5, -- seconds; brief says about 2-3

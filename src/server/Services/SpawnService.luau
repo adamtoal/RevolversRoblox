@@ -113,6 +113,12 @@ function SpawnService.spawn(player: Player)
 		warn(`[SpawnService] Can't spawn {player.Name}: missing character template or {if armed then "map" else "lobby"} spawn parts`)
 		return
 	end
+	-- A freshly loaded map may not have reached this player yet: stream it in around the spawn first
+	-- so they don't land on nothing. Gives up after Match.SpawnStreamTimeout and spawns anyway.
+	if Workspace.StreamingEnabled then
+		pcall(player.RequestStreamAroundAsync, player, spawnPart.Position, Match.SpawnStreamTimeout)
+		if player.Parent == nil then return end
+	end
 
 	local character = template:Clone()
 	character.Name = player.Name

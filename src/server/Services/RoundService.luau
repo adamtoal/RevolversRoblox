@@ -3,8 +3,8 @@
 -- State lives in attributes on ReplicatedStorage.Round (see Shared/Round), so clients just read it.
 --   Lobby: players are in the lobby without guns (SpawnService, MapService). Lasts until
 --     Match.LobbyMinPlayers are on teams with at least one on each team.
---   Countdown: Match.Countdown seconds in the lobby, then everyone respawns at their team's map spawns
---     with a revolver.
+--   Countdown: Match.Countdown seconds in the lobby; the map vote (MapService) closes, the winning map
+--     loads, and everyone respawns at their team's spawns there with a revolver.
 --   Playing: each elimination is one point for the killer's team (addKill, from ShotService).
 --     Ends at once when a team reaches Match.ScoreCap.TeamDeathmatch (that team wins), or after
 --     Match.RoundDuration seconds (more kills wins; equal scores are a draw).
@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Match = require(Shared:WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
+local MapService = require(script.Parent:WaitForChild("MapService") :: ModuleScript)
 
 local TEAM_NAMES = { "Cowboys", "Sheriffs" }
 
@@ -104,6 +105,7 @@ local function runRound()
 	if folder:GetAttribute("State") ~= "Lobby" then
 		setState("Lobby")
 	end
+	MapService.openVote()
 	waitState(enoughPlayers)
 
 	setState("Countdown", Match.Countdown)
@@ -117,6 +119,7 @@ local function runRound()
 		folder:SetAttribute(`{team}Score`, 0)
 	end
 	folder:SetAttribute("Winner", "")
+	MapService.loadWinner()
 	setState("Playing", Match.RoundDuration)
 	respawnEveryone()
 	waitState(function()
@@ -133,6 +136,7 @@ local function runRound()
 	-- Back to the lobby, without guns.
 	setState("Lobby")
 	respawnEveryone()
+	MapService.unload()
 end
 
 -- Kills only score while a round is being played.
