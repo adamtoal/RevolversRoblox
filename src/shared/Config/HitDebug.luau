@@ -30,8 +30,4 @@ return table.freeze({
 	DummyDistance = 40, -- studs in front of the first player when it spawns
 	DummyStrafe = 12, -- studs either side of its start
 	DummyJumpEvery = 1.6, -- seconds
-
-	-- Map vote test key (Client/Controllers/MapVoteTestController), Studio only, until adamtoal's vote UI exists:
-	-- each press votes for the next offered map through the real MapVote remote.
-	MapVoteKey = Enum.KeyCode.M,
 })

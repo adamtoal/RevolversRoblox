@@ -3,8 +3,8 @@
 -- State lives in attributes on ReplicatedStorage.Round (see Shared/Round), so clients just read it.
 --   Lobby: players are in the lobby without guns (SpawnService, MapService). Lasts until
 --     Match.LobbyMinPlayers are on teams with at least one on each team.
---   Countdown: Match.Countdown seconds in the lobby; the map vote (MapService) closes, the winning map
---     loads, and everyone respawns at their team's spawns there with a revolver.
+--   Countdown: Match.Countdown seconds in the lobby with the map vote (MapService) open; then the winning
+--     map loads, and everyone respawns at their team's spawns there with a revolver.
 --   Playing: each elimination is one point for the killer's team (addKill, from ShotService).
 --     Ends at once when a team reaches Match.ScoreCap.TeamDeathmatch (that team wins), or after
 --     Match.RoundDuration seconds (more kills wins; equal scores are a draw).
@@ -92,12 +92,25 @@ local function waitState(stop: (() -> boolean)?): boolean
 	return false
 end
 
+-- Respawns everyone at once and returns when all of them are done (each spawn can wait up to
+-- Match.SpawnStreamTimeout for its spot to stream in), so the map is never removed under anyone.
 local function respawnEveryone()
+	local pending = 0
 	for _, player in Players:GetPlayers() do
 		-- Players still loading are spawned by SpawnService once they've loaded.
 		if player.Team and player.Presence == Enum.PlayerPresence.Connected then
-			task.spawn(SpawnService.spawn, player)
+			pending += 1
+			task.spawn(function()
+				local ok, problem = pcall(SpawnService.spawn, player)
+				if not ok then
+					warn(`[RoundService] Respawning {player.Name} failed: {problem}`)
+				end
+				pending -= 1
+			end)
 		end
+	end
+	while pending > 0 do
+		task.wait()
 	end
 end
 
@@ -105,13 +118,15 @@ local function runRound()
 	if folder:GetAttribute("State") ~= "Lobby" then
 		setState("Lobby")
 	end
-	MapService.openVote()
 	waitState(enoughPlayers)
 
+	-- The map vote is only open during the countdown, so the vote sign shows only once a match can start.
+	MapService.openVote()
 	setState("Countdown", Match.Countdown)
 	if waitState(function()
 		return not enoughPlayers()
 	end) then
+		MapService.closeVote()
 		return -- someone left: back to the lobby
 	end
 

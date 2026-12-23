@@ -28,7 +28,7 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 - adamtoal's push deletes `KillFeedbackController` and removes `CrosshairController.hitMarker()`: `KillEffectsController` replaces both. Keep those removals when merging.
 - Tell adamtoal once synced, so `LoadoutTest` can be deleted.
 
-**M2 - Lobby and map loading**
+**M2 - Lobby and map loading** - done 2026-12-23 (vrzxc), two-player Team Test passed: saloon without gun, vote, Outpost loads, play, round end, back to the saloon, map removed. Fallbacks, MapVoteTestController and HitDebug.MapVoteKey removed. The vote opens only when the countdown starts (enough players); Match.Countdown is 10 s. Invisible own character not seen.
 - `Workspace.Lobby.Spawns` and `ServerStorage.Maps.Outpost` now exist, and MapService already uses both.
 - Two-player test: join in the lobby without a gun, vote, load the map, play, return to the lobby, map removed.
 - Watch for: once in five solo joins, the player's own character was not drawn in third person after joining (camera and room were fine). Cause unknown, not seen again.

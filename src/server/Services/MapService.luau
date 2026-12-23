@@ -1,19 +1,15 @@
 --!strict
 -- Maps, the map vote and where players spawn (docs/ASSETS.md).
 --   Maps: Models in `ServerStorage.Maps`, each with `Geometry`, `Spawns`, `Bounds`.
---   The vote: in the lobby the server offers up to Match.MapVoteOptions maps at random (the map just
+--   The vote: during the countdown the server offers up to Match.MapVoteOptions maps at random (the map just
 --     played can come up and win again). Players vote on the `MapVote` remote with a map name; one vote
 --     each, changeable. Most votes wins when the countdown ends; a tie, or no votes, is a random pick
 --     among the leaders.
 --   Loading: the winner is cloned to `Workspace.Map` for the match and removed back in the lobby.
---   Lobby: `Workspace.Lobby.Spawns` (adamtoal builds it).
+--   Lobby: `Workspace.Lobby.Spawns` (the saloon). Spawns there may be any team.
 -- Attributes on ReplicatedStorage.Round, for the UI:
 --   MapOption1..N (string, map name) and MapVotes1..N (number), only while a vote is open
 --   Map: name of the map being played, "" in the lobby
--- Until the lobby exists, the lobby falls back to the map's spawns (players there have no gun; with no map in
--- Workspace one is loaded for it), and the
--- map then stays in Workspace between matches. Until maps are in ServerStorage.Maps, the map standing at
--- `Workspace.Outpost` is used without a vote.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,7 +22,6 @@ local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 
 local MAP_NAME = "Map" -- the loaded map in Workspace
-local FALLBACK_MAP = "Outpost" -- shortcut: the map standing in Workspace until maps move to ServerStorage.Maps
 local MAX_NAME_LENGTH = 100 -- longer vote names are rejected without a lookup
 
 local MapService = {}
@@ -41,7 +36,11 @@ local function spawnsIn(container: Instance?): Instance?
 end
 
 function MapService.matchSpawns(): Instance?
-	return spawnsIn(Workspace:FindFirstChild(MAP_NAME)) or spawnsIn(Workspace:FindFirstChild(FALLBACK_MAP))
+	return spawnsIn(Workspace:FindFirstChild(MAP_NAME))
+end
+
+function MapService.lobbySpawns(): Instance?
+	return spawnsIn(Workspace:FindFirstChild("Lobby"))
 end
 
 -- Names of the maps that can be played.
@@ -79,13 +78,8 @@ local function publish()
 	end
 end
 
-function MapService.voteOpen(): boolean
-	return #options > 0
-end
-
--- Opens a new vote, unless one is already open (a countdown that was cut short keeps its votes).
+-- Opens a new vote (RoundService: when the countdown starts).
 function MapService.openVote()
-	if MapService.voteOpen() then return end
 	local names = available()
 	for i = #names, 2, -1 do
 		local j = random:NextInteger(1, i)
@@ -99,10 +93,16 @@ function MapService.openVote()
 	end
 end
 
+-- Closes the vote without loading anything (the countdown was cut short). The vote sign goes away.
+function MapService.closeVote()
+	options = {}
+	table.clear(votes)
+	publish()
+end
+
 local function onVote(player: Player, name: unknown)
 	if type(name) ~= "string" or #name > MAX_NAME_LENGTH then return end
-	local state = Round.state()
-	if state ~= "Lobby" and state ~= "Countdown" then return end
+	if Round.state() ~= "Countdown" then return end
 	if not table.find(options, name) then return end
 	local now = os.clock()
 	if now - (lastVoteAt[player] or -math.huge) < Match.MapVoteCooldown then return end
@@ -127,21 +127,6 @@ local function loadMap(template: Model)
 	map.Parent = Workspace
 end
 
-function MapService.lobbySpawns(): Instance?
-	local spawns = spawnsIn(Workspace:FindFirstChild("Lobby")) or MapService.matchSpawns()
-	if spawns == nil then
-		-- No lobby and no map in Workspace (the maps are in ServerStorage.Maps but the lobby isn't built
-		-- yet): load one to stand in for the lobby.
-		local maps = ServerStorage:FindFirstChild("Maps")
-		local first = maps and maps:FindFirstChildWhichIsA("Model")
-		if first and first:FindFirstChild("Spawns") then
-			loadMap(first)
-			spawns = MapService.matchSpawns()
-		end
-	end
-	return spawns
-end
-
 -- Closes the vote and loads the winner into Workspace.Map. Called when the countdown ends.
 function MapService.loadWinner()
 	local leaders: { string } = {}
@@ -163,14 +148,10 @@ function MapService.loadWinner()
 	local maps = ServerStorage:FindFirstChild("Maps")
 	local template = if winner and maps then maps:FindFirstChild(winner) :: Model? else nil
 	if winner == nil or template == nil then
-		-- No maps in ServerStorage.Maps yet: play the one standing in Workspace.
-		local fallback = Workspace:FindFirstChild(FALLBACK_MAP)
 		if folder then
-			folder:SetAttribute("Map", if fallback then FALLBACK_MAP else "")
+			folder:SetAttribute("Map", "")
 		end
-		if fallback == nil and Workspace:FindFirstChild(MAP_NAME) == nil then
-			warn("[MapService] No maps: add Models to ServerStorage.Maps (docs/ASSETS.md)")
-		end
+		warn("[MapService] No map to load: add Models to ServerStorage.Maps (docs/ASSETS.md)")
 		return
 	end
 
@@ -181,15 +162,13 @@ function MapService.loadWinner()
 	print(`[MapService] Map: {winner} ({best} {if best == 1 then "vote" else "votes"})`)
 end
 
--- Back in the lobby: removes the map, unless the lobby is still using the map's spawns.
+-- Back in the lobby: removes the map.
 function MapService.unload()
 	local folder = Round.folder()
 	if folder then
 		folder:SetAttribute("Map", "")
 	end
-	if spawnsIn(Workspace:FindFirstChild("Lobby")) then
-		removeMap()
-	end
+	removeMap()
 end
 
 function MapService.start()
