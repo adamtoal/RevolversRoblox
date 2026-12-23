@@ -2,7 +2,7 @@
 
 The names scripts and art both rely on. adamtoal builds these, vrzxc codes against them.
 Draft until both agree. Change a name here first, then in the game.
-In Studio so far: `Revolvers.Base`, both characters, the shot effects and the Outpost map. Uploaded: all six animations below.
+In Studio so far: `Revolvers.Base`, both characters, the shot effects and the Outpost map. Uploaded: all seven animations below.
 
 ## Revolvers: `ReplicatedStorage.Assets.Revolvers.<SkinName>`
 Each skin is a Model. The first one is `Base`.
@@ -21,6 +21,16 @@ Each skin is a Model. The first one is `Base`.
 - A skin may recolour, retexture or replace parts and add effects. It must keep `Frame`, `Grip` and `Muzzle`,
   with `Grip` and `Muzzle` in the same place as on `Base`, so every skin plays the same.
 
+### Skins with effects
+`Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`. Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
+- Their moving parts, firing reactions and tracers run by themselves (`Assets.Effects.SkinFx`), in third person and on the first-person `Viewmodel`.
+  Code keeps calling `ShotEffects.play` as before; it picks the skin's shot.
+- This relies on: the held gun being named `Revolver` in the character, the viewmodel being `CurrentCamera.Viewmodel` with a part named `Frame`,
+  and the viewmodel being updated before `RenderPriority.Camera + 4`. Tell adamtoal before changing any of these.
+- Some parts of these guns have `Transparency = 1` on purpose. Do not reset it.
+- Reload animations fit themselves to `Config.Combat.FireCooldown`, so that module and name must stay where they are.
+- Visual only: same muzzle, fire rate and hit checks as `Base`.
+
 ## Animations
 R15, uploaded under adamtoal's account because it owns the game.
 IDs will go in one shared config module that vrzxc sets up.
@@ -34,6 +44,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | `RollBackward` | `131215033140776` | no | 0.75 s, priority Action2. First person only, when rolling backward |
 | `DodgeLeft` | `135403957001086` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `DodgeRight` | `96838673077147` | no | side roll, 0.85 s, 14 studs, priority Action2 |
+| `Run` | Roblox default | yes | Both characters use Roblox's own run, already set in `Animate.run`, so code does not play it |
 
 - Animations play in place. **Code moves the character**, so distance and cooldown stay tunable.
 - Movement time in `Config/Movement` must match the animation length: `RollDuration = 0.75`, `DodgeDuration = 0.85` (side rolls). Distance now comes from `RollSpeed` (28 studs/s, playtest choice), so the roll is no longer exactly 14 studs.
@@ -59,6 +70,18 @@ Muzzle flash, bullet tracer and impacts. Built by adamtoal in Studio; code only 
 - It picks the impact itself: a bright pop on characters, dust in the surface's colour on the map.
 - Visual only, it decides nothing. Call it once per shot and from outside the simulation, or a resimulated step replays it.
 - Play it on every client, so other players see the tracer too.
+- **Gun sounds** are built in: `ShotEffects.play` also plays one of three shot sounds at random (`Assets.Effects.ShotSounds`), so code must not add its own. All guns share them for now. Loudness is `VOLUME` in that module.
+
+## Death animations: `ReplicatedStorage.Assets.Effects.DeathEffects`
+Built by adamtoal in Studio; code only calls one function, on every client, when someone is eliminated:
+
+`require(ReplicatedStorage.Assets.Effects.DeathEffects).play(victimCharacter, killerPosition, deathName)`
+
+- `deathName`: the death the **killer** has equipped, which is the name of a module inside `DeathEffects`. `nil` = the default, `Dramatic`.
+- Built so far: `Dramatic` (the default), `Blowback`, `Spinout`, `Timber`, `Undertaker` (premium: a coffin takes them). Players will equip and buy these later; more will be added as modules here.
+- Once deaths can be equipped, the server sends the killer's death name along with `Eliminated`, so every player sees the same one.
+- Nothing to upload or load: it hides the real character on that screen and animates a copy, so a respawn does not cut it short. Lasts 2-2.6 s.
+- Needs the character cloned from `Assets.Characters` (attribute `Template`) and its gun named `Revolver`. Visual only, it decides nothing.
 
 ## Maps: `ServerStorage.Maps.<MapName>`
 Each map is a Model with:
