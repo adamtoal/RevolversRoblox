@@ -1,0 +1,500 @@
+--!strict
+-- The Loadout menu (UI: adamtoal). Drives the hand-built StarterGui.Loadout; the look lives there.
+-- Items are found by themselves: everything in Assets.Revolvers, Assets.Characters and Effects.DeathEffects
+-- becomes a card, described by its attributes DisplayName, Rarity, Description, Order and Icon.
+-- Keep Description to 50 characters: longer text attributes never reach the client under Server Authority.
+-- The preview is the real model on a small client-only stage far above the map. Dragging moves the camera
+-- around it, so moving parts, shots and deaths play exactly as they do in a match.
+-- Equip only changes this menu for now: owning and wearing items needs the server (Milestone 5).
+
+local ContentProvider = game:GetService("ContentProvider")
+local GuiService = game:GetService("GuiService")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
+
+local OPEN_KEY = Enum.KeyCode.L
+local STAGE = Vector3.new(0, 3000, 0) -- middle of the previewed item
+local FIELD_OF_VIEW = 40
+local BACKDROP_DISTANCE = 60
+local FLOOR_DROP = 3.1 -- floor below STAGE for characters
+local DRAG_SPEED = 0.006 -- radians per pixel on a 900 pixel tall screen
+local STICK_SPEED = 3 -- radians per second
+local FIRST_SHOT_DELAY = 0.45
+local GUN_CENTRE = Vector3.new(0, 0.22, -0.85) -- middle of a revolver, from its Frame
+
+local RARITY: { [string]: { Color3 } } = { -- light, middle, dark
+	Common = { Color3.fromHex("b9c6d2"), Color3.fromHex("7f90a1"), Color3.fromHex("4d5b69") },
+	Rare = { Color3.fromHex("5cc8ff"), Color3.fromHex("1b86ea"), Color3.fromHex("0b4a9c") },
+	Epic = { Color3.fromHex("c98bff"), Color3.fromHex("8a3be0"), Color3.fromHex("4a1690") },
+	Legendary = { Color3.fromHex("ffd257"), Color3.fromHex("f59a0c"), Color3.fromHex("a34d00") },
+	Mythic = { Color3.fromHex("ff7d5e"), Color3.fromHex("dd2a2a"), Color3.fromHex("7d0d18") },
+}
+
+-- fit: studs that must stay visible (width, height). view: starting yaw and pitch. pitch: how far it can tilt.
+local TABS: { [string]: any } = {
+	Revolvers = { fit = Vector2.new(2.75, 1.9), view = Vector2.new(-0.28, -0.14), pitch = NumberRange.new(-1.2, 1.2) },
+	Characters = { fit = Vector2.new(5, 6.6), view = Vector2.new(0.45, -0.1), pitch = NumberRange.new(-0.7, -0.06), floor = 7 },
+	Eliminations = { fit = Vector2.new(11, 8), view = Vector2.new(0.1, -0.2), pitch = NumberRange.new(-0.7, -0.12), floor = 26 },
+}
+
+local LoadoutController = {}
+
+local player = Players.LocalPlayer
+local assets: any, effects: any, gui: any, menu: any, canvas: any
+local stage: Folder? = nil
+local backdrop: BasePart, floor: any, backdropGui: SurfaceGui
+
+local base = CFrame.identity -- which way the stage faces: the starting camera has the sun behind it
+
+local isOpen = false
+local tab = "Revolvers"
+local selected: Instance? = nil
+local equipped: { [string]: string } = { Revolvers = "Base", Eliminations = "Dramatic" }
+local cards: { [Instance]: any } = {}
+
+local model: Model? = nil
+local showing = 0 -- goes up whenever the preview changes, so waiting threads know to stop
+local yaw, pitch, yawSpeed = 0, 0, 0
+local dragging: InputObject? = nil
+local stick = Vector2.zero
+local touchedAt = 0
+local firedAt = -math.huge
+local shots = 0
+
+local function tween(object: Instance, time: number, goal: { [string]: any }, style: Enum.EasingStyle?)
+	TweenService:Create(object, TweenInfo.new(time, style or Enum.EasingStyle.Quad), goal):Play()
+end
+
+local function gradient(rarity: string): ColorSequence
+	local c = RARITY[rarity] or RARITY.Common
+	return ColorSequence.new({ ColorSequenceKeypoint.new(0, c[1]), ColorSequenceKeypoint.new(0.62, c[2]), ColorSequenceKeypoint.new(1, c[3]) })
+end
+
+local function info(item: Instance, name: string, default: string): string
+	local value = item:GetAttribute(name)
+	return if type(value) == "string" then value else default
+end
+
+-- Hover lifts a button, pressing sinks it onto its lower edge. Works for every button with a Top frame.
+local function animateButton(button: any, onActivated: () -> ())
+	local top = button:FindFirstChild("Top") :: Frame
+	local shade = top:FindFirstChild("Shade") :: Frame
+	local function look(y: number, dark: number)
+		tween(top, 0.08, { Position = UDim2.fromScale(0, y) })
+		tween(shade, 0.08, { BackgroundTransparency = dark })
+	end
+	button.MouseEnter:Connect(function() look(-0.03, 1) end)
+	button.MouseLeave:Connect(function() look(0, 1) end)
+	button.MouseButton1Down:Connect(function() look(0.07, 0.82) end)
+	button.MouseButton1Up:Connect(function() look(0, 1) end)
+	button.Activated:Connect(onActivated)
+end
+
+---------------------------------------------------------------- preview
+
+local function clearPreview()
+	showing += 1
+	if stage then stage:ClearAllChildren() end
+	model = nil
+end
+
+local function newCharacter(template: Model, moving: boolean): Model
+	local character = template:Clone()
+	character:SetAttribute("Template", template.Name)
+	local idle = Instance.new("Animation")
+	idle.AnimationId = (template :: any).Animate.idle:FindFirstChildOfClass("Animation").AnimationId
+	for _, d in character:GetDescendants() do
+		if d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = not moving or d.Name == "HumanoidRootPart", false, false, false
+		end
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.EvaluateStateMachine = false
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	end
+	-- Feet on the floor, facing the starting camera.
+	local _, size = character:GetBoundingBox()
+	character:PivotTo(CFrame.new(STAGE) * base * CFrame.Angles(0, math.pi, 0))
+	local boxed = character:GetBoundingBox()
+	character:PivotTo(character:GetPivot() + Vector3.yAxis * (STAGE.Y - FLOOR_DROP + size.Y / 2 - boxed.Position.Y))
+	character.Parent = stage
+	local animator = character:FindFirstChildWhichIsA("Animator", true)
+	if moving and animator then animator:LoadAnimation(idle):Play() end
+	return character
+end
+
+local function gunFrame(): CFrame
+	-- Recoil: a quick kick up around the grip that settles again.
+	local t = os.clock() - firedAt
+	local kick = if t < 0.05 then t / 0.05 elseif t < 0.4 then (1 - (t - 0.05) / 0.35) ^ 2 else 0
+	return CFrame.new(STAGE) * base * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(-GUN_CENTRE) * CFrame.new(0, 0, 0.12 * kick) * CFrame.Angles(math.rad(13) * kick, 0, 0)
+end
+
+local function fire()
+	local gun = model
+	if tab ~= "Revolvers" or gun == nil or os.clock() - firedAt < Combat.FireCooldown then return end
+	local frame = gun:FindFirstChild("Frame") :: any
+	firedAt = os.clock()
+	shots += 1
+	-- Straight out of the barrel and off the screen; it hits nothing.
+	require(effects.ShotEffects :: ModuleScript).play(frame.Muzzle, frame.Muzzle.WorldPosition + frame.CFrame.LookVector * 40, nil, nil)
+	local hammer, cylinder = frame:FindFirstChild("Hammer") :: Motor6D?, (gun :: any).Crane:FindFirstChild("Cylinder") :: Motor6D?
+	if hammer then
+		local rest = hammer:GetAttribute("Rest") or hammer.C0
+		hammer:SetAttribute("Rest", rest)
+		hammer.C0 = rest * CFrame.Angles(math.rad(-25), 0, 0)
+		tween(hammer, Combat.FireCooldown * 0.6, { C0 = rest })
+	end
+	if cylinder then
+		local rest = cylinder:GetAttribute("Rest") or cylinder.C0
+		cylinder:SetAttribute("Rest", rest)
+		cylinder.C0 = rest * CFrame.Angles(0, 0, math.rad(60 * (shots - 1)))
+		tween(cylinder, Combat.FireCooldown * 0.6, { C0 = rest * CFrame.Angles(0, 0, math.rad(60 * shots)) })
+	end
+end
+
+local function showRevolver(item: Instance)
+	local gun = (item :: Model):Clone()
+	gun.Name = "Revolver"
+	for _, d in gun:GetDescendants() do
+		if d:IsA("BasePart") then d.CanCollide, d.CanQuery, d.CanTouch = false, false, false end
+	end
+	(gun.PrimaryPart :: BasePart).Anchored = true
+	model, firedAt = gun, -math.huge
+	gun:PivotTo(gunFrame())
+	gun.Parent = stage
+	local mine = showing
+	task.delay(FIRST_SHOT_DELAY, function()
+		if showing == mine and isOpen then fire() end
+	end)
+end
+
+local function showElimination(item: Instance)
+	local mine = showing
+	local life = (require(item :: ModuleScript) :: any).life :: number
+	task.spawn(function()
+		while showing == mine and isOpen do
+			local victim = newCharacter(assets.Characters.Cowboy, false)
+			task.wait(0.7)
+			if showing ~= mine or not isOpen then break end
+			-- Shot from the left of the screen, so they go down across it.
+			local killer = STAGE + base:VectorToWorldSpace(Vector3.new(-10, 0, 3))
+			require(effects.DeathEffects :: ModuleScript).play(victim, killer, item.Name)
+			task.wait(life + 0.6)
+			victim:Destroy()
+		end
+	end)
+end
+
+local function render(deltaTime: number)
+	local camera = Workspace.CurrentCamera
+	if not isOpen or camera == nil then return end
+	local spec = TABS[tab]
+
+	if dragging == nil then
+		yaw += yawSpeed * deltaTime
+		yawSpeed *= math.exp(-4 * deltaTime)
+	end
+	if stick.Magnitude > 0.15 then
+		yaw -= stick.X * STICK_SPEED * deltaTime
+		pitch += stick.Y * STICK_SPEED * deltaTime
+		touchedAt = os.clock()
+	end
+	pitch = math.clamp(pitch, spec.pitch.Min, spec.pitch.Max)
+	-- A slow sway while nobody is turning it, fading in so it never jumps.
+	local rest = math.clamp((os.clock() - touchedAt - 1.5) / 2, 0, 1)
+	local sway = math.sin((os.clock() - touchedAt) * 0.7) * 0.14 * rest
+
+	-- Put STAGE in the middle of the Preview area, far enough back for the item to fit in it.
+	local view = camera.ViewportSize
+	local area = canvas.Preview
+	local size, middle = area.AbsoluteSize, area.AbsolutePosition + area.AbsoluteSize / 2 - menu.AbsolutePosition
+	local tan = math.tan(math.rad(FIELD_OF_VIEW / 2))
+	local distance = math.max(spec.fit.X / (size.X / view.Y), spec.fit.Y / (size.Y / view.Y)) / (2 * tan)
+	local studs = 2 * distance * tan / view.Y -- per pixel
+	local offset = Vector3.new((middle.X - view.X / 2) * studs, (view.Y / 2 - middle.Y) * studs, -distance)
+	local orbit = CFrame.new(STAGE) * base * CFrame.Angles(0, yaw + sway, 0) * CFrame.Angles(pitch, 0, 0)
+	local cameraCFrame = orbit * CFrame.new(-offset)
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.FieldOfView = FIELD_OF_VIEW
+	camera.CFrame = cameraCFrame
+	camera.Focus = CFrame.new(STAGE)
+	local tall = 2 * BACKDROP_DISTANCE * tan * math.max(1, menu.AbsoluteSize.X / view.Y * 9 / 16) * 1.1 -- covers any screen shape, notch included
+	backdrop.Size = Vector3.new(tall * 16 / 9, tall, 0.1)
+	backdrop.CFrame = cameraCFrame * CFrame.new(0, 0, -BACKDROP_DISTANCE) * CFrame.Angles(0, math.pi, 0)
+	if tab == "Revolvers" and model then model:PivotTo(gunFrame()) end
+
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	UserInputService.MouseIconEnabled = true
+end
+
+---------------------------------------------------------------- menu
+
+local function items(name: string): { Instance }
+	local folder = if name == "Revolvers" then assets.Revolvers elseif name == "Characters" then assets.Characters else effects.DeathEffects
+	local list = folder:GetChildren()
+	table.sort(list, function(a: any, b: any)
+		return (a:GetAttribute("Order") or 100) < (b:GetAttribute("Order") or 100)
+	end)
+	return list
+end
+
+local function refresh()
+	for item, card in cards do
+		local on = item == selected
+		card.Ring.Visible = on
+		card.Check.Visible = equipped[tab] == item.Name
+		tween(card, 0.16, { Position = UDim2.fromScale(card.Position.X.Scale, if on then card:GetAttribute("Up") else card:GetAttribute("Down")) }, Enum.EasingStyle.Back)
+	end
+	local worn = selected ~= nil and equipped[tab] == selected.Name
+	local label = canvas.Equip.Top.Label :: TextLabel
+	label.Text = if worn then "Equipped" else "Equip"
+	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
+	canvas.Equip.Visible = tab ~= "Characters" -- your team decides your character
+	canvas.Fire.Visible = tab == "Revolvers"
+end
+
+local function select(item: Instance)
+	selected = item
+	local rarity = info(item, "Rarity", "Common")
+	canvas.ItemName.Text = info(item, "DisplayName", item.Name)
+	canvas.Description.Text = info(item, "Description", "")
+	canvas.Rarity.Label.Text = rarity
+	canvas.Rarity.UIGradient.Color = gradient(rarity)
+	refresh()
+
+	clearPreview()
+	yaw, pitch, yawSpeed, touchedAt = TABS[tab].view.X, TABS[tab].view.Y, 0, os.clock()
+	local wide = TABS[tab].floor -- the podium's width in studs, for tabs that need one
+	floor.Parent = if wide then Workspace else nil
+	if wide then
+		floor.Size, floor.Top.Size = Vector3.new(6, wide, wide), Vector3.new(0.3, wide * 0.94, wide * 0.94)
+		floor.CFrame = CFrame.new(STAGE - Vector3.yAxis * (FLOOR_DROP + 3.05)) * CFrame.Angles(0, 0, math.pi / 2)
+		floor.Top.CFrame = CFrame.new(STAGE - Vector3.yAxis * (FLOOR_DROP + 0.15)) * CFrame.Angles(0, 0, math.pi / 2)
+	end
+	if tab == "Revolvers" then
+		showRevolver(item)
+	elseif tab == "Characters" then
+		model = newCharacter(item :: Model, true)
+	else
+		showElimination(item)
+	end
+end
+
+-- Cards without a picture show the model itself.
+local function fillViewport(viewport: ViewportFrame, item: Instance)
+	local prop = item:GetAttribute("CardModel")
+	local source = if type(prop) == "string" then effects[prop] elseif item:IsA("Model") then item else assets.Characters.Cowboy
+	local copy = source:Clone()
+	for _, d in copy:GetDescendants() do
+		if d:IsA("LuaSourceContainer") then d:Destroy() end
+	end
+	local tilt = item:GetAttribute("CardTilt")
+	copy:PivotTo(CFrame.identity)
+	if typeof(tilt) == "Vector3" then copy:PivotTo(CFrame.Angles(math.rad(tilt.X), math.rad(tilt.Y), math.rad(tilt.Z))) end
+	copy.Parent = viewport
+	local middle, size = copy:GetBoundingBox()
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 30
+	local direction = Vector3.new(-0.35, 0.18, -1).Unit
+	camera.CFrame = CFrame.lookAt(middle.Position + direction * (size.Magnitude * 1.7), middle.Position)
+	camera.Parent = viewport
+	viewport.CurrentCamera = camera
+end
+
+local function showTab(name: string)
+	tab = name
+	for _, card in cards do card:Destroy() end
+	table.clear(cards)
+	for _, button in canvas.Tabs:GetChildren() do
+		if button:IsA("GuiButton") then
+			local on = button.Name == name
+			button.Size = UDim2.fromScale(button.Size.X.Scale, if on then 1 else 0.86)
+			button.Lit.Visible = on
+			button.Label.TextColor3 = if on then Color3.new(1, 1, 1) else Color3.fromHex("dcb894")
+			button.Label.UIStroke.Enabled = on
+		end
+	end
+
+	local row = canvas.Row :: ScrollingFrame
+	local template = gui.Templates.Card
+	local width, gap = template:GetAttribute("Width") :: number, template:GetAttribute("Gap") :: number -- fractions of the row
+	local list = items(name)
+	local edge = template:GetAttribute("Edge") :: number -- room at both ends for the selected card's outline
+	local total = math.max(1, #list * (width + gap) - gap + 2 * edge)
+	row.CanvasSize = UDim2.fromScale(total * row.Size.X.Scale, 0) -- measured against the row's parent
+	row.CanvasPosition = Vector2.zero
+	for i, item in list do
+		local card = template:Clone()
+		card.Name, card.Visible = item.Name, true
+		card.Size = UDim2.fromScale(width / total, template.Size.Y.Scale)
+		card.Position = UDim2.fromScale((edge + (i - 1) * (width + gap)) / total, template:GetAttribute("Down"))
+		card.UIGradient.Color = gradient(info(item, "Rarity", "Common"))
+		card.Label.Text = info(item, "DisplayName", item.Name)
+		local icon = item:GetAttribute("Icon")
+		card.Icon.Visible = type(icon) == "string"
+		card.Viewport.Visible = not card.Icon.Visible
+		if type(icon) == "string" then card.Icon.Image = icon else fillViewport(card.Viewport, item) end
+		card.Activated:Connect(function() select(item) end)
+		card.Parent = row
+		cards[item] = card
+	end
+
+	local first = list[1]
+	for _, item in list do
+		if item.Name == equipped[name] then first = item end
+	end
+	if first then select(first) end
+end
+
+local menuInput: InputContext
+
+local function setOpen(open: boolean)
+	if open == isOpen then return end
+	isOpen = open
+	menuInput.Enabled = open
+	menu.Visible = open
+	gui.OpenButton.Visible = not open
+	backdropGui.Enabled = open
+	GuiService.TouchControlsEnabled = not open
+	local crosshair = player.PlayerGui:FindFirstChild("Crosshair")
+	if crosshair and crosshair:IsA("ScreenGui") then crosshair.Enabled = not open end
+	if open then
+		backdrop.Parent = Workspace
+		showTab(tab)
+		GuiService.SelectedObject = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then canvas.Equip else nil
+	else
+		clearPreview()
+		backdrop.Parent, floor.Parent, dragging = nil, nil, nil
+		GuiService.SelectedObject = nil
+	end
+end
+
+local function newAction(context: InputContext, name: string, kind: Enum.InputActionType, keys: { Enum.KeyCode }): InputAction
+	local action = Instance.new("InputAction")
+	action.Name, action.Type = name, kind
+	for _, key in keys do
+		local binding = Instance.new("InputBinding")
+		binding.KeyCode = key
+		binding.Parent = action
+	end
+	action.Parent = context
+	return action
+end
+
+local function buildInput()
+	local always = Instance.new("InputContext")
+	always.Name = "LoadoutKey"
+	newAction(always, "Toggle", Enum.InputActionType.Bool, { OPEN_KEY }).Pressed:Connect(function() setOpen(not isOpen) end)
+	always.Parent = ReplicatedStorage
+
+	-- While the menu is open this swallows the gameplay keys, so you don't shoot or walk behind it.
+	menuInput = Instance.new("InputContext")
+	menuInput.Name, menuInput.Priority, menuInput.Sink, menuInput.Enabled = "LoadoutMenu", 5000, true, false
+	local K = Enum.KeyCode
+	newAction(menuInput, "Block", Enum.InputActionType.Bool, {
+		K.W, K.A, K.S, K.D, K.Up, K.Down, K.Left, K.Right, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.MouseLeftButton, K.ButtonR2, K.ButtonL2,
+	})
+	newAction(menuInput, "Close", Enum.InputActionType.Bool, { K.ButtonB }).Pressed:Connect(function() setOpen(false) end)
+	newAction(menuInput, "Turn", Enum.InputActionType.Direction2D, { K.Thumbstick2 }).StateChanged:Connect(function(value: any) stick = value end)
+	menuInput.Parent = ReplicatedStorage
+end
+
+local function buildStage()
+	local folder = Instance.new("Folder")
+	folder.Name = "LoadoutStage"
+	folder.Parent = Workspace
+	stage = folder
+
+	local sun = Lighting:GetSunDirection() * Vector3.new(1, 0, 1)
+	base = if sun.Magnitude > 0.05 then CFrame.lookAlong(Vector3.zero, -sun.Unit) else CFrame.identity
+
+	backdrop = Instance.new("Part")
+	backdrop.Name = "LoadoutBackdrop"
+	backdrop.Anchored, backdrop.CanCollide, backdrop.CanQuery, backdrop.CanTouch, backdrop.CastShadow = true, false, false, false, false
+	backdropGui = gui.Templates.Backdrop:Clone()
+	backdropGui.Adornee, backdropGui.Enabled = backdrop, false
+	backdropGui.Parent = player.PlayerGui
+
+	-- A round wooden podium with a sand top. Solid and hit by rays, so falling bodies land on it.
+	local function disc(name: string, color: Color3): Part
+		local part = Instance.new("Part")
+		part.Name, part.Shape, part.Color, part.Material = name, Enum.PartType.Cylinder, color, Enum.Material.SmoothPlastic
+		part.Anchored, part.CanTouch = true, false
+		return part
+	end
+	floor = disc("LoadoutPodium", Color3.fromHex("a85c26"))
+	disc("Top", Color3.fromRGB(216, 186, 128)).Parent = floor
+
+	-- A soft light at the camera, so the side you turn toward you is never dark.
+	local eye = Instance.new("Attachment")
+	eye.Position = Vector3.new(0, 0, -BACKDROP_DISTANCE)
+	eye.Parent = backdrop
+	local light = Instance.new("PointLight")
+	light.Range, light.Brightness, light.Shadows = 40, 0.6, false
+	light.Parent = eye
+end
+
+function LoadoutController.start()
+	assets = ReplicatedStorage:WaitForChild("Assets")
+	effects = assets:WaitForChild("Effects")
+	gui = player:WaitForChild("PlayerGui"):WaitForChild("Loadout")
+	menu = gui:WaitForChild("Menu")
+	canvas = menu:WaitForChild("Canvas")
+	buildStage()
+	buildInput()
+
+	animateButton(gui.OpenButton, function() setOpen(true) end)
+	animateButton(canvas.Back, function() setOpen(false) end)
+	animateButton(canvas.Fire, fire)
+	animateButton(canvas.Equip, function()
+		if selected then
+			equipped[tab] = selected.Name
+			refresh()
+		end
+	end)
+	for _, button in canvas.Tabs:GetChildren() do
+		if button:IsA("GuiButton") then
+			button.Activated:Connect(function() if tab ~= button.Name then showTab(button.Name) end end)
+		end
+	end
+
+	-- Dragging anywhere that isn't a button turns the item.
+	local last = Vector2.zero
+	menu.Drag.InputBegan:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging, last, yawSpeed = input, Vector2.new(input.Position.X, input.Position.Y), 0
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		local drag = dragging
+		if drag == nil or not (input == drag or (input.UserInputType == Enum.UserInputType.MouseMovement and drag.UserInputType == Enum.UserInputType.MouseButton1)) then return end
+		local now = Vector2.new(input.Position.X, input.Position.Y)
+		local moved = (now - last) * DRAG_SPEED * 900 / menu.AbsoluteSize.Y
+		last, touchedAt = now, os.clock()
+		yaw -= moved.X
+		pitch -= moved.Y
+		yawSpeed = math.clamp(-moved.X * 30, -6, 6) -- keeps spinning a little after letting go
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input == dragging then dragging = nil end
+	end)
+
+	-- After CameraController (+1) and before the skins' moving parts (+4).
+	RunService:BindToRenderStep("Loadout", Enum.RenderPriority.Camera.Value + 3, render)
+	gui.OpenButton.Visible = true
+	ContentProvider:PreloadAsync({ gui, backdropGui })
+end
+
+return LoadoutController

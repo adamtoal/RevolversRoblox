@@ -83,6 +83,14 @@ Built by adamtoal in Studio; code only calls one function, on every client, when
 - Nothing to upload or load: it hides the real character on that screen and animates a copy, so a respawn does not cut it short. Lasts 2-2.6 s.
 - Needs the character cloned from `Assets.Characters` (attribute `Template`) and its gun named `Revolver`. Visual only, it decides nothing.
 
+## Loadout menu: `StarterGui.Loadout`
+Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/LoadoutController`. Opens with L or the button on the left.
+- Every model in `Assets.Revolvers` and `Assets.Characters`, and every module in `DeathEffects`, becomes a card by itself. Attributes on it:
+  `DisplayName`, `Rarity` (Common, Rare, Epic, Legendary, Mythic), `Description`, `Order`, `Icon` (without one, the card shows the model).
+- **Text attributes must be 50 characters or less.** Longer ones never reach the client while Server Authority is on.
+- Rarities and the coin counter are placeholders. Equip only changes the menu until the server can store what a player owns and wears.
+- The preview is client-only, on a stage at (0, 3000, 0). It uses `ShotEffects.play`, `DeathEffects.play` and `SkinFx`, never remotes.
+
 ## Maps: `ServerStorage.Maps.<MapName>`
 Each map is a Model with:
 - `Geometry`: everything visible or solid
