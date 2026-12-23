@@ -78,9 +78,9 @@ Built by adamtoal in Studio; code only calls one function, on every client, when
 `require(ReplicatedStorage.Assets.Effects.DeathEffects).play(victimCharacter, killerPosition, deathName)`
 
 - `deathName`: the death the **killer** has equipped, which is the name of a module inside `DeathEffects`. `nil` = the default, `Dramatic`.
-- Built so far: `Dramatic` (the default), `Blowback`, `Spinout`, `Timber`. Players will equip and buy these later; more will be added as modules here.
+- Built so far: `Dramatic` (the default), `Blowback`, `Spinout`, `Timber`, `Undertaker` (premium: a coffin takes them). Players will equip and buy these later; more will be added as modules here.
 - Once deaths can be equipped, the server sends the killer's death name along with `Eliminated`, so every player sees the same one.
-- Nothing to upload or load: it hides the real character on that screen and animates a copy, so a respawn does not cut it short. Lasts 2-2.4 s.
+- Nothing to upload or load: it hides the real character on that screen and animates a copy, so a respawn does not cut it short. Lasts 2-2.6 s.
 - Needs the character cloned from `Assets.Characters` (attribute `Template`) and its gun named `Revolver`. Visual only, it decides nothing.
 
 ## Maps: `ServerStorage.Maps.<MapName>`
