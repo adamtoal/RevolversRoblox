@@ -54,8 +54,10 @@ local function resolveShot(shooter: Player, character: Model, root: BasePart)
 		local model = result.Instance:FindFirstAncestorOfClass("Model")
 		local target = model and Players:GetPlayerFromCharacter(model)
 		local humanoid = model and model:FindFirstChildOfClass("Humanoid")
-		-- Any hit on a living enemy eliminates them, wherever it lands (no headshot bonus).
-		if target and humanoid and humanoid.Health > 0 and isEnemy(shooter, target) then
+		-- Any hit on a living enemy eliminates them, wherever it lands (no headshot bonus),
+		-- unless they have spawn protection (a ForceField from SpawnService). The shot still stops there.
+		local protected = model ~= nil and model:FindFirstChildOfClass("ForceField") ~= nil
+		if target and humanoid and humanoid.Health > 0 and isEnemy(shooter, target) and not protected then
 			humanoid.Health = 0
 			victim = target
 		end

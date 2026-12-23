@@ -121,6 +121,14 @@ function SpawnService.spawn(player: Player)
 	local target = CFrame.lookAlong(top + Vector3.yAxis * height, facing)
 	character:PivotTo(target * root.CFrame:ToObjectSpace(character:GetPivot()))
 
+	-- Spawn protection: shots can't eliminate a player with a ForceField (ShotService checks for it).
+	-- It ends only when the timer runs out, not on moving or shooting. Roblox's default bubble shows it.
+	local shield = Instance.new("ForceField")
+	shield.Parent = character
+	task.delay(Match.SpawnProtection, function()
+		shield:Destroy()
+	end)
+
 	humanoid.Died:Once(function()
 		task.delay(Match.RespawnDelay, function()
 			if player.Parent and player.Character == character then
