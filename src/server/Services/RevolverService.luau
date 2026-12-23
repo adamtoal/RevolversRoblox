@@ -1,5 +1,5 @@
 --!strict
--- Puts a revolver in each character's right hand when it spawns, as docs/ASSETS.md describes:
+-- Puts a revolver in each match character's right hand when it spawns, as docs/ASSETS.md describes:
 -- clone the skin into the character, then a Motor6D named "Frame" in RightHand.
 -- Server only, outside the simulation: the gun is attached once per spawn and never changes during play.
 
@@ -12,6 +12,8 @@ local SKIN = "Base"
 local RevolverService = {}
 
 local function attach(character: Model)
+	-- Only characters spawned into a match get a gun (SpawnService sets Armed); the lobby is unarmed.
+	if character:GetAttribute("Armed") ~= true then return end
 	local hand = character:WaitForChild("RightHand", 10) :: BasePart?
 	local handGrip = hand and hand:WaitForChild("RightGripAttachment", 10) :: Attachment?
 	if hand == nil or handGrip == nil then

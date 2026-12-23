@@ -1,7 +1,7 @@
 --!strict
 -- Teams, characters and spawning. Every player is a Cowboy or a Sheriff, never their own avatar.
 -- Roblox's auto-spawning is off; this service spawns each player once they've finished loading, and
--- again RespawnDelay seconds after they die.
+-- again RespawnDelay seconds after they die: in the lobby (no gun) or, during a match, at the map (MapService).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -9,6 +9,8 @@ local Teams = game:GetService("Teams")
 local Workspace = game:GetService("Workspace")
 
 local Match = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
+local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
+local MapService = require(script.Parent:WaitForChild("MapService") :: ModuleScript)
 
 -- Team name -> character model in ReplicatedStorage.Assets.Characters, and team colour.
 local TEAMS = {
@@ -67,21 +69,20 @@ local function livingEnemyPositions(player: Player): { Vector3 }
 	return positions
 end
 
--- A spawn part for the player's team (or "Any"), away from living enemies.
-local function chooseSpawn(player: Player): BasePart?
-	-- shortcut: the first playtest map sits in Workspace; map loading (Milestone 2/4) will supply this.
-	local map = Workspace:FindFirstChild("Outpost")
-	local spawns = map and map:FindFirstChild("Spawns")
-	if spawns == nil or player.Team == nil then return nil end
-
+-- A spawn part. In a match: the player's team (or "Any"), away from living enemies. In the lobby: any.
+local function chooseSpawn(player: Player, spawns: Instance, inLobby: boolean): BasePart?
+	if player.Team == nil then return nil end
 	local candidates: { BasePart } = {}
 	for _, part in spawns:GetChildren() do
 		local team = part:GetAttribute("Team")
-		if part:IsA("BasePart") and (team == player.Team.Name or team == "Any") then
+		if part:IsA("BasePart") and (inLobby or team == player.Team.Name or team == "Any") then
 			table.insert(candidates, part)
 		end
 	end
 	if #candidates == 0 then return nil end
+	if inLobby then
+		return candidates[random:NextInteger(1, #candidates)]
+	end
 
 	-- Rank by distance to the nearest living enemy, safest first.
 	local enemies = livingEnemyPositions(player)
@@ -98,19 +99,30 @@ local function chooseSpawn(player: Player): BasePart?
 	return candidates[random:NextInteger(1, math.min(SPAWN_CHOICES, #candidates))]
 end
 
+-- Spawns (or respawns) the player: at the map's spawns with a revolver while a match is being played,
+-- otherwise in the lobby without one. The `Armed` attribute tells RevolverService which.
 function SpawnService.spawn(player: Player)
 	if player.Parent == nil or player.Team == nil then return end
 	local info = TEAMS[player.Team.Name]
 	local characters = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Characters")
 	local template = info and characters:FindFirstChild(info.character) :: Model?
-	local spawnPart = chooseSpawn(player)
+	local armed = Round.state() == "Playing"
+	local spawns = if armed then MapService.matchSpawns() else MapService.lobbySpawns()
+	local spawnPart = spawns and chooseSpawn(player, spawns, not armed)
 	if template == nil or spawnPart == nil then
-		warn(`[SpawnService] Can't spawn {player.Name}: missing character template or spawn parts`)
+		warn(`[SpawnService] Can't spawn {player.Name}: missing character template or {if armed then "map" else "lobby"} spawn parts`)
 		return
+	end
+	-- A freshly loaded map may not have reached this player yet: stream it in around the spawn first
+	-- so they don't land on nothing. Gives up after Match.SpawnStreamTimeout and spawns anyway.
+	if Workspace.StreamingEnabled then
+		pcall(player.RequestStreamAroundAsync, player, spawnPart.Position, Match.SpawnStreamTimeout)
+		if player.Parent == nil then return end
 	end
 
 	local character = template:Clone()
 	character.Name = player.Name
+	character:SetAttribute("Armed", armed)
 	-- Counts this player's spawns, so a shot ID (player, spawn, ShotCount) never repeats after a respawn.
 	spawnCounts[player] = (spawnCounts[player] or 0) + 1
 	character:SetAttribute("SpawnIndex", spawnCounts[player])
@@ -127,11 +139,14 @@ function SpawnService.spawn(player: Player)
 
 	-- Spawn protection: shots can't eliminate a player with a ForceField (ShotService checks for it).
 	-- It ends only when the timer runs out, not on moving or shooting. Roblox's default bubble shows it.
-	local shield = Instance.new("ForceField")
-	shield.Parent = character
-	task.delay(Match.SpawnProtection, function()
-		shield:Destroy()
-	end)
+	-- Only in a match: nobody can shoot in the lobby.
+	if armed then
+		local shield = Instance.new("ForceField")
+		shield.Parent = character
+		task.delay(Match.SpawnProtection, function()
+			shield:Destroy()
+		end)
+	end
 
 	humanoid.Died:Once(function()
 		task.delay(Match.RespawnDelay, function()
