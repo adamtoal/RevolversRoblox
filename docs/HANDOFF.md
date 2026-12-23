@@ -23,7 +23,7 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 
 ## For vrzxc, in this order
 
-**M1 - Sync**
+**M1 - Sync** - done 2026-12-23 (vrzxc): pulled, merged with his removals kept, synced; Loadout (L), vote sign + vote, scoreboard list checked in Studio, no errors. Kill feedback and in-match scoreboard are checked in the M2 two-player test. adamtoal can delete `LoadoutTest`.
 - Pull, sync, and check that the Loadout, vote sign, scoreboard and kill feedback work.
 - adamtoal's push deletes `KillFeedbackController` and removes `CrosshairController.hitMarker()`: `KillEffectsController` replaces both. Keep those removals when merging.
 - Tell adamtoal once synced, so `LoadoutTest` can be deleted.
