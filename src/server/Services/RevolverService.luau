@@ -1,13 +1,12 @@
 --!strict
--- Puts a revolver in each match character's right hand when it spawns, as docs/ASSETS.md describes:
+-- Puts the player's equipped revolver skin in each match character's right hand when it spawns (docs/ASSETS.md):
 -- clone the skin into the character, then a Motor6D named "Frame" in RightHand.
 -- Server only, outside the simulation: the gun is attached once per spawn and never changes during play.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
--- shortcut: everyone uses Base until Milestone 5 adds owned and equipped skins.
-local SKIN = "Base"
+local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
 
 local RevolverService = {}
 
@@ -22,15 +21,19 @@ local function attach(character: Model)
 	end
 	if character:FindFirstChild("Revolver") then return end
 
+	-- The skin the player has equipped (LoadoutService), read at spawn: a change shows from the next spawn.
+	local player = Players:GetPlayerFromCharacter(character)
+	local skin = if player then LoadoutService.equipped(player, "Revolvers") else "Base"
 	local skins = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Revolvers")
-	local template = skins:FindFirstChild(SKIN) :: Model?
+	local template = skins:FindFirstChild(skin) :: Model?
 	if template == nil then
-		warn(`[RevolverService] Missing ReplicatedStorage.Assets.Revolvers.{SKIN}`)
+		warn(`[RevolverService] Missing ReplicatedStorage.Assets.Revolvers.{skin}`)
 		return
 	end
 
 	local revolver = template:Clone()
 	revolver.Name = "Revolver"
+	revolver:SetAttribute("Skin", skin) -- the death copy (DeathEffects) draws the same gun
 	local frame = revolver:FindFirstChild("Frame") :: BasePart
 	local grip = frame:FindFirstChild("Grip") :: Attachment
 

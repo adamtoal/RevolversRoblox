@@ -1,0 +1,251 @@
+--!strict
+-- Saves and loads each player's data in a DataStore (Config/Data). Only this module touches DataStores;
+-- everyone else reads and changes the in-memory copy through get/set.
+--   Key: "User_<UserId>", with the user ID attached to every write (right-to-be-forgotten).
+--   Record: { version, data = { equipped = { Revolvers, Eliminations } }, lock = { server, at }? }
+--   Session safety: loading claims the record for this server (lock); a record claimed by another
+--     server is not loaded until that server releases it or its claim goes stale (Data.LockTimeout).
+--     Autosaves renew the claim; leaving and shutting down save and release it. A save never overwrites
+--     a record another server has claimed since.
+--   If loading fails (DataStores down, or the record stays claimed), the player plays on defaults and
+--     nothing is ever saved for them in this session, so their saved data is never overwritten.
+-- Every DataStore call is retried with backoff. UpdateAsync transforms stay pure (they can run twice).
+
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
+
+export type Profile = {
+	data: { [string]: any },
+	saving: boolean, -- false when loading failed: this session never writes
+	ready: boolean, -- load finished (successfully or not)
+	dirty: boolean,
+}
+
+local PlayerDataService = {}
+
+-- In Studio JobId is empty; a random ID still tells two Studio sessions apart.
+local SERVER_ID = if game.JobId ~= "" then game.JobId else "Studio-" .. HttpService:GenerateGUID(false)
+
+local store: DataStore? = nil
+local profiles: { [Player]: Profile } = {} -- plain table, cleared on leave (Roblox can drop weak Instance keys early)
+local loadedCallbacks: { (Player, Profile) -> () } = {}
+local shuttingDown = false
+
+local function deepCopy<T>(value: T): T
+	if type(value) ~= "table" then return value end
+	local copy = {}
+	for k, v in value :: any do
+		copy[k] = deepCopy(v)
+	end
+	return copy :: any
+end
+
+local function defaults(): { [string]: any }
+	return { equipped = deepCopy(Data.DefaultEquipped) }
+end
+
+local function keyFor(player: Player): string
+	return Data.KeyPrefix .. player.UserId
+end
+
+-- Calls fn until it succeeds, waiting longer each time. Returns whether it succeeded.
+local function withRetry(attempts: number, what: string, fn: () -> ()): boolean
+	local delaySeconds = Data.RetryDelay
+	for attempt = 1, attempts do
+		local ok, problem = pcall(fn)
+		if ok then return true end
+		warn(`[PlayerDataService] {what} failed ({attempt}/{attempts}): {problem}`)
+		if attempt < attempts then
+			task.wait(delaySeconds)
+			delaySeconds = math.min(delaySeconds * 2, Data.MaxRetryDelay)
+		end
+	end
+	return false
+end
+
+local function claimedByOther(record: any, now: number): boolean
+	local lock = type(record) == "table" and record.lock
+	return type(lock) == "table" and lock.server ~= SERVER_ID and type(lock.at) == "number" and now - lock.at < Data.LockTimeout
+end
+
+-- Brings an old record up to Data.Version. Add a step here whenever the saved shape changes.
+local function migrate(record: any): any
+	if type(record) ~= "table" or type(record.data) ~= "table" then
+		return { version = Data.Version, data = defaults() }
+	end
+	record.version = if type(record.version) == "number" then record.version else 1
+	return record
+end
+
+local function load(player: Player, profile: Profile)
+	local loaded: { [string]: any }? = nil
+	local ok = false
+	if store then
+		local key = keyFor(player)
+		for attempt = 1, Data.LoadAttempts do
+			local claimed = false
+			ok = withRetry(1, `Loading {player.Name}`, function()
+				(store :: DataStore):UpdateAsync(key, function(old: any)
+					local now = os.time()
+					claimed, loaded = false, nil
+					if claimedByOther(old, now) then
+						claimed = true
+						return nil -- leave it alone
+					end
+					local record = migrate(deepCopy(old))
+					record.lock = { server = SERVER_ID, at = now }
+					loaded = deepCopy(record.data)
+					return record, { player.UserId }
+				end)
+			end)
+			if ok and not claimed then break end
+			ok = false
+			if claimed then
+				warn(`[PlayerDataService] {player.Name}'s data is still claimed by another server ({attempt}/{Data.LoadAttempts})`)
+			end
+			if attempt < Data.LoadAttempts and player.Parent then
+				task.wait(math.min(Data.RetryDelay * 2 ^ (attempt - 1), Data.MaxRetryDelay))
+			end
+		end
+	end
+
+	if ok and loaded then
+		profile.data = loaded
+		profile.saving = true
+	else
+		warn(`[PlayerDataService] Couldn't load {player.Name}'s data: playing on defaults, and nothing will be saved this session`)
+	end
+	profile.ready = true
+end
+
+-- Writes the profile. release = also give up this server's claim (leaving, shutdown).
+local function save(player: Player, profile: Profile, release: boolean): boolean
+	if not profile.saving or store == nil then return false end
+	local data = deepCopy(profile.data)
+	local key = keyFor(player)
+	local takenOver = false
+	local ok = withRetry(Data.SaveAttempts, `Saving {player.Name}`, function()
+		(store :: DataStore):UpdateAsync(key, function(old: any)
+			local now = os.time()
+			takenOver = false
+			-- Only write while this server's claim is on the record. Otherwise another server took it over
+			-- after ours went stale (its copy is newer), or the record was deleted: never overwrite either.
+			local lock = type(old) == "table" and old.lock
+			if type(lock) ~= "table" or lock.server ~= SERVER_ID then
+				takenOver = true
+				return nil
+			end
+			local record = migrate(deepCopy(old))
+			record.data = data
+			record.version = Data.Version
+			record.lock = if release then nil else { server = SERVER_ID, at = now }
+			return record, { player.UserId }
+		end)
+	end)
+	if takenOver then
+		warn(`[PlayerDataService] {player.Name}'s data was claimed by another server; this server stops saving it`)
+		profile.saving = false
+		return false
+	end
+	if ok then
+		profile.dirty = false
+	end
+	return ok
+end
+
+-- The player's profile once loaded, or nil (still loading, or gone).
+function PlayerDataService.get(player: Player): Profile?
+	local profile = profiles[player]
+	return if profile and profile.ready then profile else nil
+end
+
+-- Marks the profile changed; it's written by the next autosave, or when the player leaves.
+function PlayerDataService.markDirty(player: Player)
+	local profile = profiles[player]
+	if profile then
+		profile.dirty = true
+	end
+end
+
+-- Runs for each player once their data has loaded (or failed to and fell back to defaults).
+function PlayerDataService.onLoaded(callback: (Player, Profile) -> ())
+	table.insert(loadedCallbacks, callback)
+	for player, profile in profiles do
+		if profile.ready then
+			task.spawn(callback, player, profile)
+		end
+	end
+end
+
+local function onPlayerAdded(player: Player)
+	local profile: Profile = { data = defaults(), saving = false, ready = false, dirty = false }
+	profiles[player] = profile
+	load(player, profile)
+	if player.Parent == nil then
+		-- Left while loading (onPlayerRemoving skipped them): hand the claim straight back.
+		save(player, profile, true)
+		profiles[player] = nil
+		return
+	end
+	for _, callback in loadedCallbacks do
+		task.spawn(callback, player, profile)
+	end
+
+	-- Autosave, staggered by user ID so players don't all save on the same frame.
+	task.wait(player.UserId % Data.AutosaveInterval)
+	while player.Parent and profiles[player] == profile and not shuttingDown do
+		save(player, profile, false)
+		task.wait(Data.AutosaveInterval)
+	end
+end
+
+local function onPlayerRemoving(player: Player)
+	local profile = profiles[player]
+	-- Still loading: onPlayerAdded saves and releases it when the load finishes.
+	if profile == nil or not profile.ready then return end
+	if not shuttingDown then
+		save(player, profile, true)
+	end
+	profiles[player] = nil
+end
+
+function PlayerDataService.start()
+	local ok, problem = pcall(function()
+		store = DataStoreService:GetDataStore(Data.StoreName)
+	end)
+	if not ok then
+		warn(`[PlayerDataService] No DataStore ({problem}); in Studio, turn on Game Settings > Security > Enable Studio Access to API Services`)
+	end
+
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+
+	game:BindToClose(function()
+		shuttingDown = true
+		local pending = 0
+		for player, profile in profiles do
+			if profile.ready then
+				pending += 1
+				task.spawn(function()
+					save(player, profile, true)
+					pending -= 1
+				end)
+			end
+		end
+		local started = os.clock()
+		local limit = if RunService:IsStudio() then math.min(Data.ShutdownWait, 5) else Data.ShutdownWait
+		while pending > 0 and os.clock() - started < limit do
+			task.wait()
+		end
+	end)
+end
+
+return PlayerDataService

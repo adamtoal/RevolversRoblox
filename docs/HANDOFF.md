@@ -50,7 +50,7 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
   Use `nil` for the name until M4.
 - Check that it still plays when the victim's character is replaced, and that the body is not shown twice.
 
-**M4 - Equipping (needs decisions first)**
+**M4 - Equipping** - done 2026-12-23 (vrzxc), two-player Team Test passed: `Equip` remote checked by `LoadoutService` (one ownership function, `LoadoutService.owns`, allows everything until adamtoal decides), attributes `EquippedRevolvers` / `EquippedEliminations` (defaults Base / Dramatic), saved by `PlayerDataService` (key `User_<UserId>`, session claim, retries, saves on autosave, leave and shutdown; a failed load plays on defaults and never saves). RevolverService gives the equipped skin at spawn; `Eliminated` sends the killer's death. Settings in `Config/Data`. For RTBF, register `User_{UserId}` in Creator Hub > Data Stores Manager.
 - The Loadout menu's side is finished and tested against a stand-in server. It needs exactly this from the server:
   - A RemoteEvent named `Equip` (add it to `Remotes.luau`). The client sends `(tab, itemName)`: tab is `Revolvers` or `Eliminations`,
     itemName is a child of `Assets.Revolvers` or of `Effects.DeathEffects`. Check both, and that the player owns the item.

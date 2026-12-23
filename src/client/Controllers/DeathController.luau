@@ -3,7 +3,7 @@
 -- on the victim with adamtoal's `Assets.Effects.DeathEffects.play(victimCharacter, killerPosition, deathName)`
 -- (docs/ASSETS.md). Visual only: it decides nothing.
 --   deathName: the killer's equipped death, sent by the server as Eliminated's third argument; nil plays
---     the default (Dramatic).
+--     the default (Dramatic). The server always sends one (LoadoutService).
 --   DeathEffects animates a copy and hides the real body while the copy plays, so a respawn never cuts it
 --     short. The real body stays in the world until the server replaces the character (Match.RespawnDelay,
 --     plus streaming), which can be after the copy has gone: this keeps it hidden until it's removed, so

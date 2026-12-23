@@ -29,6 +29,7 @@ local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
 local RoundService = require(script.Parent:WaitForChild("RoundService") :: ModuleScript)
 local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
 local HitHistory = require(script.Parent:WaitForChild("HitHistory") :: ModuleScript)
+local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
 
 local REPORT_KEEP = 1 -- seconds an early report waits for its shot
 local MAX_REPORTS_WAITING = 4 -- per player
@@ -180,7 +181,8 @@ local function resolve(shot: Shot, report: Report?)
 	Remotes.get("ShotFired"):FireAllClients(shot.player, hitPosition, hitNormal, hitPart)
 	if victim then
 		RoundService.addKill(shot.player)
-		Remotes.get("Eliminated"):FireAllClients(shot.player, victim)
+		-- The killer's equipped death, so every screen plays the same one (DeathController).
+		Remotes.get("Eliminated"):FireAllClients(shot.player, victim, LoadoutService.equipped(shot.player, "Eliminations"))
 	end
 
 	table.insert(notes, 1, string.format("rewind %d ms, gun from %s", math.round(longestRewind * 1000), if origin == shot.muzzle then "server" else "report"))
