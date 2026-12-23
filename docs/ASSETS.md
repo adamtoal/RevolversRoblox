@@ -114,6 +114,8 @@ Each map is a Model with:
 - `Spawns`: invisible, non-colliding Parts facing the way the player should look.
   String attribute `Team` = `Cowboys`, `Sheriffs` or `Any`
 - `Bounds`: one invisible Part around the playable area
+- Attribute `WinnerSpot` (CFrame) on the Model: where the winners pose, a point on the ground facing the camera. Needs about 11 studs free in front
+  and 11 to the left as the camera sees it. It is in world space, so set it again if the map moves. Without it only the board is shown.
 
 First map: `Outpost`, in `ServerStorage.Maps` since 2026-12-22, centred on (0, 0, -1200). The server copies the winner of the vote to `Workspace.Map`.
 To edit it in Studio, move it to Workspace and put it back afterwards. Every indoor floor is 16 studs tall, which fits a normal 7.2 stud jump.
@@ -132,3 +134,9 @@ Built by adamtoal from Blender models. The inside of a saloon: one closed room w
 ## Kill feedback: `StarterGui.KillEffects`
 Built by adamtoal, driven by `KillEffectsController`. `Glow` is the light at the screen edges, `Aim` sits on the crosshair (hitmarker, ring, sparks),
 `Words` holds the text, name and cylinder. `Ting` and `Thump` are the sounds; an empty `SoundId` plays nothing.
+
+## Winner screen: `StarterGui.WinnerScreen`
+Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `State` becomes Ended, until it changes again.
+- Reads `Winner`, `EndsAt`, `CowboysScore`, `SheriffsScore` on `ReplicatedStorage.Round`, and per player `RoundKills`, `RoundDeaths`, `RoundStreak`
+  and `EquippedRevolvers`.
+- The best four of the winning team pose with their equipped revolver (two of each team in a draw). They are client-only copies.

@@ -15,11 +15,12 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 | Map vote sign | `StarterGui.MapVote`, `MapVoteController`, `Assets.MapCards` | on GitHub |
 | Scoreboard: names on the right, timer and team scores at the top | `StarterGui.Scoreboard`, `ScoreboardController` | on GitHub |
 | Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, "Eliminated by" | `StarterGui.KillEffects`, `KillEffectsController` | on GitHub; its sounds are not uploaded yet |
+| Winner screen: the winning team poses on the map, board with kills, deaths and best streak | `StarterGui.WinnerScreen`, `WinnerScreenController` | on GitHub; tested solo with stand-in players |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
 
-`StarterPlayerScripts.LoadoutTest` is a temporary copy of the four UI controllers. It switches itself off once Rojo syncs the real ones. It also hides the placeholder kill text and red X.
+`LoadoutTest` is deleted. `StarterPlayerScripts.WinnerScreenTest` is a temporary copy of the winner screen; it switches itself off once Rojo syncs the real one, then adamtoal deletes it.
 
 ## For vrzxc, in this order
 
@@ -34,6 +35,15 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 - Watch for: once in five solo joins, the player's own character was not drawn in third person after joining (camera and room were fine). Cause unknown, not seen again.
 - Remove what is no longer needed: `MapVoteTestController`, `HitDebug.MapVoteKey`, and the `Workspace.Outpost` and "no lobby yet" fallbacks in MapService.
 - Suggestion, his call: `Match.Countdown` from 5 to 10-15 seconds, so there is time to vote.
+
+**M2b - Winner screen support** (small, goes with the M2 test)
+- Keep `Match.IntermissionDuration` at 8 seconds (adamtoal's decision).
+- Player attributes `RoundKills`, `RoundDeaths`, `RoundStreak` (best kills in a row without dying), numbers: set all three to 0 for everyone when a
+  round starts and when someone joins, count only while Playing, and keep them until the next round. The board uses them as soon as they exist.
+  Until then each client counts for itself, so someone who joined mid-round sees too few.
+- When a round ends, call `player:RequestStreamAroundAsync(spot.Position)` for everyone, `spot` being the CFrame attribute `WinnerSpot` on `Workspace.Map`,
+  so the map is loaded there on weak devices too.
+- Check with two players: both see the same board, and the last kill of the round is counted.
 
 **M3 - Death animations in matches**
 - On every client, when `Eliminated` fires, call `DeathEffects.play(victimCharacter, killerPosition, deathName)` (docs/ASSETS.md).
@@ -55,4 +65,4 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 - Whether the Loadout can be opened during a match.
 
 ## Still to come from adamtoal
-- Winner screen, a designed ability cooldown bar (now a placeholder in `CrosshairController`), kill feedback sounds, the kill feed, the final lobby, the second and third maps.
+- A designed ability cooldown bar (now a placeholder in `CrosshairController`), kill feedback sounds, the kill feed, the final lobby, the second and third maps.
