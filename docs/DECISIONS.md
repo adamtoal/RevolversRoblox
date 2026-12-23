@@ -14,7 +14,14 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - **2B - Score to win:** passed (2026-12-22, two-player test). One point per kill to the killer's team, only while Playing; the cap ends the round at once; on timeout more kills wins, equal is a Draw. The result is printed in the server Output until the UI shows it.
 - **2C - Spawn protection:** passed (2026-12-22, two-player test). A ForceField for Match.SpawnProtection (2 s) after every spawn, timer only; shots on a protected player stop there but don't eliminate or score; protected players can still shoot. Default bubble look until Adam replaces it.
 - Milestone 2 game logic done (2A-2C). 2D HUD and kill feed are adamtoal's.
-- Next: hit registration audit and fixes (lag compensation etc.).
+- **Hit registration (H1 diagnostics, H2 lag compensation):** passed (2026-12-22, Team Test, both players: "shots felt really good").
+  - Measured: other players are drawn 17-58 ms in the past in Team Test (~80 ms + one-way delay in a Studio server), and a shot reaches the server ~93 ms after it fires (Team Test, ~27 ms ping). Without rewind the server counted 1 of 6 shots that hit on the shooter's screen; the server's copy of a moving shooter's gun was up to 2.1 studs from the client's, so its ray ran parallel but off.
+  - Now: the shooter's client sends a ShotReport per shot (fire time, gun position, where it drew others; never what it hit). ShotService rewinds each target (Server/Services/HitHistory) to when the shooter saw it, at most Combat.MaxRewind (0.4 s), casts from the client's gun if within Combat.MaxOriginGap (4 studs) of the server's with no wall between, along the simulation's ShotDirection, against Combat.HitboxParts boxes (16 incl. the hat), then checks live walls. No report within 0.3 s: server gun + ping estimate. HitboxPadding 0 (no extra forgiveness).
+  - Studio dummy, same body part as the client every time: 10/10 at 100 ms ping, 9/9 at 200 ms +-20 ms jitter (before: 7/10, 6/9).
+  - Fixed on the way: weak tables keyed by Instances in ShotService/SpawnService let old shots be handled twice.
+  - Dev tools: Config/HitDebug (Studio, the game owner, or IDs in the ServerStorage attribute `HitDebugUserIds`, kept out of Git). Per-shot Output line + drawings in Workspace.HitDebug; Workspace attributes HitDebugDummy / HitDebugTestAim in Studio. Set HitDebug.Enabled = false before release.
+  - Not done: 60 Hz simulation test (no dropped clicks seen); a standing target can match the oldest view time (rewinds ~0.3 s; harmless while still, revisit if moving-from-still shots miss).
+- Next: Milestone 3 plan.
 - 1D controls (changed in playtest): double jump = jump again in the air (Space / A); roll = Ctrl / B, toward where you move (facing if standing). No separate dodge keys. Third person turns to face the roll; first person plays the side rolls when rolling sideways. Rolls only on the ground. Shared cooldown 1.5 s (brief 2.5-3 s).
 - 1D: the roll keeps normal walking control (steer mid-roll, keep running after) and adds speed on top up to RollSpeed (28 studs/s); the extra is moved by position each step with a box check ahead for walls, because the Humanoid slowed any speed we set. First-person viewmodel ignores the arm while rolling (2026-12-22; solo playtest: 28 studs/s, 20.4 studs, steering works, running continues, gun steady in first person).
 - Tracers draw instantly (hitscan look); vrzxc changed the tracer in Adam's ShotEffects in Studio (2026-12-21); tell Adam.
@@ -22,6 +29,8 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - 1C: hits are decided only on the server: a ray from the shooter's gun muzzle (not the head or camera) along the aim; a gun clipping into a wall or corner (anything between the upper torso and the muzzle) hits that surface instead, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
 
 ## Decided
+- 2026-12-22: The hat counts as a hit (`Outfit.Hat` in each character, part of Combat.HitboxParts); other cosmetics and the revolver never block shots. Adding the hat to docs/ASSETS.md needs adamtoal's OK.
+- 2026-12-22: Hits use server-side lag compensation with a client ShotReport (see milestone status). The client never says what it hit.
 - 2026-12-22: adamtoal builds the UI and the code that goes with it, once the game logic is in place. vrzxc keeps all other code in `src/` and exposes what the UI needs (round attributes on `ReplicatedStorage.Round`, the `Eliminated` remote) and does no UI work. Milestone 2D (HUD, kill feed) moves to adamtoal.
 - 2026-12-21: Third person is free aim: the mouse cursor is the crosshair, you shoot where you click, and
   holding right mouse turns the camera. The character turns toward where it walks (Roblox default), not

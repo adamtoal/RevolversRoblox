@@ -21,6 +21,7 @@ local SPAWN_CHOICES = 3
 local SpawnService = {}
 
 local teams: { [string]: Team } = {}
+local spawnCounts: { [Player]: number } = {} -- cleared on leave (not weak: Roblox can drop Instance keys early)
 local random = Random.new()
 
 local function ensureTeams()
@@ -110,6 +111,9 @@ function SpawnService.spawn(player: Player)
 
 	local character = template:Clone()
 	character.Name = player.Name
+	-- Counts this player's spawns, so a shot ID (player, spawn, ShotCount) never repeats after a respawn.
+	spawnCounts[player] = (spawnCounts[player] or 0) + 1
+	character:SetAttribute("SpawnIndex", spawnCounts[player])
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 
@@ -171,6 +175,9 @@ function SpawnService.start()
 	Players.CharacterAutoLoads = false
 	ensureTeams()
 	Players.PlayerAdded:Connect(onPlayer)
+	Players.PlayerRemoving:Connect(function(player)
+		spawnCounts[player] = nil
+	end)
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)
 	end

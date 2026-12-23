@@ -30,6 +30,8 @@ local CameraController = {}
 
 -- Where the crosshair goes, in screen pixels (read by CrosshairController).
 CameraController.aimScreenPosition = Vector2.zero
+-- Studio-only test harness (HitDebugController): a world point to aim at instead of the crosshair.
+CameraController.aimOverride = nil :: (() -> Vector3?)?
 
 local yaw = 0
 local pitch = 0
@@ -174,6 +176,12 @@ local function update(deltaTime: number)
 			break
 		end
 		start = hit.Position + ray.Direction * 0.05
+	end
+	local override = CameraController.aimOverride and CameraController.aimOverride()
+	if override then
+		aimPoint = override
+		local onScreen = camera:WorldToViewportPoint(override)
+		CameraController.aimScreenPosition = Vector2.new(onScreen.X, onScreen.Y)
 	end
 	local toAim = aimPoint - muzzle
 	local aimDirection = if toAim.Magnitude > 0.5 then toAim.Unit else ray.Direction
