@@ -96,4 +96,4 @@ It moves to `ServerStorage.Maps.Outpost` once map loading exists. Every indoor f
 ## Open questions
 - Double jump height and roll distance. Map heights and gaps depend on these, so they are needed before the next map is laid out.
 - Shared cooldown: the brief says 2.5-3 s. In gameplay footage the original's forward roll repeats every 1.2-1.5 s. Test both.
-- Who builds the UI.
+- ~~Who builds the UI.~~ Decided 2026-12-22: adamtoal, including the UI code.

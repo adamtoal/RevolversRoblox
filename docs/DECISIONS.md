@@ -22,7 +22,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - 1C: hits are decided only on the server: a ray from the shooter's gun muzzle (not the head or camera) along the aim; a gun clipping into a wall or corner (anything between the upper torso and the muzzle) hits that surface instead, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
 
 ## Decided
-- 2026-12-22: adamtoal builds all UI, including the UI code, once the game logic is in place. vrzxc exposes what the UI needs (round attributes on `ReplicatedStorage.Round`, the `Eliminated` remote) and does no UI work. Milestone 2D (HUD, kill feed) moves to adamtoal.
+- 2026-12-22: adamtoal builds the UI and the code that goes with it, once the game logic is in place. vrzxc keeps all other code in `src/` and exposes what the UI needs (round attributes on `ReplicatedStorage.Round`, the `Eliminated` remote) and does no UI work. Milestone 2D (HUD, kill feed) moves to adamtoal.
 - 2026-12-21: Third person is free aim: the mouse cursor is the crosshair, you shoot where you click, and
   holding right mouse turns the camera. The character turns toward where it walks (Roblox default), not
   toward the cursor. Scroll zooms 5-16 studs; scrolling in past 5 switches to first person.
