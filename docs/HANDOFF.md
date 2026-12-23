@@ -1,0 +1,58 @@
+# Hand-off for vrzxc
+
+Running list, kept by adamtoal's Claude since 2026-12-22. It becomes one prompt for vrzxc's Claude, done in small milestones.
+Both sides' code is on GitHub since 2026-12-22.
+adamtoal does all UI and its code, including the crosshair. Everything else here is for vrzxc.
+
+## Added by adamtoal
+
+| What | Where | Status |
+|---|---|---|
+| Death animations: Dramatic (default), Blowback, Spinout, Timber, Undertaker | `Assets.Effects.DeathEffects` | in Studio, **not called by the game yet** |
+| Four effect skins: Singularity, Hellmouth, Overcharge, HighRoller | `Assets.Revolvers` | in Studio, players still always get `Base` |
+| Loadout menu | `StarterGui.Loadout`, `LoadoutController` | on GitHub; Equip waits for the server half in M4 |
+| Death preview fix: picking another death stops the old one | `LoadoutController`, `DeathEffects.play` now returns the copy | on GitHub |
+| Map vote sign | `StarterGui.MapVote`, `MapVoteController`, `Assets.MapCards` | on GitHub |
+| Scoreboard: names on the right, timer and team scores at the top | `StarterGui.Scoreboard`, `ScoreboardController` | on GitHub |
+| Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, "Eliminated by" | `StarterGui.KillEffects`, `KillEffectsController` | on GitHub; its sounds are not uploaded yet |
+| Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
+| Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
+| Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
+
+`StarterPlayerScripts.LoadoutTest` is a temporary copy of the four UI controllers. It switches itself off once Rojo syncs the real ones. It also hides the placeholder kill text and red X.
+
+## For vrzxc, in this order
+
+**M1 - Sync**
+- Pull, sync, and check that the Loadout, vote sign, scoreboard and kill feedback work.
+- adamtoal's push deletes `KillFeedbackController` and removes `CrosshairController.hitMarker()`: `KillEffectsController` replaces both. Keep those removals when merging.
+- Tell adamtoal once synced, so `LoadoutTest` can be deleted.
+
+**M2 - Lobby and map loading**
+- `Workspace.Lobby.Spawns` and `ServerStorage.Maps.Outpost` now exist, and MapService already uses both.
+- Two-player test: join in the lobby without a gun, vote, load the map, play, return to the lobby, map removed.
+- Watch for: once in five solo joins, the player's own character was not drawn in third person after joining (camera and room were fine). Cause unknown, not seen again.
+- Remove what is no longer needed: `MapVoteTestController`, `HitDebug.MapVoteKey`, and the `Workspace.Outpost` and "no lobby yet" fallbacks in MapService.
+- Suggestion, his call: `Match.Countdown` from 5 to 10-15 seconds, so there is time to vote.
+
+**M3 - Death animations in matches**
+- On every client, when `Eliminated` fires, call `DeathEffects.play(victimCharacter, killerPosition, deathName)` (docs/ASSETS.md).
+  Use `nil` for the name until M4.
+- Check that it still plays when the victim's character is replaced, and that the body is not shown twice.
+
+**M4 - Equipping (needs decisions first)**
+- The Loadout menu's side is finished and tested against a stand-in server. It needs exactly this from the server:
+  - A RemoteEvent named `Equip` (add it to `Remotes.luau`). The client sends `(tab, itemName)`: tab is `Revolvers` or `Eliminations`,
+    itemName is a child of `Assets.Revolvers` or of `Effects.DeathEffects`. Check both, and that the player owns the item.
+  - Player attributes `EquippedRevolvers` and `EquippedEliminations` (item names), set on join and after an accepted request.
+    The menu shows whatever these say, so a refused request needs no reply.
+- The server saves both.
+- `RevolverService` uses the equipped skin instead of the fixed `Base`; `Eliminated` also sends the killer's death name.
+
+## Waiting on adamtoal's decisions
+- Which skins and deaths are free, their rarities and prices, and whether coins exist.
+- Characters: does Equip pick a look only? Teams already decide Cowboy or Sheriff.
+- Whether the Loadout can be opened during a match.
+
+## Still to come from adamtoal
+- Winner screen, a designed ability cooldown bar (now a placeholder in `CrosshairController`), kill feedback sounds, the kill feed, the final lobby, the second and third maps.

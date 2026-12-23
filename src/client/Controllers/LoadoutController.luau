@@ -5,7 +5,8 @@
 -- Keep Description to 50 characters: longer text attributes never reach the client under Server Authority.
 -- The preview is the real model on a small client-only stage far above the map. Dragging moves the camera
 -- around it, so moving parts, shots and deaths play exactly as they do in a match.
--- Equip only changes this menu for now: owning and wearing items needs the server (Milestone 5).
+-- Equip asks the server with the Equip remote (tab, item name); what is worn is read back from the player's attributes
+-- EquippedRevolvers and EquippedEliminations. Until the server has that remote, Equip only changes this menu.
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
@@ -18,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
+local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
 local OPEN_KEY = Enum.KeyCode.L
 local STAGE = Vector3.new(0, 3000, 0) -- middle of the previewed item
@@ -60,6 +62,7 @@ local equipped: { [string]: string } = { Revolvers = "Base", Eliminations = "Dra
 local cards: { [Instance]: any } = {}
 
 local model: Model? = nil
+local dying: Model? = nil -- the death being played in the preview
 local showing = 0 -- goes up whenever the preview changes, so waiting threads know to stop
 local yaw, pitch, yawSpeed = 0, 0, 0
 local dragging: InputObject? = nil
@@ -82,26 +85,13 @@ local function info(item: Instance, name: string, default: string): string
 	return if type(value) == "string" then value else default
 end
 
--- Hover lifts a button, pressing sinks it onto its lower edge. Works for every button with a Top frame.
-local function animateButton(button: any, onActivated: () -> ())
-	local top = button:FindFirstChild("Top") :: Frame
-	local shade = top:FindFirstChild("Shade") :: Frame
-	local function look(y: number, dark: number)
-		tween(top, 0.08, { Position = UDim2.fromScale(0, y) })
-		tween(shade, 0.08, { BackgroundTransparency = dark })
-	end
-	button.MouseEnter:Connect(function() look(-0.03, 1) end)
-	button.MouseLeave:Connect(function() look(0, 1) end)
-	button.MouseButton1Down:Connect(function() look(0.07, 0.82) end)
-	button.MouseButton1Up:Connect(function() look(0, 1) end)
-	button.Activated:Connect(onActivated)
-end
-
 ---------------------------------------------------------------- preview
 
 local function clearPreview()
 	showing += 1
 	if stage then stage:ClearAllChildren() end
+	if dying then dying:Destroy() end
+	dying = nil
 	model = nil
 end
 
@@ -190,7 +180,7 @@ local function showElimination(item: Instance)
 			if showing ~= mine or not isOpen then break end
 			-- Shot from the left of the screen, so they go down across it.
 			local killer = STAGE + base:VectorToWorldSpace(Vector3.new(-10, 0, 3))
-			require(effects.DeathEffects :: ModuleScript).play(victim, killer, item.Name)
+			dying = require(effects.DeathEffects :: ModuleScript).play(victim, killer, item.Name)
 			task.wait(life + 0.6)
 			victim:Destroy()
 		end
@@ -311,6 +301,27 @@ local function fillViewport(viewport: ViewportFrame, item: Instance)
 	camera.CFrame = CFrame.lookAt(middle.Position + direction * (size.Magnitude * 1.7), middle.Position)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
+end
+
+-- What the server says you wear, whenever it says so.
+local function readEquipped()
+	for name in equipped do
+		local worn = player:GetAttribute("Equipped" .. name)
+		if type(worn) == "string" then equipped[name] = worn end
+	end
+	if isOpen then refresh() end
+end
+
+local function equip()
+	if selected == nil or equipped[tab] == nil or equipped[tab] == selected.Name then return end
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local remote = remotes and remotes:FindFirstChild("Equip")
+	if remote and remote:IsA("RemoteEvent") then
+		remote:FireServer(tab, selected.Name)
+	else
+		equipped[tab] = selected.Name
+		refresh()
+	end
 end
 
 local function showTab(name: string)
@@ -455,15 +466,12 @@ function LoadoutController.start()
 	buildStage()
 	buildInput()
 
-	animateButton(gui.OpenButton, function() setOpen(true) end)
-	animateButton(canvas.Back, function() setOpen(false) end)
-	animateButton(canvas.Fire, fire)
-	animateButton(canvas.Equip, function()
-		if selected then
-			equipped[tab] = selected.Name
-			refresh()
-		end
-	end)
+	buttonFx(gui.OpenButton, function() setOpen(true) end)
+	buttonFx(canvas.Back, function() setOpen(false) end)
+	buttonFx(canvas.Fire, fire)
+	buttonFx(canvas.Equip, equip)
+	for name in equipped do player:GetAttributeChangedSignal("Equipped" .. name):Connect(readEquipped) end
+	readEquipped()
 	for _, button in canvas.Tabs:GetChildren() do
 		if button:IsA("GuiButton") then
 			button.Activated:Connect(function() if tab ~= button.Name then showTab(button.Name) end end)

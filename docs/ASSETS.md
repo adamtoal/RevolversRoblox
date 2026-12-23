@@ -82,14 +82,31 @@ Built by adamtoal in Studio; code only calls one function, on every client, when
 - Once deaths can be equipped, the server sends the killer's death name along with `Eliminated`, so every player sees the same one.
 - Nothing to upload or load: it hides the real character on that screen and animates a copy, so a respawn does not cut it short. Lasts 2-2.6 s.
 - Needs the character cloned from `Assets.Characters` (attribute `Template`) and its gun named `Revolver`. Visual only, it decides nothing.
+- Returns the animated copy. Matches can ignore it; the Loadout preview destroys it to stop a death early.
 
 ## Loadout menu: `StarterGui.Loadout`
 Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/LoadoutController`. Opens with L or the button on the left.
 - Every model in `Assets.Revolvers` and `Assets.Characters`, and every module in `DeathEffects`, becomes a card by itself. Attributes on it:
   `DisplayName`, `Rarity` (Common, Rare, Epic, Legendary, Mythic), `Description`, `Order`, `Icon` (without one, the card shows the model).
 - **Text attributes must be 50 characters or less.** Longer ones never reach the client while Server Authority is on.
-- Rarities and the coin counter are placeholders. Equip only changes the menu until the server can store what a player owns and wears.
+- Rarities and the coin counter are placeholders. Equip sends `(tab, itemName)` on the `Equip` remote and shows the player attributes
+  `EquippedRevolvers` and `EquippedEliminations`. Until the server has that remote, Equip only changes the menu.
 - The preview is client-only, on a stage at (0, 3000, 0). It uses `ShotEffects.play`, `DeathEffects.play` and `SkinFx`, never remotes.
+
+## Map vote sign: `StarterGui.MapVote`
+Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/MapVoteController`. Shows while a vote is open.
+- Reads `MapOption1..3`, `MapVotes1..3`, `State` and `EndsAt` on `ReplicatedStorage.Round`, and sends the map's name on the `MapVote` remote.
+  Both come from vrzxc's MapService, so this needs that code too. `MapVoteTestController` can go once it is synced.
+- Vote by clicking, tapping or pressing 1, 2, 3. N shows or hides the sign.
+- A map's picture and shown name: attributes `Icon` and `DisplayName` on `ReplicatedStorage.Assets.MapCards.<MapName>` (same name as the map).
+  Without them the card shows a plain sunset and the map's own name.
+
+## Scoreboard: `StarterGui.Scoreboard`
+Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/ScoreboardController`. Replaces Roblox's player list.
+- Right side: player names, split into Cowboys and Sheriffs while `State` is Playing or Ended, one "Players" list otherwise.
+- Top centre, only while Playing or Ended: the timer, both team scores and the score to win (`Match.ScoreCap.TeamDeathmatch`).
+- Reads `State`, `EndsAt`, `CowboysScore`, `SheriffsScore` on `ReplicatedStorage.Round` and each player's `Team` (team names must stay
+  Cowboys and Sheriffs).
 
 ## Maps: `ServerStorage.Maps.<MapName>`
 Each map is a Model with:
@@ -98,10 +115,20 @@ Each map is a Model with:
   String attribute `Team` = `Cowboys`, `Sheriffs` or `Any`
 - `Bounds`: one invisible Part around the playable area
 
-First map: `Outpost`. For the first playtest it is still at `Workspace.Outpost` (same `Geometry`, `Spawns`, `Bounds` layout), centred on (0, 0, -1200).
-It moves to `ServerStorage.Maps.Outpost` once map loading exists. Every indoor floor is 16 studs tall, which fits a normal 7.2 stud jump.
+First map: `Outpost`, in `ServerStorage.Maps` since 2026-12-22, centred on (0, 0, -1200). The server copies the winner of the vote to `Workspace.Map`.
+To edit it in Studio, move it to Workspace and put it back afterwards. Every indoor floor is 16 studs tall, which fits a normal 7.2 stud jump.
+
+## Lobby: `Workspace.Lobby`
+Built by adamtoal from Blender models. The inside of a saloon: one closed room with a bar, stage and balcony, centred on (0, 0, 2400), far from the maps.
+- `Geometry`: the models have no collision and ignore raycasts; the invisible Parts in `Geometry.Collision` do both.
+- `Spawns`: 10 invisible Parts with `Team` = `Any`. Keep that name; MapService looks for `Workspace.Lobby.Spawns`.
+- `Geometry`: everything else.
 
 ## Open questions
 - Double jump height and roll distance. Map heights and gaps depend on these, so they are needed before the next map is laid out.
 - Shared cooldown: the brief says 2.5-3 s. In gameplay footage the original's forward roll repeats every 1.2-1.5 s. Test both.
 - ~~Who builds the UI.~~ Decided 2026-12-22: adamtoal, including the UI code.
+
+## Kill feedback: `StarterGui.KillEffects`
+Built by adamtoal, driven by `KillEffectsController`. `Glow` is the light at the screen edges, `Aim` sits on the crosshair (hitmarker, ring, sparks),
+`Words` holds the text, name and cylinder. `Ting` and `Thump` are the sounds; an empty `SoundId` plays nothing.
