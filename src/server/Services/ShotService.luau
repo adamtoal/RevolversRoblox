@@ -16,6 +16,7 @@ local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: M
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
+local RoundService = require(script.Parent:WaitForChild("RoundService") :: ModuleScript)
 
 local ShotService = {}
 
@@ -62,6 +63,7 @@ local function resolveShot(shooter: Player, character: Model, root: BasePart)
 
 	Remotes.get("ShotFired"):FireAllClients(shooter, hitPosition, result and result.Normal, result and result.Instance)
 	if victim then
+		RoundService.addKill(shooter)
 		Remotes.get("Eliminated"):FireAllClients(shooter, victim)
 	end
 end

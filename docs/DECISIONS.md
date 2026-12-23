@@ -11,7 +11,8 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - **2A - Round loop (Waiting, Countdown, Playing, Ended):** passed (2026-12-22, two-player test). Players spawn and can fight during Waiting as a warm-up (kills will not score); firing and new abilities are frozen while Ended.
 - **1E - Two-player playtest:** passed (2026-12-22). Remote animations (idle, run, fall, double jump, rolls incl. first-person side rolls, Hold, Fire), one-shot hits and controller buttons all worked; no missed hits reported, so no lag compensation for now.
 - Other players are animated on each screen by `Client/Controllers/RemoteAnimationController` (2026-12-22; confirmed in 1E).
-- Next: 2B score to win, then 2C spawn protection. Milestone 2 HUD and kill feed are for adamtoal (see Decided).
+- **2B - Score to win:** passed (2026-12-22, two-player test). One point per kill to the killer's team, only while Playing; the cap ends the round at once; on timeout more kills wins, equal is a Draw. The result is printed in the server Output until the UI shows it.
+- Next: 2C spawn protection. Milestone 2 HUD and kill feed are for adamtoal (see Decided).
 - 1D controls (changed in playtest): double jump = jump again in the air (Space / A); roll = Ctrl / B, toward where you move (facing if standing). No separate dodge keys. Third person turns to face the roll; first person plays the side rolls when rolling sideways. Rolls only on the ground. Shared cooldown 1.5 s (brief 2.5-3 s).
 - 1D: the roll keeps normal walking control (steer mid-roll, keep running after) and adds speed on top up to RollSpeed (28 studs/s); the extra is moved by position each step with a box check ahead for walls, because the Humanoid slowed any speed we set. First-person viewmodel ignores the arm while rolling (2026-12-22; solo playtest: 28 studs/s, 20.4 studs, steering works, running continues, gun steady in first person).
 - Tracers draw instantly (hitscan look); vrzxc changed the tracer in Adam's ShotEffects in Studio (2026-12-21); tell Adam.
@@ -58,5 +59,5 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
   decide before Cowboy/Sheriff characters go in.
 - Before adamtoal lays out maps: double jump height (placeholder in Config/Movement).
 - Shared ability cooldown: 2.5-3 s in the brief vs a faster roll. Test both.
-- FFA score cap, tie rules, minimum players.
+- FFA score cap. (TDM: tie at timeout = Draw, minimum 2 players with one per team, decided 2026-12-22.)
 - Milestone 3: lobby and matches on one server, or separate places.

@@ -4,7 +4,9 @@
 --   Waiting: players roam and can fight (warm-up); kills don't score. Lasts until MinPlayers are on
 --     teams with at least one on each team.
 --   Countdown: Match.Countdown seconds, then everyone respawns at their team's spawns.
---   Playing: Match.RoundDuration seconds, or until a team reaches the score cap.
+--   Playing: each elimination is one point for the killer's team (addKill, from ShotService).
+--     Ends at once when a team reaches Match.ScoreCap.TeamDeathmatch (that team wins), or after
+--     Match.RoundDuration seconds (more kills wins; equal scores are a draw).
 --   Ended: firing and abilities are frozen (Shared/Round.frozen), the winner is shown for
 --     Match.IntermissionDuration seconds.
 
@@ -118,14 +120,25 @@ local function runRound()
 		return capReached() ~= nil or not enoughPlayers()
 	end)
 
-	folder:SetAttribute("Winner", capReached() or leader())
+	local winner = capReached() or leader()
+	folder:SetAttribute("Winner", winner)
 	setState("Ended", Match.IntermissionDuration)
+	-- Until Adam's UI shows it on screen, the result is only in the Output.
+	print(`[RoundService] Result: {if winner == "Draw" then "Draw" else winner .. " win"} (Cowboys {score("Cowboys")} - Sheriffs {score("Sheriffs")})`)
 	waitState()
 end
 
 -- Kills only score while a round is being played.
 function RoundService.isPlaying(): boolean
 	return folder ~= nil and folder:GetAttribute("State") == "Playing"
+end
+
+-- Called by ShotService for every elimination: one point to the killer's team, only while Playing.
+-- Reaching the cap ends the round on the next frame (runRound is watching capReached).
+function RoundService.addKill(killer: Player)
+	local team = killer.Team
+	if not RoundService.isPlaying() or team == nil or not table.find(TEAM_NAMES, team.Name) then return end
+	folder:SetAttribute(`{team.Name}Score`, score(team.Name) + 1)
 end
 
 function RoundService.start()
