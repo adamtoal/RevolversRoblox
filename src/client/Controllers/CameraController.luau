@@ -151,8 +151,14 @@ local function update(deltaTime: number)
 	camera.CFrame = cameraCFrame
 	camera.Focus = CFrame.new(origin)
 
-	updateVisibility(character)
-	if firstPerson then
+	-- Once dead, the death animation (DeathController) decides what's drawn: the real body stays hidden
+	-- under its copy, and the gun arm goes away.
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local alive = humanoid ~= nil and humanoid.Health > 0
+	if alive then
+		updateVisibility(character)
+	end
+	if firstPerson and alive then
 		Viewmodel.update(character, cameraCFrame, deltaTime)
 	else
 		Viewmodel.hide()

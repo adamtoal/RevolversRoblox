@@ -1,0 +1,65 @@
+--!strict
+-- Death animations in matches. When the server announces an elimination, every client plays the death
+-- on the victim with adamtoal's `Assets.Effects.DeathEffects.play(victimCharacter, killerPosition, deathName)`
+-- (docs/ASSETS.md). Visual only: it decides nothing.
+--   deathName: the killer's equipped death, sent by the server as Eliminated's third argument; nil plays
+--     the default (Dramatic).
+--   DeathEffects animates a copy and hides the real body while the copy plays, so a respawn never cuts it
+--     short. The real body stays in the world until the server replaces the character (Match.RespawnDelay,
+--     plus streaming), which can be after the copy has gone: this keeps it hidden until it's removed, so
+--     the body never shows twice. Each character plays its death once.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
+
+local DeathController = {}
+
+-- Dead bodies to keep hidden until they leave the world. Plain table (Roblox can drop weak Instance keys
+-- early); an entry is removed once its body is gone.
+local deadBodies: { [Model]: true } = {}
+
+local function hide(character: Model)
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") or d:IsA("Decal") then
+			d.LocalTransparencyModifier = 1
+		end
+	end
+end
+
+function DeathController.start()
+	local effects = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects")
+	local DeathEffects = require(effects:WaitForChild("DeathEffects") :: ModuleScript) :: any
+
+	Remotes.get("Eliminated").OnClientEvent:Connect(function(killer: unknown, victim: unknown, deathName: unknown)
+		if typeof(victim) ~= "Instance" or not victim:IsA("Player") then return end
+		local character = victim.Character
+		-- Not drawn on this screen (streamed out, or already replaced): nothing to animate.
+		if character == nil or character.Parent == nil or deadBodies[character] then return end
+		deadBodies[character] = true
+
+		local killerPosition: Vector3? = nil
+		if typeof(killer) == "Instance" and killer:IsA("Player") then
+			local killerRoot = killer.Character and killer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			killerPosition = killerRoot and killerRoot.Position
+		end
+		local name = if type(deathName) == "string" then deathName else nil
+		local ok, problem = pcall(DeathEffects.play, character, killerPosition, name)
+		if not ok then
+			warn(`[DeathController] Death animation failed for {victim.Name}: {problem}`)
+		end
+	end)
+
+	RunService.PreRender:Connect(function()
+		for character in deadBodies do
+			if character.Parent == nil then
+				deadBodies[character] = nil
+			else
+				hide(character)
+			end
+		end
+	end)
+end
+
+return DeathController

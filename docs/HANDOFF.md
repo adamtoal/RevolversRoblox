@@ -45,7 +45,7 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
   so the map is loaded there on weak devices too.
 - Check with two players: both see the same board, and the last kill of the round is counted.
 
-**M3 - Death animations in matches**
+**M3 - Death animations in matches** - done 2026-12-23 (vrzxc): `Client/Controllers/DeathController` plays `DeathEffects.play` on every client when `Eliminated` fires (name nil = Dramatic until M4); once per body; the real body stays hidden until the respawn removes it; CameraController leaves visibility alone while dead. All five checked in Studio. **For adamtoal:** the camera while dead (it now follows the hidden real head, which sinks with Timber) is yours to design.
 - On every client, when `Eliminated` fires, call `DeathEffects.play(victimCharacter, killerPosition, deathName)` (docs/ASSETS.md).
   Use `nil` for the name until M4.
 - Check that it still plays when the victim's character is replaced, and that the body is not shown twice.
