@@ -180,7 +180,7 @@ local function resolve(shot: Shot, report: Report?)
 
 	Remotes.get("ShotFired"):FireAllClients(shot.player, hitPosition, hitNormal, hitPart)
 	if victim then
-		RoundService.addKill(shot.player)
+		RoundService.addKill(shot.player, victim)
 		-- The killer's equipped death, so every screen plays the same one (DeathController).
 		Remotes.get("Eliminated"):FireAllClients(shot.player, victim, LoadoutService.equipped(shot.player, "Eliminations"))
 	end

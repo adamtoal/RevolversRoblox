@@ -36,7 +36,7 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 - Remove what is no longer needed: `MapVoteTestController`, `HitDebug.MapVoteKey`, and the `Workspace.Outpost` and "no lobby yet" fallbacks in MapService.
 - Suggestion, his call: `Match.Countdown` from 5 to 10-15 seconds, so there is time to vote.
 
-**M2b - Winner screen support** (small, goes with the M2 test)
+**M2b - Winner screen support** - done 2026-12-23 (vrzxc), two-player Team Test passed: RoundService sets `RoundKills`, `RoundDeaths`, `RoundStreak` (0 on join and at round start, counted only while Playing, kept until the next round) and streams `WinnerSpot` in for everyone when a round ends. Intermission stays 8 s.
 - Keep `Match.IntermissionDuration` at 8 seconds (adamtoal's decision).
 - Player attributes `RoundKills`, `RoundDeaths`, `RoundStreak` (best kills in a row without dying), numbers: set all three to 0 for everyone when a
   round starts and when someone joins, count only while Playing, and keep them until the next round. The board uses them as soon as they exist.

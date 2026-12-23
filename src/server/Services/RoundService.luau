@@ -27,6 +27,8 @@ local TEAM_NAMES = { "Cowboys", "Sheriffs" }
 local RoundService = {}
 
 local folder: Folder
+-- Kills in a row without dying, this round. Plain table, cleared on leave. The best of it is RoundStreak.
+local currentStreak: { [Player]: number } = {}
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -94,6 +96,25 @@ end
 
 -- Respawns everyone at once and returns when all of them are done (each spawn can wait up to
 -- Match.SpawnStreamTimeout for its spot to stream in), so the map is never removed under anyone.
+-- Round stats on each player, for the winner screen: RoundKills, RoundDeaths and RoundStreak (best kills in
+-- a row without dying). Zero at each round start and on joining; they stay until the next round starts.
+local function resetStats(player: Player)
+	player:SetAttribute("RoundKills", 0)
+	player:SetAttribute("RoundDeaths", 0)
+	player:SetAttribute("RoundStreak", 0)
+	currentStreak[player] = 0
+end
+
+-- The winner screen poses the winners at the map's WinnerSpot: have it streamed in on every device.
+local function streamWinnerSpot()
+	local map = Workspace:FindFirstChild("Map")
+	local spot = map and map:GetAttribute("WinnerSpot")
+	if typeof(spot) ~= "CFrame" then return end
+	for _, player in Players:GetPlayers() do
+		task.spawn(pcall, player.RequestStreamAroundAsync, player, spot.Position, Match.SpawnStreamTimeout)
+	end
+end
+
 local function respawnEveryone()
 	local pending = 0
 	for _, player in Players:GetPlayers() do
@@ -133,6 +154,9 @@ local function runRound()
 	for _, team in TEAM_NAMES do
 		folder:SetAttribute(`{team}Score`, 0)
 	end
+	for _, player in Players:GetPlayers() do
+		resetStats(player)
+	end
 	folder:SetAttribute("Winner", "")
 	MapService.loadWinner()
 	setState("Playing", Match.RoundDuration)
@@ -144,6 +168,7 @@ local function runRound()
 	local winner = capReached() or leader()
 	folder:SetAttribute("Winner", winner)
 	setState("Ended", Match.IntermissionDuration)
+	streamWinnerSpot()
 	-- Until Adam's UI shows it on screen, the result is only in the Output.
 	print(`[RoundService] Result: {if winner == "Draw" then "Draw" else winner .. " win"} (Cowboys {score("Cowboys")} - Sheriffs {score("Sheriffs")})`)
 	waitState()
@@ -159,12 +184,21 @@ function RoundService.isPlaying(): boolean
 	return folder ~= nil and folder:GetAttribute("State") == "Playing"
 end
 
--- Called by ShotService for every elimination: one point to the killer's team, only while Playing.
+-- Called by ShotService for every elimination: one point to the killer's team, and the round stats of
+-- both players (for the winner screen), only while Playing.
 -- Reaching the cap ends the round on the next frame (runRound is watching capReached).
-function RoundService.addKill(killer: Player)
+function RoundService.addKill(killer: Player, victim: Player)
 	local team = killer.Team
 	if not RoundService.isPlaying() or team == nil or not table.find(TEAM_NAMES, team.Name) then return end
 	folder:SetAttribute(`{team.Name}Score`, score(team.Name) + 1)
+
+	local kills = (killer:GetAttribute("RoundKills") or 0) :: number
+	killer:SetAttribute("RoundKills", kills + 1)
+	currentStreak[killer] = (currentStreak[killer] or 0) + 1
+	killer:SetAttribute("RoundStreak", math.max((killer:GetAttribute("RoundStreak") or 0) :: number, currentStreak[killer]))
+	local deaths = (victim:GetAttribute("RoundDeaths") or 0) :: number
+	victim:SetAttribute("RoundDeaths", deaths + 1)
+	currentStreak[victim] = 0
 end
 
 function RoundService.start()
@@ -178,6 +212,14 @@ function RoundService.start()
 	newFolder:SetAttribute("EndsAt", 0)
 	newFolder.Parent = ReplicatedStorage
 	folder = newFolder
+
+	Players.PlayerAdded:Connect(resetStats)
+	for _, player in Players:GetPlayers() do
+		resetStats(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		currentStreak[player] = nil
+	end)
 
 	while true do
 		runRound()
