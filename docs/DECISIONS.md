@@ -18,6 +18,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - 1C: hits are decided only on the server: a ray from the shooter's gun muzzle (not the head or camera) along the aim; a gun clipping into a wall or corner (anything between the upper torso and the muzzle) hits that surface instead, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
 
 ## Decided
+- 2026-12-22: adamtoal builds the UI and the code that goes with it. vrzxc keeps all other code in `src/`.
 - 2026-12-21: Third person is free aim: the mouse cursor is the crosshair, you shoot where you click, and
   holding right mouse turns the camera. The character turns toward where it walks (Roblox default), not
   toward the cursor. Scroll zooms 5-16 studs; scrolling in past 5 switches to first person.
@@ -57,5 +58,4 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - Before adamtoal lays out maps: double jump height (placeholder in Config/Movement).
 - Shared ability cooldown: 2.5-3 s in the brief vs a faster roll. Test both.
 - FFA score cap, tie rules, minimum players.
-- Who builds the UI.
 - Milestone 3: lobby and matches on one server, or separate places.
