@@ -1,6 +1,7 @@
 --!strict
 -- The camera while you're dead (UI: adamtoal): it turns down to your body and floats up above it until you respawn,
--- while the colours drain. Runs on top of CameraController. Client only, visual only.
+-- while the colours drain and a thump sinks. Only you hear it (StarterGui.KillEffects.Death).
+-- Runs on top of CameraController. Client only: it decides nothing.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -29,7 +30,7 @@ local body: Model? -- the copy DeathEffects animates
 local since, back, roof = 0, 0, 0 -- back, roof: free studs behind and above the body
 local from, focus = CFrame.identity, Vector3.zero
 local drain: ColorCorrectionEffect
-local scoreboard: any, crosshair: any
+local scoreboard: any, crosshair: any, thump: Sound
 
 local function chest(model: Model): Vector3?
 	local part = model:FindFirstChild("UpperTorso") :: BasePart?
@@ -49,6 +50,7 @@ local function die(character: Model, camera: Camera)
 		if other.Character then table.insert(ignore, other.Character) end
 	end
 	rays.FilterDescendantsInstances = ignore
+	thump:Play()
 end
 
 local function revive()
@@ -114,10 +116,23 @@ local function update(deltaTime: number)
 	if crosshair then crosshair.Visible = false end
 end
 
+-- Roblox's own death sound (the "oof"). Its script puts one in every character, on every screen.
+local function muteOof(item: Instance)
+	if item.Name == "Died" and (item:IsA("Sound") or item:IsA("AudioPlayer")) then (item :: any).Volume = 0 end
+end
+
 function DeathCameraController.start()
+	Workspace.DescendantAdded:Connect(muteOof)
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			for _, item in other.Character:GetDescendants() do muteOof(item) end
+		end
+	end
+
 	local playerGui = player:WaitForChild("PlayerGui")
 	scoreboard = playerGui:WaitForChild("Scoreboard")
 	playerGui:WaitForChild("Crosshair")
+	thump = playerGui:WaitForChild("KillEffects"):WaitForChild("Death") :: Sound
 	drain = Instance.new("ColorCorrectionEffect")
 	drain.Name, drain.Enabled = "DeathDrain", false
 	drain.Parent = Lighting

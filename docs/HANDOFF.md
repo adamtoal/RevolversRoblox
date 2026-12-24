@@ -14,10 +14,10 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 | Death preview fix: picking another death stops the old one | `LoadoutController`, `DeathEffects.play` now returns the copy | on GitHub |
 | Map vote sign | `StarterGui.MapVote`, `MapVoteController`, `Assets.MapCards` | on GitHub |
 | Scoreboard: names on the right, timer and team scores at the top | `StarterGui.Scoreboard`, `ScoreboardController` | on GitHub |
-| Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, "Eliminated by" | `StarterGui.KillEffects`, `KillEffectsController` | on GitHub; its sounds are not uploaded yet |
+| Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, "Eliminated by" | `StarterGui.KillEffects`, `KillEffectsController` | on GitHub; no kill sound, by choice |
 | Winner screen: the winning team poses on the map, board with kills, deaths and best streak | `StarterGui.WinnerScreen`, `WinnerScreenController` | on GitHub; tested solo with stand-in players |
 | Kill feed: killer, revolver, victim, under the player list | `StarterGui.KillFeed`, `KillFeedController` | on GitHub; tested solo with stand-in players |
-| Death camera: turns down to your body and floats up above it, colours drain until the respawn | `DeathCameraController` | on GitHub; tested solo |
+| Death camera: turns down to your body and floats up above it, colours drain and a sinking thump plays until the respawn | `DeathCameraController` | on GitHub; tested solo |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
@@ -67,4 +67,4 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 - Whether the Loadout can be opened during a match.
 
 ## Still to come from adamtoal
-- A designed ability cooldown bar (now a placeholder in `CrosshairController`), kill feedback sounds, the final lobby, the second and third maps.
+- A designed ability cooldown bar (now a placeholder in `CrosshairController`), the final lobby, the second and third maps.

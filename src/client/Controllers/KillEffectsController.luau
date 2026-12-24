@@ -1,5 +1,5 @@
 --!strict
--- What a player sees and hears when they eliminate someone (UI: adamtoal): a hitmarker with a ring, gold light at
+-- What a player sees when they eliminate someone (UI: adamtoal): a hitmarker with a ring, gold light at
 -- the screen edges, warmer colours, and the victim's name over a tiny cylinder that gains a round for every kill in a row.
 -- Also shows who eliminated them. Drives the hand-built StarterGui.KillEffects; the look lives there.
 
@@ -13,8 +13,6 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.3
 local FULL = 6 -- rounds in the cylinder
-local NOTES = { 0, 2, 4, 7, 9, 12 } -- semitones the ting rises, per kill in a row
-local CHIME = { 0, 4, 7, 12 }
 local HOLD, BIG_HOLD, DEATH_HOLD, FADE = 0.7, 0.95, 1.6, 0.45 -- seconds the words stay, and take to fade
 local GLOW_TIME, BIG_GLOW_TIME = 0.8, 1.15
 local SPARKS, BIG_SPARKS = 10, 18
@@ -45,18 +43,6 @@ end
 local function snap(x: number): number
 	x = math.clamp(x, 0, 1) - 1
 	return 1 + 2.7 * x ^ 3 + 1.7 * x ^ 2
-end
-
-local function sound(name: string, semitones: number, delay: number?)
-	local source = gui[name] :: Sound
-	if source.SoundId == "" then return end
-	task.delay(delay or 0, function()
-		local copy = source:Clone()
-		copy.PlaybackSpeed = 2 ^ (semitones / 12)
-		copy.Parent = gui
-		copy:Play()
-		Debris:AddItem(copy, 2)
-	end)
 end
 
 local function hide()
@@ -123,12 +109,6 @@ local function showKill(victim: any)
 		shine.Adornee = victim.Character
 		shine.Parent = gui
 		Debris:AddItem(shine, 0.25)
-	end
-
-	sound("Thump", 0)
-	sound("Ting", NOTES[slot])
-	if big then
-		for i = 1, if full then 4 else 3 do sound("Ting", CHIME[i], 0.14 + 0.075 * (i - 1)) end
 	end
 
 	local glowTime = if big then BIG_GLOW_TIME else GLOW_TIME
