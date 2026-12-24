@@ -8,24 +8,24 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 
 | What | Where | Status |
 |---|---|---|
-| Death animations: Dramatic (default), Blowback, Spinout, Timber, Undertaker | `Assets.Effects.DeathEffects` | in Studio, **not called by the game yet** |
-| Four effect skins: Singularity, Hellmouth, Overcharge, HighRoller | `Assets.Revolvers` | in Studio, players still always get `Base` |
-| Loadout menu | `StarterGui.Loadout`, `LoadoutController` | on GitHub; Equip waits for the server half in M4 |
+| Death animations: Dramatic (default), Blowback, Spinout, Timber, Undertaker | `Assets.Effects.DeathEffects` | done: play in matches (M3) |
+| Four effect skins: Singularity, Hellmouth, Overcharge, HighRoller | `Assets.Revolvers` | done: can be equipped (M4) |
+| Loadout menu | `StarterGui.Loadout`, `LoadoutController` | done: Equip works and saves (M4) |
 | Death preview fix: picking another death stops the old one | `LoadoutController`, `DeathEffects.play` now returns the copy | on GitHub |
 | Map vote sign | `StarterGui.MapVote`, `MapVoteController`, `Assets.MapCards` | on GitHub |
 | Scoreboard: names on the right, timer and team scores at the top | `StarterGui.Scoreboard`, `ScoreboardController` | on GitHub |
-| Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, and a metal "da-ding" | `StarterGui.KillEffects`, `KillEffectsController` | on GitHub; needs a sync; tested solo |
+| Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, and a metal "da-ding" | `StarterGui.KillEffects`, `KillEffectsController` | done: synced, two-player test passed 2026-12-23 |
 | Winner screen: the winning team poses on the map, board with kills, deaths and best streak | `StarterGui.WinnerScreen`, `WinnerScreenController` | on GitHub; tested solo with stand-in players |
-| Kill feed: killer, revolver, victim, under the player list | `StarterGui.KillFeed`, `KillFeedController` | on GitHub; tested solo with stand-in players |
-| Death camera: turns down to your body and floats up above it, colours drain and a sinking thump plays until the respawn | `DeathCameraController` | on GitHub; tested solo |
-| "You were eliminated by:" poster: the killer's character, name, revolver skin and team seal | `StarterGui.EliminatedBy`, `EliminatedByController` | on GitHub; tested solo |
-| Ability cooldown: a horseshoe under the crosshair that fills with gold, then flashes and fades | `CrosshairController` | on GitHub, needs a sync; tested solo with a real roll and double jump |
-| Roblox's default walk, jump, landing and death sounds silenced | `CharacterSoundsController` | on GitHub, needs a sync; tested solo |
+| Kill feed: killer, revolver, victim, under the player list | `StarterGui.KillFeed`, `KillFeedController` | done: synced, two-player test passed 2026-12-23 |
+| Death camera: turns down to your body and floats up above it, colours drain and a sinking thump plays until the respawn | `DeathCameraController` | done: synced, two-player test passed 2026-12-23 |
+| "You were eliminated by:" poster: the killer's character, name, revolver skin and team seal | `StarterGui.EliminatedBy`, `EliminatedByController` | done: synced, two-player test passed 2026-12-23 |
+| Ability cooldown: a horseshoe under the crosshair that fills with gold, then flashes and fades | `CrosshairController` | done: synced, two-player test passed 2026-12-23 |
+| Roblox's default walk, jump, landing and death sounds silenced | `CharacterSoundsController` | done: synced, two-player test passed 2026-12-23 |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
 
-`LoadoutTest` and `WinnerScreenTest` are deleted. `StarterPlayerScripts.UiTest` is a temporary copy of the kill feed, the death camera, the eliminated-by poster and the cooldown horseshoe; each switches itself off once Rojo syncs the real one, then adamtoal deletes it.
+No temporary test copies are left in Studio.
 
 ## For vrzxc, in this order
 

@@ -134,7 +134,7 @@ Built by adamtoal from Blender models. The inside of a saloon: one closed room w
 ## Kill feedback: `StarterGui.KillEffects`
 Built by adamtoal, driven by `KillEffectsController`. `Glow` is the light at the screen edges, `Aim` sits on the crosshair (hitmarker, ring, sparks),
 `Words` holds the text, name and cylinder. `Death` is the sound you hear when you die (played by `DeathCameraController`). `CharacterSoundsController` silences Roblox's default walk, jump, landing and death sounds on every character.
-The kill sound (a "da-ding" of a bullet on metal and an anvil) is made in `KillEffectsController` from two free Creator Store recordings, so code must not add its own. It starts 0.1 s after your shot and turns that shot down to about a third (`UNDER_KILL`, `ShotSounds.quietMine`); dying cuts it off. `Ting` and `Thump` are empty leftovers; adamtoal deletes them after the next sync.
+The kill sound (a "da-ding" of a bullet on metal and an anvil) is made in `KillEffectsController` from two free Creator Store recordings, so code must not add its own. It starts 0.1 s after your shot and turns that shot down to about a third (`UNDER_KILL`, `ShotSounds.quietMine`); dying cuts it off.
 
 ## Eliminated-by poster: `StarterGui.EliminatedBy`
 Built by adamtoal, driven by `EliminatedByController`. Shows to the victim of `Eliminated` until they respawn. Reads the killer's `Team` and `EquippedRevolvers`,
