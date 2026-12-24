@@ -47,3 +47,4 @@ Ask before editing files in the other person's area.
 | All code in `src/` except UI: combat, hit detection, movement, rounds, matchmaking, data | vrzxc |
 | `docs/ASSETS.md`: the names both sides rely on | both, agree before changing |
 | UI, and the code that goes with it | adamtoal |
+| Cases (`CaseService`, `CaseOdds`, `Config/Cases`, `CaseController`), server code included | adamtoal |

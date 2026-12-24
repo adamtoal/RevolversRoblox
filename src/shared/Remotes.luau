@@ -13,6 +13,9 @@ local NAMES: { string } = {
 	"HitDebugLog", -- server -> one client, developer-only: (line) a diagnostics line to print in the tester's own Output.
 	"MapVote", -- client -> server: (mapName) a vote for one of the maps offered in ReplicatedStorage.Round (MapService).
 	"Equip", -- client -> server: (tab, itemName) tab "Revolvers" or "Eliminations"; checked by LoadoutService. Answered through the player attributes EquippedRevolvers / EquippedEliminations.
+	"OpenCase", -- client -> server, developers only for now: (caseId, method, requestId) method "Stars" or "Robux"; checked by CaseService.
+	"CaseOpened", -- server -> one client: (requestId, opening?, problem?) the saved result of OpenCase, or why there is none.
+	"ResetCases", -- client -> server, developers only: () forget every skin won from cases, to test again.
 }
 
 local folder: Folder

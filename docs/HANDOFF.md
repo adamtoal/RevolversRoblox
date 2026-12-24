@@ -2,7 +2,7 @@
 
 Running list, kept by adamtoal's Claude since 2026-12-22. It becomes one prompt for vrzxc's Claude, done in small milestones.
 Both sides' code is on GitHub since 2026-12-22.
-adamtoal does all UI and its code, including the crosshair. Everything else here is for vrzxc.
+adamtoal does all UI and its code, including the crosshair, and the whole case system, server code included (docs/CASES.md). Everything else here is for vrzxc.
 
 ## Added by adamtoal
 
@@ -21,11 +21,11 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 | "You were eliminated by:" poster: the killer's character, name, revolver skin and team seal | `StarterGui.EliminatedBy`, `EliminatedByController` | done: synced, two-player test passed 2026-12-23 |
 | Ability cooldown: a horseshoe under the crosshair that fills with gold, then flashes and fades | `CrosshairController` | done: synced, two-player test passed 2026-12-23 |
 | Roblox's default walk, jump, landing and death sounds silenced | `CharacterSoundsController` | done: synced, two-player test passed 2026-12-23 |
+| Case opening: server side, five 3D cases, wheel, nine reveal animations, reward screen. Studio only until there is a shop | `StarterGui.Cases`, `Assets.Cases`, `CaseService`, `CaseOdds`, `Config/Cases`, `CaseController`, `Ui/CaseStage`, `Ui/CaseBox`, `Ui/CaseOpenings`, `Ui/CaseSounds`, three remotes | on GitHub; needs a sync; tested solo |
+| `PlayerDataService`: new `saveNow(player)`, and one save at a time per player | `PlayerDataService` | on GitHub; needs a sync; tested solo; please review, it is your file |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
-
-No temporary test copies are left in Studio.
 
 ## For vrzxc, in this order
 

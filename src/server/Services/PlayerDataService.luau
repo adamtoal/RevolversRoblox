@@ -2,7 +2,7 @@
 -- Saves and loads each player's data in a DataStore (Config/Data). Only this module touches DataStores;
 -- everyone else reads and changes the in-memory copy through get/set.
 --   Key: "User_<UserId>", with the user ID attached to every write (right-to-be-forgotten).
---   Record: { version, data = { equipped = { Revolvers, Eliminations } }, lock = { server, at }? }
+--   Record: { version, data = { equipped = { Revolvers, Eliminations }, owned?, openings? (CaseService) }, lock = { server, at }? }
 --   Session safety: loading claims the record for this server (lock); a record claimed by another
 --     server is not loaded until that server releases it or its claim goes stale (Data.LockTimeout).
 --     Autosaves renew the claim; leaving and shutting down save and release it. A save never overwrites
@@ -24,6 +24,7 @@ export type Profile = {
 	saving: boolean, -- false when loading failed: this session never writes
 	ready: boolean, -- load finished (successfully or not)
 	dirty: boolean,
+	writing: boolean, -- a save is on its way
 }
 
 local PlayerDataService = {}
@@ -124,7 +125,7 @@ local function load(player: Player, profile: Profile)
 end
 
 -- Writes the profile. release = also give up this server's claim (leaving, shutdown).
-local function save(player: Player, profile: Profile, release: boolean): boolean
+local function write(player: Player, profile: Profile, release: boolean): boolean
 	if not profile.saving or store == nil then return false end
 	local data = deepCopy(profile.data)
 	local key = keyFor(player)
@@ -158,6 +159,15 @@ local function save(player: Player, profile: Profile, release: boolean): boolean
 	return ok
 end
 
+-- One save at a time per player, so a retried older copy can never land on top of a newer one.
+local function save(player: Player, profile: Profile, release: boolean): boolean
+	while profile.writing do task.wait() end
+	profile.writing = true
+	local ok = write(player, profile, release)
+	profile.writing = false
+	return ok
+end
+
 -- The player's profile once loaded, or nil (still loading, or gone).
 function PlayerDataService.get(player: Player): Profile?
 	local profile = profiles[player]
@@ -172,6 +182,12 @@ function PlayerDataService.markDirty(player: Player)
 	end
 end
 
+-- Saves right away. Returns true once the profile, as it was when this was called or newer, is in the DataStore. Yields.
+function PlayerDataService.saveNow(player: Player): boolean
+	local profile = PlayerDataService.get(player)
+	return profile ~= nil and save(player, profile, false)
+end
+
 -- Runs for each player once their data has loaded (or failed to and fell back to defaults).
 function PlayerDataService.onLoaded(callback: (Player, Profile) -> ())
 	table.insert(loadedCallbacks, callback)
@@ -183,7 +199,7 @@ function PlayerDataService.onLoaded(callback: (Player, Profile) -> ())
 end
 
 local function onPlayerAdded(player: Player)
-	local profile: Profile = { data = defaults(), saving = false, ready = false, dirty = false }
+	local profile: Profile = { data = defaults(), saving = false, ready = false, dirty = false, writing = false }
 	profiles[player] = profile
 	load(player, profile)
 	if player.Parent == nil then

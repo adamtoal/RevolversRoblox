@@ -147,6 +147,23 @@ and `Icon` and `DisplayName` on the skin in `Assets.Revolvers`.
 Built by adamtoal, driven by `KillFeedController`. One line per `Eliminated`, newest on top, four at most, 5 seconds each. `Line` is the template.
 It sits under the player list (under its button on phones) and hides whenever the scoreboard does.
 
+## Case models: `ReplicatedStorage.Assets.Cases`
+One Model per case, front facing -Z, middle at the origin. Every MeshPart has the attributes `Group` (what moves together: Back, Front,
+ClaspL, ClaspR, Emblem, ...), `At` (its middle) and `Hinge` (what it turns around). Built by `Assets/Cases/build.luau` (adamtoal's PC).
+
+| Case | Model | Texture |
+|---|---|---|
+| Outlaw | 80335075348822 | 88560272071715 |
+| HighRoller | 96145568272496 | 132626980788371 |
+| Hellfire | 76150694840837 | 122079910539070 |
+| Frostbite | 140061022347165 | 131960102814546 |
+| Mirage | 87005631834845 | 112452914591209 |
+
+## Case opening: `StarterGui.Cases`
+`Menu`: `Dim`, `Drag`, `BarTop`, `BarBottom`, `Flash`, `Canvas` with `Preview`, `Fx`, `Wheel` (`Case`, `Window.Strip`,
+`Notch`, `Bullet`, `Scale`) and `Result` (`ItemName`, `Tags.Rarity/New/Duplicate`, `Hint`, `Fire`, `Equip`, `Done`).
+`Templates`: `Card`, `Backdrop`. Positions, sizes and colours are free to change; names are not.
+
 ## Winner screen: `StarterGui.WinnerScreen`
 Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `State` becomes Ended, until it changes again.
 - Reads `Winner`, `EndsAt`, `CowboysScore`, `SheriffsScore` on `ReplicatedStorage.Round`, and per player `RoundKills`, `RoundDeaths`, `RoundStreak`
