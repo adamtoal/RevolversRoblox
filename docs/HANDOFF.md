@@ -19,11 +19,12 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 | Kill feed: killer, revolver, victim, under the player list | `StarterGui.KillFeed`, `KillFeedController` | on GitHub; tested solo with stand-in players |
 | Death camera: turns down to your body and floats up above it, colours drain and a sinking thump plays until the respawn | `DeathCameraController` | on GitHub; tested solo |
 | "You were eliminated by:" poster: the killer's character, name, revolver skin and team seal | `StarterGui.EliminatedBy`, `EliminatedByController` | on GitHub; tested solo |
+| Ability cooldown: a horseshoe under the crosshair that fills with gold, then flashes and fades | `CrosshairController` | on GitHub, needs a sync; tested solo with a real roll and double jump |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
 
-`LoadoutTest` and `WinnerScreenTest` are deleted. `StarterPlayerScripts.UiTest` is a temporary copy of the kill feed, the death camera and the eliminated-by poster; each switches itself off once Rojo syncs the real one, then adamtoal deletes it.
+`LoadoutTest` and `WinnerScreenTest` are deleted. `StarterPlayerScripts.UiTest` is a temporary copy of the kill feed, the death camera, the eliminated-by poster and the cooldown horseshoe; each switches itself off once Rojo syncs the real one, then adamtoal deletes it.
 
 ## For vrzxc, in this order
 
@@ -68,4 +69,4 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 - Whether the Loadout can be opened during a match.
 
 ## Still to come from adamtoal
-- A designed ability cooldown bar (now a placeholder in `CrosshairController`), the final lobby, the second and third maps.
+- The final lobby, the second and third maps.

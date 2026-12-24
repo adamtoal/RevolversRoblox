@@ -2,6 +2,7 @@
 -- The "You were eliminated by:" poster (UI: adamtoal): the killer's character, name, revolver skin and a wax seal in
 -- their team's colour. Shows from just after you die until you respawn. Drives the hand-built StarterGui.EliminatedBy.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -99,6 +100,15 @@ function EliminatedByController.start()
 	cover()
 
 	player.CharacterAdded:Connect(hide)
+	-- Ready before the first death.
+	-- Real image objects, because plain ID strings fail to load.
+	local images: { Instance } = { poster }
+	for _, team in TEAMS do
+		local seal = Instance.new("ImageLabel")
+		seal.Image = team.seal
+		table.insert(images, seal)
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images)
 	Remotes.get("Eliminated").OnClientEvent:Connect(function(killer: any, victim: any)
 		if victim == player and killer then show(killer) end
 	end)

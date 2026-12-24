@@ -5,7 +5,9 @@
 -- player fires: the crosshair is replaced by a ring of dots that fills in until the revolver is ready
 -- again, then the crosshair returns. (The gap kick still runs but is hidden behind the ring while
 -- FireCooldown is longer than CrosshairKickRecover.)
+-- Below it, a horseshoe fills with gold while the shared movement cooldown runs, then flashes and fades (UI: adamtoal).
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,8 +22,10 @@ local CrosshairController = {}
 
 local RING_DOTS = 24
 local RING_RADIUS = 22
-local ABILITY_BAR_WIDTH = 36
-local ABILITY_BAR_OFFSET = 34 -- pixels below the crosshair centre
+local SHOE_BACK, SHOE_FILL, SHOE_GLOW = "rbxassetid://130011232124131", "rbxassetid://131038795836670", "rbxassetid://101353736122354"
+local SHOE_SIZE, SHOE_OFFSET = 50, 48 -- pixels; from the crosshair centre down to the horseshoe's
+local SHOE_START, SHOE_SWEEP = 22, 316 -- degrees anticlockwise from the top: where the metal starts, and how far it goes
+local SHOE_IN, SHOE_FLASH, SHOE_OUT = 0.1, 0.16, 0.28 -- seconds to appear, to flash once ready, and to fade
 
 local kickedAt = -math.huge
 
@@ -38,6 +42,37 @@ local function newBar(parent: Instance, size: UDim2): Frame
 	outline.Parent = bar
 	bar.Parent = parent
 	return bar
+end
+
+local function newImage(parent: Instance, image: string): ImageLabel
+	local label = Instance.new("ImageLabel")
+	label.BackgroundTransparency = 1
+	label.Image = image
+	label.Size = UDim2.fromScale(1, 1)
+	label.Parent = parent
+	return label
+end
+
+-- One half of the gold, which a turning gradient uncovers. Two halves, because one gradient can only cover half a turn.
+local function newHalf(parent: Instance, side: number): UIGradient
+	local clip = Instance.new("Frame")
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.Position = UDim2.fromScale(side / 2, 0)
+	clip.Size = UDim2.fromScale(0.5, 1)
+	clip.Parent = parent
+	local gold = newImage(clip, SHOE_FILL)
+	gold.Position = UDim2.fromScale(-side, 0)
+	gold.Size = UDim2.fromScale(2, 1)
+	local gradient = Instance.new("UIGradient")
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(0.52, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	gradient.Parent = gold
+	return gradient
 end
 
 -- The player fired: widen the gap and start the cooldown ring.
@@ -78,20 +113,19 @@ function CrosshairController.start()
 		ring[i] = dot
 	end
 
-	-- Ability cooldown bar under the crosshair (double jump, roll, dodges share one cooldown).
-	-- Placeholder look until the UI owner designs it.
-	local abilityBack = newBar(root, UDim2.fromOffset(ABILITY_BAR_WIDTH, 3))
-	abilityBack.Position = UDim2.fromOffset(0, ABILITY_BAR_OFFSET)
-	abilityBack.BackgroundTransparency = 0.75
-	local abilityFill = newBar(abilityBack, UDim2.fromOffset(0, 3))
-	abilityFill.AnchorPoint = Vector2.new(0, 0)
-	abilityFill.Position = UDim2.fromOffset(0, 0)
-	local fillStroke = abilityFill:FindFirstChildOfClass("UIStroke")
-	if fillStroke then
-		fillStroke.Enabled = false
-	end
+	-- A CanvasGroup, so the whole horseshoe fades as one.
+	local shoe = Instance.new("CanvasGroup")
+	shoe.Name = "Ability"
+	shoe.AnchorPoint = Vector2.new(0.5, 0.5)
+	shoe.Position = UDim2.fromOffset(0, SHOE_OFFSET)
+	shoe.BackgroundTransparency = 1
+	shoe.Parent = root
+	newImage(shoe, SHOE_BACK)
+	local leftGold, rightGold = newHalf(shoe, 0), newHalf(shoe, 1)
+	local glow = newImage(shoe, SHOE_GLOW)
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { shoe }) -- or the gold is missing the first time
 
 	-- After the camera step, so the crosshair matches this frame's aim.
 	RunService:BindToRenderStep("RevolverCrosshair", Enum.RenderPriority.Camera.Value + 2, function()
@@ -123,10 +157,21 @@ function CrosshairController.start()
 		local character = Players.LocalPlayer.Character
 		local characterRoot = character and character:FindFirstChild("HumanoidRootPart")
 		local readyAt = if characterRoot then characterRoot:GetAttribute("AbilityReadyAt") else nil
-		local remaining = if typeof(readyAt) == "number" then readyAt - time() else 0
-		abilityBack.Visible = remaining > 0
+		local remaining = if typeof(readyAt) == "number" then readyAt - time() else -math.huge
+		shoe.Visible = remaining > -(SHOE_FLASH + SHOE_OUT)
+		if not shoe.Visible then return end
 		local filled = 1 - math.clamp(remaining / Movement.SharedAbilityCooldown, 0, 1)
-		abilityFill.Size = UDim2.fromOffset(math.floor(ABILITY_BAR_WIDTH * filled), 3)
+		local angle = SHOE_START + SHOE_SWEEP * filled
+		leftGold.Rotation = 180 - math.min(angle, 180)
+		rightGold.Rotation = 180 - math.max(angle, 180)
+		-- Ready: a small jump and a flash, then gone.
+		local after = math.max(-remaining, 0)
+		local size = SHOE_SIZE * (1 + 0.22 * math.sin(math.min(after / 0.2, 1) * math.pi))
+		shoe.Size = UDim2.fromOffset(size, size)
+		glow.ImageTransparency = if after > 0 then math.min(0.25 + after / 0.25, 1) else 1
+		shoe.GroupTransparency = if after > 0
+			then math.clamp((after - SHOE_FLASH) / SHOE_OUT, 0, 1)
+			else 1 - math.clamp((Movement.SharedAbilityCooldown - remaining) / SHOE_IN, 0, 1)
 	end)
 end
 
