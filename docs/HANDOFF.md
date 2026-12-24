@@ -17,11 +17,12 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 | Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, "Eliminated by" | `StarterGui.KillEffects`, `KillEffectsController` | on GitHub; its sounds are not uploaded yet |
 | Winner screen: the winning team poses on the map, board with kills, deaths and best streak | `StarterGui.WinnerScreen`, `WinnerScreenController` | on GitHub; tested solo with stand-in players |
 | Kill feed: killer, revolver, victim, under the player list | `StarterGui.KillFeed`, `KillFeedController` | on GitHub; tested solo with stand-in players |
+| Death camera: turns down to your body and floats up above it, colours drain until the respawn | `DeathCameraController` | on GitHub; tested solo |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
 
-`LoadoutTest` and `WinnerScreenTest` are deleted. `StarterPlayerScripts.KillFeedTest` is a temporary copy of the kill feed; it switches itself off once Rojo syncs the real one, then adamtoal deletes it.
+`LoadoutTest` and `WinnerScreenTest` are deleted. `StarterPlayerScripts.UiTest` is a temporary copy of the kill feed and the death camera; each switches itself off once Rojo syncs the real one, then adamtoal deletes it.
 
 ## For vrzxc, in this order
 
@@ -46,7 +47,7 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
   so the map is loaded there on weak devices too.
 - Check with two players: both see the same board, and the last kill of the round is counted.
 
-**M3 - Death animations in matches** - done 2026-12-23 (vrzxc): `Client/Controllers/DeathController` plays `DeathEffects.play` on every client when `Eliminated` fires (name nil = Dramatic until M4); once per body; the real body stays hidden until the respawn removes it; CameraController leaves visibility alone while dead. All five checked in Studio. **For adamtoal:** the camera while dead (it now follows the hidden real head, which sinks with Timber) is yours to design.
+**M3 - Death animations in matches** - done 2026-12-23 (vrzxc): `Client/Controllers/DeathController` plays `DeathEffects.play` on every client when `Eliminated` fires (name nil = Dramatic until M4); once per body; the real body stays hidden until the respawn removes it; CameraController leaves visibility alone while dead. All five checked in Studio. **For adamtoal:** the camera while dead (it now follows the hidden real head, which sinks with Timber) is yours to design. Done: `DeathCameraController`, on top of `CameraController` (render step Camera + 2), which is unchanged.
 - On every client, when `Eliminated` fires, call `DeathEffects.play(victimCharacter, killerPosition, deathName)` (docs/ASSETS.md).
   Use `nil` for the name until M4.
 - Check that it still plays when the victim's character is replaced, and that the body is not shown twice.
@@ -66,4 +67,4 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 - Whether the Loadout can be opened during a match.
 
 ## Still to come from adamtoal
-- A designed ability cooldown bar (now a placeholder in `CrosshairController`), kill feedback sounds, the death camera, the final lobby, the second and third maps.
+- A designed ability cooldown bar (now a placeholder in `CrosshairController`), kill feedback sounds, the final lobby, the second and third maps.

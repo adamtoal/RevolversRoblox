@@ -135,6 +135,9 @@ Built by adamtoal from Blender models. The inside of a saloon: one closed room w
 Built by adamtoal, driven by `KillEffectsController`. `Glow` is the light at the screen edges, `Aim` sits on the crosshair (hitmarker, ring, sparks),
 `Words` holds the text, name and cylinder. `Ting` and `Thump` are the sounds; an empty `SoundId` plays nothing.
 
+## Death camera
+`DeathCameraController` finds your falling body by the attribute `DeathOf` (UserId), which `DeathEffects.play` puts on the copy it animates. Nothing to call.
+
 ## Kill feed: `StarterGui.KillFeed`
 Built by adamtoal, driven by `KillFeedController`. One line per `Eliminated`, newest on top, four at most, 5 seconds each. `Line` is the template.
 It sits under the player list (under its button on phones) and hides whenever the scoreboard does.
