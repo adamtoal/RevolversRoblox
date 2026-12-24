@@ -16,11 +16,12 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 | Scoreboard: names on the right, timer and team scores at the top | `StarterGui.Scoreboard`, `ScoreboardController` | on GitHub |
 | Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, "Eliminated by" | `StarterGui.KillEffects`, `KillEffectsController` | on GitHub; its sounds are not uploaded yet |
 | Winner screen: the winning team poses on the map, board with kills, deaths and best streak | `StarterGui.WinnerScreen`, `WinnerScreenController` | on GitHub; tested solo with stand-in players |
+| Kill feed: killer, revolver, victim, under the player list | `StarterGui.KillFeed`, `KillFeedController` | on GitHub; tested solo with stand-in players |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
 
-`LoadoutTest` is deleted. `StarterPlayerScripts.WinnerScreenTest` is a temporary copy of the winner screen; it switches itself off once Rojo syncs the real one, then adamtoal deletes it.
+`LoadoutTest` and `WinnerScreenTest` are deleted. `StarterPlayerScripts.KillFeedTest` is a temporary copy of the kill feed; it switches itself off once Rojo syncs the real one, then adamtoal deletes it.
 
 ## For vrzxc, in this order
 
@@ -65,4 +66,4 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 - Whether the Loadout can be opened during a match.
 
 ## Still to come from adamtoal
-- A designed ability cooldown bar (now a placeholder in `CrosshairController`), kill feedback sounds, the kill feed, the final lobby, the second and third maps.
+- A designed ability cooldown bar (now a placeholder in `CrosshairController`), kill feedback sounds, the death camera, the final lobby, the second and third maps.
