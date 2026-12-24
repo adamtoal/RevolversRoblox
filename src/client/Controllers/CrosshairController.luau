@@ -80,6 +80,11 @@ function CrosshairController.kick()
 	kickedAt = os.clock()
 end
 
+-- Seconds since the player last fired. The kill sound waits for the gunshot's crack to pass.
+function CrosshairController.sinceShot(): number
+	return os.clock() - kickedAt
+end
+
 function CrosshairController.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Crosshair"

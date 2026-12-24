@@ -1,20 +1,25 @@
 --!strict
 -- What a player sees when they eliminate someone (UI: adamtoal): a hitmarker with a ring, gold light at
--- the screen edges, warmer colours, and the victim's name over a tiny cylinder that gains a round for every kill in a row.
+-- the screen edges, warmer colours, a metal "da-ding", and the victim's name over a tiny cylinder that gains a round for every kill in a row.
 -- Who eliminated them is EliminatedByController's. Drives the hand-built StarterGui.KillEffects; the look lives there.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
+local CrosshairController = require(script.Parent:WaitForChild("CrosshairController") :: ModuleScript) :: any
+local QuietShots = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("QuietShots") :: ModuleScript) :: any
+local ShotSounds = require(ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects"):WaitForChild("ShotSounds") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.3
 local FULL = 6 -- rounds in the cylinder
-local HOLD, BIG_HOLD, FADE = 0.7, 0.95, 0.45 -- seconds the words stay, and take to fade
-local GLOW_TIME, BIG_GLOW_TIME = 0.8, 1.15
+local HOLD, BIG_HOLD, FADE = 0.95, 1.2, 0.45 -- seconds the words stay, and take to fade
+local GLOW_TIME, BIG_GLOW_TIME = 1.05, 1.4
 local SPARKS, BIG_SPARKS = 10, 18
 local TEAMS: { [string]: any } = {
 	Cowboys = { icon = "rbxassetid://96199143207068", color = Color3.fromRGB(255, 110, 84) },
@@ -22,10 +27,23 @@ local TEAMS: { [string]: any } = {
 }
 local INK_CREAM, GOLD = Color3.fromRGB(255, 244, 216), Color3.fromRGB(255, 201, 60)
 
+-- The kill sound: two real recordings (Pro Sound Effects). A quick "da" whose pitch slides down, then a "ding" that
+-- slides up as it rings. at = when it starts, speed = pitch from and to over `bend` seconds, then hold and fade.
+local TANK, ANVIL = "rbxassetid://9119915230", "rbxassetid://9113133643" -- a bullet on a metal tank, an anvil
+local KILL_SOUND = {
+	{ id = TANK, volume = 0.15, at = 0, speed = { 1.5, 0.85 }, bend = 0.1, hold = 0.08, fade = 0.04 },
+	{ id = TANK, volume = 0.25, at = 0.13, speed = { 0.8, 1.15 }, bend = 0.35, hold = 0.6, fade = 0.7 },
+	{ id = ANVIL, volume = 0.5, at = 0.13, speed = { 0.8, 1.15 }, bend = 0.35, hold = 0.6, fade = 0.7 },
+}
+local AFTER_SHOT = 0.1 -- seconds after your shot it starts, so it follows the gun instead of landing on it
+local QUIET = 0.6 -- seconds gunshots are turned down for it
+
 local KillEffectsController = {}
 
 local gui: any, content: any, flash: ColorCorrectionEffect
 local sparks: { Frame } = {}
+local sounds: { Sound } = {}
+local soundId = 0 -- goes up with every kill sound, and when one is cancelled
 local streak = 0
 local step: RBXScriptConnection?
 
@@ -79,8 +97,54 @@ local function begin(length: number, draw: (number) -> ())
 	end)
 end
 
+local function makeSounds()
+	for i, layer in KILL_SOUND do
+		local sound = Instance.new("Sound")
+		sound.Name = "Kill" .. i
+		sound.SoundId = layer.id
+		local room = Instance.new("ReverbSoundEffect") -- a light echo
+		room.DecayTime, room.DryLevel, room.WetLevel = 0.9, 0, -14
+		room.Parent = sound
+		local film = Instance.new("EqualizerSoundEffect") -- the gunshots' old film sound, but lighter
+		film.LowGain, film.MidGain, film.HighGain = -2, 1, -4
+		film.Parent = sound
+		sound.Parent = gui
+		sounds[i] = sound
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, sounds)
+end
+
+local function playKill()
+	ShotSounds.quietMine() -- the kill sound takes over from the shot that got it
+	soundId += 1
+	local id = soundId
+	local wait = math.max(0, AFTER_SHOT - CrosshairController.sinceShot())
+	task.delay(wait, function()
+		if soundId == id then QuietShots(QUIET) end
+	end)
+	for i, layer in KILL_SOUND do
+		task.delay(wait + layer.at, function()
+			if soundId ~= id then return end
+			local sound = sounds[i]
+			sound.Volume, sound.PlaybackSpeed = layer.volume, layer.speed[1]
+			sound:Play()
+			TweenService:Create(sound, TweenInfo.new(layer.bend, Enum.EasingStyle.Sine), { PlaybackSpeed = layer.speed[2] }):Play()
+			TweenService:Create(sound, TweenInfo.new(layer.fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, layer.hold), { Volume = 0 }):Play()
+		end)
+	end
+end
+
+-- You died: the death sound takes over.
+local function stopKill()
+	soundId += 1
+	for _, sound in sounds do
+		TweenService:Create(sound, TweenInfo.new(0.1), { Volume = 0 }):Play()
+	end
+end
+
 local function showKill(victim: any)
 	hide()
+	playKill()
 	streak += 1
 	local slot = (streak - 1) % FULL + 1
 	local full, big = slot == FULL, slot == FULL or slot == FULL / 2
@@ -107,7 +171,7 @@ local function showKill(victim: any)
 		shine.DepthMode = Enum.HighlightDepthMode.Occluded
 		shine.Adornee = victim.Character
 		shine.Parent = gui
-		Debris:AddItem(shine, 0.25)
+		Debris:AddItem(shine, 0.5)
 	end
 
 	local glowTime = if big then BIG_GLOW_TIME else GLOW_TIME
@@ -115,27 +179,27 @@ local function showKill(victim: any)
 	local sparkCount = if big then BIG_SPARKS else SPARKS
 	begin(math.max(hold + FADE, glowTime), function(t)
 		gui.Glow.ImageTransparency = 1 - heat * curve(t, 0, 0, 0.08, 1, glowTime * 0.35, 0.75, glowTime, 0)
-		local warm = curve(t, 0, 0, 0.07, heat, 0.62, 0)
+		local warm = curve(t, 0, 0, 0.07, heat, 0.87, 0)
 		flash.Saturation, flash.Brightness = 0.3 * warm, 0.05 * warm
 		flash.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 226, 170), warm)
 
 		local hit = gui.Aim.Hit
-		hit.Visible = t < 0.32
+		hit.Visible = t < 0.57
 		hit.Size = UDim2.fromScale(1, 1):Lerp(UDim2.fromScale(1.6, 1.6), curve(t, 0, 1, 0.08, 0))
 
-		local spread = curve(t, 0.03, 0, 0.12, 0.45, 0.22, 0.8, 0.37, 1)
+		local spread = curve(t, 0.03, 0, 0.12, 0.45, 0.28, 0.8, 0.62, 1)
 		local size = 0.2 + spread * (if big then 1.18 else 0.76)
 		gui.Aim.Ring.Size = UDim2.fromScale(size, size)
 		gui.Aim.Ring.UIStroke.Transparency = spread ^ 2
 		for i, spark in sparks do
-			spark.Visible = i <= sparkCount and t < 0.4
+			spark.Visible = i <= sparkCount and t < 0.65
 			if not spark.Visible then continue end
 			local angle = math.rad(i * 360 / sparkCount + i % 3 * 7)
 			local distance = 0.17 + spread * ((if big then 0.43 else 0.27) + i % 3 * 0.09)
 			spark.Position = UDim2.fromScale(0.5 + math.sin(angle) * distance, 0.5 - math.cos(angle) * distance)
 			spark.Rotation = math.deg(angle)
 			spark.Size = UDim2.fromScale(0.018, 0.11 * (1 - spread) + 0.02)
-			spark.BackgroundTransparency = curve(t, 0.2, 0, 0.4, 1)
+			spark.BackgroundTransparency = curve(t, 0.4, 0, 0.65, 1)
 		end
 
 		drawWords(t, hold)
@@ -157,6 +221,7 @@ function KillEffectsController.start()
 		sparks[i].Parent = gui.Aim
 	end
 	gui.Aim.Spark:Destroy()
+	makeSounds()
 
 	flash = Instance.new("ColorCorrectionEffect")
 	flash.Name = "KillFlash"
@@ -178,6 +243,7 @@ function KillEffectsController.start()
 			showKill(victim)
 		elseif victim == player then
 			hide()
+			stopKill()
 			streak = 0
 		end
 	end)

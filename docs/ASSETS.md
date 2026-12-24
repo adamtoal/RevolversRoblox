@@ -70,7 +70,7 @@ Muzzle flash, bullet tracer and impacts. Built by adamtoal in Studio; code only 
 - It picks the impact itself: a bright pop on characters, dust in the surface's colour on the map.
 - Visual only, it decides nothing. Call it once per shot and from outside the simulation, or a resimulated step replays it.
 - Play it on every client, so other players see the tracer too.
-- **Gun sounds** are built in: `ShotEffects.play` also plays one of three shot sounds at random (`Assets.Effects.ShotSounds`), so code must not add its own. All guns share them for now. Loudness is `VOLUME` in that module.
+- **Gun sounds** are built in: `ShotEffects.play` also plays one of three shot sounds at random (`Assets.Effects.ShotSounds`), so code must not add its own. All guns share them for now. Loudness is `VOLUME` in that module. At most 4 shots sound at once (the nearest), and a gun's new shot fades out its last. They play through the SoundGroup `SoundService.Shots` (don't rename it), which `src/client/Ui/QuietShots` turns down for a moment under the kill and death sounds.
 
 ## Death animations: `ReplicatedStorage.Assets.Effects.DeathEffects`
 Built by adamtoal in Studio; code only calls one function, on every client, when someone is eliminated:
@@ -133,8 +133,8 @@ Built by adamtoal from Blender models. The inside of a saloon: one closed room w
 
 ## Kill feedback: `StarterGui.KillEffects`
 Built by adamtoal, driven by `KillEffectsController`. `Glow` is the light at the screen edges, `Aim` sits on the crosshair (hitmarker, ring, sparks),
-`Words` holds the text, name and cylinder. `Death` is the sound you hear when you die (played by `DeathCameraController`, which also mutes the Roblox oof on every character).
-Kills have no sound of their own. `Ting` and `Thump` are empty leftovers; adamtoal deletes them after the next sync.
+`Words` holds the text, name and cylinder. `Death` is the sound you hear when you die (played by `DeathCameraController`). `CharacterSoundsController` silences Roblox's default walk, jump, landing and death sounds on every character.
+The kill sound (a "da-ding" of a bullet on metal and an anvil) is made in `KillEffectsController` from two free Creator Store recordings, so code must not add its own. It starts 0.1 s after your shot and turns that shot down to about a third (`UNDER_KILL`, `ShotSounds.quietMine`); dying cuts it off. `Ting` and `Thump` are empty leftovers; adamtoal deletes them after the next sync.
 
 ## Eliminated-by poster: `StarterGui.EliminatedBy`
 Built by adamtoal, driven by `EliminatedByController`. Shows to the victim of `Eliminated` until they respawn. Reads the killer's `Team` and `EquippedRevolvers`,

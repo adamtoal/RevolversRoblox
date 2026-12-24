@@ -8,6 +8,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local QuietShots = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("QuietShots") :: ModuleScript) :: any
+
 local TURN_TIME = 1.1 -- seconds to turn down to the body and move over it
 local LOW, HIGH = 5, 15 -- studs above the body where the float starts and where it ends up
 local FLOAT = 1.5 -- seconds; higher = a slower float
@@ -51,6 +53,7 @@ local function die(character: Model, camera: Camera)
 	end
 	rays.FilterDescendantsInstances = ignore
 	thump:Play()
+	QuietShots(1)
 end
 
 local function revive()
@@ -116,19 +119,7 @@ local function update(deltaTime: number)
 	if crosshair then crosshair.Visible = false end
 end
 
--- Roblox's own death sound (the "oof"). Its script puts one in every character, on every screen.
-local function muteOof(item: Instance)
-	if item.Name == "Died" and (item:IsA("Sound") or item:IsA("AudioPlayer")) then (item :: any).Volume = 0 end
-end
-
 function DeathCameraController.start()
-	Workspace.DescendantAdded:Connect(muteOof)
-	for _, other in Players:GetPlayers() do
-		if other.Character then
-			for _, item in other.Character:GetDescendants() do muteOof(item) end
-		end
-	end
-
 	local playerGui = player:WaitForChild("PlayerGui")
 	scoreboard = playerGui:WaitForChild("Scoreboard")
 	playerGui:WaitForChild("Crosshair")
