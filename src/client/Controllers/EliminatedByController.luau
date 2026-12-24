@@ -1,0 +1,107 @@
+--!strict
+-- The "You were eliminated by:" poster (UI: adamtoal): the killer's character, name, revolver skin and a wax seal in
+-- their team's colour. Shows from just after you die until you respawn. Drives the hand-built StarterGui.EliminatedBy.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
+
+local WAIT, STAMP_WAIT = 0.35, 0.37 -- seconds from dying to the poster, and from the poster to the seal
+local SLAP = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local STAMP = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local TILT = -1.2 -- degrees
+local PHONE_HEIGHT, PHONE_SCALE = 560, 1.15
+local TEAMS: { [string]: any } = {
+	Cowboys = { character = "Cowboy", seal = "rbxassetid://120751873119430" },
+	Sheriffs = { character = "Sheriff", seal = "rbxassetid://94652227638010" },
+}
+-- Where the portrait is taken from, around the character's middle.
+local EYE, LOOK_AT = Vector3.new(2.6, 1.9, -10.5), Vector3.new(0, 1.7, 0)
+
+local EliminatedByController = {}
+
+local gui: any, poster: any
+local showing = 0 -- counts up, so an older poster's steps never touch a newer one
+
+local function hide()
+	showing += 1
+	poster.Visible = false
+end
+
+local function portrait(name: string)
+	local world = poster.Photo.World
+	world:ClearAllChildren()
+	local model = (ReplicatedStorage :: any).Assets.Characters[name]:Clone()
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then part.Anchored = true end
+	end
+	model.Parent = world
+	poster.Photo.CurrentCamera.CFrame = model:GetPivot() * CFrame.lookAt(EYE, LOOK_AT)
+end
+
+local function show(killer: any)
+	hide()
+	local mine = showing
+	local team = killer.Team and TEAMS[killer.Team.Name]
+	local revolvers = (ReplicatedStorage :: any).Assets.Revolvers
+	local gun = revolvers:FindFirstChild(killer:GetAttribute("EquippedRevolvers") or "Base") or revolvers.Base
+
+	poster.PlayerName.Text = killer.DisplayName
+	poster.Gun.Image = gun:GetAttribute("Icon")
+	poster.GunName.Text = gun:GetAttribute("DisplayName")
+	poster.Photo.Visible = team ~= nil
+	poster.Seal.Visible = false
+	if team then
+		portrait(team.character)
+		poster.Seal.Image = team.seal
+	end
+
+	task.wait(WAIT)
+	if showing ~= mine then return end
+	poster.UIScale.Scale, poster.Rotation = 1.45, 6
+	poster.Visible = true
+	TweenService:Create(poster.UIScale, SLAP, { Scale = 1 }):Play()
+	TweenService:Create(poster, SLAP, { Rotation = TILT }):Play()
+
+	task.wait(STAMP_WAIT)
+	if showing ~= mine or team == nil then return end
+	poster.Seal.UIScale.Scale, poster.Seal.ImageTransparency = 2, 1
+	poster.Seal.Visible = true
+	TweenService:Create(poster.Seal.UIScale, STAMP, { Scale = 1 }):Play()
+	TweenService:Create(poster.Seal, STAMP, { ImageTransparency = 0 }):Play()
+end
+
+function EliminatedByController.start()
+	local player = Players.LocalPlayer
+	local playerGui = player:WaitForChild("PlayerGui")
+	gui = playerGui:WaitForChild("EliminatedBy")
+	poster = gui:WaitForChild("Poster")
+	-- A ViewportFrame's camera has to be made here: the link to one isn't kept in StarterGui.
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = poster.Photo:GetAttribute("FieldOfView")
+	camera.Parent = poster.Photo
+	poster.Photo.CurrentCamera = camera
+
+	local size = poster.Size
+	local function fit()
+		local scale = if gui.Root.AbsoluteSize.Y < PHONE_HEIGHT then PHONE_SCALE else 1
+		poster.Size = UDim2.fromScale(size.X.Scale * scale, size.Y.Scale * scale)
+	end
+	gui.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+
+	-- Hidden whenever the scoreboard is: behind the Loadout menu and the winner screen.
+	local scoreboard = playerGui:WaitForChild("Scoreboard") :: any
+	local function cover() gui.Enabled = scoreboard.Enabled end
+	scoreboard:GetPropertyChangedSignal("Enabled"):Connect(cover)
+	cover()
+
+	player.CharacterAdded:Connect(hide)
+	Remotes.get("Eliminated").OnClientEvent:Connect(function(killer: any, victim: any)
+		if victim == player and killer then show(killer) end
+	end)
+end
+
+return EliminatedByController

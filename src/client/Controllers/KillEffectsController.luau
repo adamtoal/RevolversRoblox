@@ -1,7 +1,7 @@
 --!strict
 -- What a player sees when they eliminate someone (UI: adamtoal): a hitmarker with a ring, gold light at
 -- the screen edges, warmer colours, and the victim's name over a tiny cylinder that gains a round for every kill in a row.
--- Also shows who eliminated them. Drives the hand-built StarterGui.KillEffects; the look lives there.
+-- Who eliminated them is EliminatedByController's. Drives the hand-built StarterGui.KillEffects; the look lives there.
 
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
@@ -13,7 +13,7 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.3
 local FULL = 6 -- rounds in the cylinder
-local HOLD, BIG_HOLD, DEATH_HOLD, FADE = 0.7, 0.95, 1.6, 0.45 -- seconds the words stay, and take to fade
+local HOLD, BIG_HOLD, FADE = 0.7, 0.95, 0.45 -- seconds the words stay, and take to fade
 local GLOW_TIME, BIG_GLOW_TIME = 0.8, 1.15
 local SPARKS, BIG_SPARKS = 10, 18
 local TEAMS: { [string]: any } = {
@@ -88,7 +88,6 @@ local function showKill(victim: any)
 
 	setWords(if full then "Six in a row!" elseif big then "Three in a row!" else "Eliminated", victim)
 	local cylinder = content.Cylinder
-	cylinder.Visible = true
 	cylinder.UIStroke.Color = if full then GOLD else INK_CREAM
 	for i = 1, FULL do cylinder["Chamber" .. i].Round.Visible = i <= slot end
 	local newRound = cylinder["Chamber" .. slot].Round
@@ -149,14 +148,6 @@ local function showKill(victim: any)
 	end)
 end
 
-local function showDeath(killer: any)
-	hide()
-	streak = 0
-	setWords("Eliminated by", killer)
-	content.Cylinder.Visible = false
-	begin(DEATH_HOLD + FADE, function(t) drawWords(t, DEATH_HOLD) end)
-end
-
 function KillEffectsController.start()
 	local player = Players.LocalPlayer
 	gui = player:WaitForChild("PlayerGui"):WaitForChild("KillEffects")
@@ -186,7 +177,8 @@ function KillEffectsController.start()
 		if killer == player then
 			showKill(victim)
 		elseif victim == player then
-			showDeath(killer)
+			hide()
+			streak = 0
 		end
 	end)
 end

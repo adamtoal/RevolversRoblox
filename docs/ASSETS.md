@@ -136,6 +136,10 @@ Built by adamtoal, driven by `KillEffectsController`. `Glow` is the light at the
 `Words` holds the text, name and cylinder. `Death` is the sound you hear when you die (played by `DeathCameraController`, which also mutes the Roblox oof on every character).
 Kills have no sound of their own. `Ting` and `Thump` are empty leftovers; adamtoal deletes them after the next sync.
 
+## Eliminated-by poster: `StarterGui.EliminatedBy`
+Built by adamtoal, driven by `EliminatedByController`. Shows to the victim of `Eliminated` until they respawn. Reads the killer's `Team` and `EquippedRevolvers`,
+and `Icon` and `DisplayName` on the skin in `Assets.Revolvers`.
+
 ## Death camera
 `DeathCameraController` finds your falling body by the attribute `DeathOf` (UserId), which `DeathEffects.play` puts on the copy it animates. Nothing to call.
 

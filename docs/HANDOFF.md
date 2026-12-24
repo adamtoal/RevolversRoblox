@@ -14,15 +14,16 @@ adamtoal does all UI and its code, including the crosshair. Everything else here
 | Death preview fix: picking another death stops the old one | `LoadoutController`, `DeathEffects.play` now returns the copy | on GitHub |
 | Map vote sign | `StarterGui.MapVote`, `MapVoteController`, `Assets.MapCards` | on GitHub |
 | Scoreboard: names on the right, timer and team scores at the top | `StarterGui.Scoreboard`, `ScoreboardController` | on GitHub |
-| Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, "Eliminated by" | `StarterGui.KillEffects`, `KillEffectsController` | on GitHub; no kill sound, by choice |
+| Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak | `StarterGui.KillEffects`, `KillEffectsController` | on GitHub; no kill sound, by choice |
 | Winner screen: the winning team poses on the map, board with kills, deaths and best streak | `StarterGui.WinnerScreen`, `WinnerScreenController` | on GitHub; tested solo with stand-in players |
 | Kill feed: killer, revolver, victim, under the player list | `StarterGui.KillFeed`, `KillFeedController` | on GitHub; tested solo with stand-in players |
 | Death camera: turns down to your body and floats up above it, colours drain and a sinking thump plays until the respawn | `DeathCameraController` | on GitHub; tested solo |
+| "You were eliminated by:" poster: the killer's character, name, revolver skin and team seal | `StarterGui.EliminatedBy`, `EliminatedByController` | on GitHub; tested solo |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
 
-`LoadoutTest` and `WinnerScreenTest` are deleted. `StarterPlayerScripts.UiTest` is a temporary copy of the kill feed and the death camera; each switches itself off once Rojo syncs the real one, then adamtoal deletes it.
+`LoadoutTest` and `WinnerScreenTest` are deleted. `StarterPlayerScripts.UiTest` is a temporary copy of the kill feed, the death camera and the eliminated-by poster; each switches itself off once Rojo syncs the real one, then adamtoal deletes it.
 
 ## For vrzxc, in this order
 
