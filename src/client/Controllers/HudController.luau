@@ -1,7 +1,7 @@
 --!strict
 -- The lobby HUD (UI: adamtoal): money, daily quests, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
 -- Hidden during a match. Settings and Shop are also in the top bar (Packages/TopbarPlus, not our code), which stays everywhere.
--- Reads the player attributes in Config/Progress and State, EndsAt on ReplicatedStorage.Round.
+-- Reads the player attributes in Config/Progress (set by ProgressService and CaseService) and State, EndsAt on ReplicatedStorage.Round.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -11,7 +11,9 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Client = script.Parent.Parent
-local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
@@ -21,7 +23,8 @@ local LoadoutController = require(script.Parent:WaitForChild("LoadoutController"
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, and the quests start folded
 local SAY_TIME = 2 -- seconds a message stays
-local DAY = 86400
+local DAY = Progress.DaySeconds
+local ANSWER_WAIT = 5 -- seconds to wait for the daily case
 local TOPBAR_ORDER = 30 -- above every menu (Cases is 25)
 local HOVER, PRESS = 1.1, 0.94 -- size of a menu button's picture
 local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -35,6 +38,10 @@ local topIcons: { [string]: any } = {}
 local questsOpen: boolean? = nil -- nil until the player presses Quests: open, except on a phone
 local phone = false
 local said = 0
+local news: { string } = {} -- quests and levels finished, told one by one in the lobby
+local level: number? = nil -- as last shown; nil until the player's data has loaded
+local questDone: { [string]: boolean } = {}
+local claiming = false
 
 local function commas(n: number): string
 	return (tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
@@ -68,6 +75,45 @@ local function invite()
 	else
 		say("You can't invite friends right now")
 	end
+end
+
+local function untilTomorrow(): string
+	local rest = DAY - math.floor(Workspace:GetServerTimeNow()) % DAY -- a new day starts at midnight UTC
+	return string.format("%02d:%02d:%02d", rest // 3600, rest // 60 % 60, rest % 60)
+end
+
+local function dailyReady(): boolean
+	local claimed = player:GetAttribute("DailyCase")
+	return claimed ~= nil and claimed < Workspace:GetServerTimeNow() // DAY
+end
+
+-- Claims today's free case and shows it in the cases menu, ready to open.
+local function pressDaily()
+	if claiming then return end
+	if not dailyReady() then
+		say(if player:GetAttribute("DailyCase") then `Next free case in {untilTomorrow()}` else "Your data is still loading")
+		return
+	end
+	claiming = true
+	Remotes.get("ClaimDailyCase"):FireServer()
+	local asked = os.clock()
+	while dailyReady() and os.clock() - asked < ANSWER_WAIT do task.wait() end
+	claiming = false
+	if dailyReady() then say("That didn't work. Try again") elseif root.Visible then CaseController.openMenu(Progress.DailyCase) end
+end
+
+-- What was finished since the last look. The first look after joining only remembers.
+local function findNews()
+	local now = player:GetAttribute("Level")
+	if now == nil then return end
+	for _, quest in Progress.Quests do
+		local done = (player:GetAttribute("Quest_" .. quest.Id) or 0) >= quest.Goal
+		if done and not questDone[quest.Id] and level then table.insert(news, `Quest done: {quest.Text}! +{quest.Stars} Stars`) end
+		questDone[quest.Id] = done
+	end
+	if level and now > level then table.insert(news, `You reached level {now}!`) end
+	level = now
+	if #news > 0 and not message.Pill.Visible then say(table.remove(news, 1) :: string) end
 end
 
 local function badge(frame: any, count: number)
@@ -133,18 +179,18 @@ local function refresh()
 	local open = if questsOpen == nil then not phone else questsOpen
 	root.Quests.Visible = open and not voting
 	root.Daily.Visible = not voting and not (phone and open)
-	local rest = DAY - math.floor(Workspace:GetServerTimeNow()) % DAY -- quests change at midnight UTC
-	root.Quests.Time.Text = string.format("%02d:%02d:%02d", rest // 3600, rest // 60 % 60, rest % 60)
-	local done = 0
+	root.Quests.Time.Text = untilTomorrow()
+	local ready = dailyReady()
+	root.Daily.Top.Small.Text = if ready then "Ready to open!" else `Next in {untilTomorrow()}`
+	badge(root.Daily.Badge, if ready then 1 else 0)
 	for _, quest in Progress.Quests do
 		local row, progress = rows[quest.Id], math.clamp(player:GetAttribute("Quest_" .. quest.Id) or 0, 0, quest.Goal)
 		row.Count.Text = `{progress} / {quest.Goal}`
 		row.Bar.Fill.Size, row.Bar.Fill.Visible = UDim2.fromScale(progress / quest.Goal, 1), progress > 0
 		row.Bar.Fill.Full.Enabled, row.Bar.Fill.Partly.Enabled = progress == quest.Goal, progress < quest.Goal
-		if progress == quest.Goal then done += 1 end
 	end
-	badge(root.Bar.Quests.Badge, done)
 	badge(root.Bar.Cases.Badge, CaseMenu.total())
+	findNews()
 end
 
 local function buildTopBar()
@@ -195,10 +241,10 @@ function HudController.start()
 	root.PlayRow.Face.Picture.Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=150&h=150`
 	buttonFx(root.PlayRow.Play, pressPlay)
 	buttonFx(root.Money.More, soon("Shop"))
-	buttonFx(root.Daily, soon("Daily Case"))
+	buttonFx(root.Daily, pressDaily)
 	root.PlayRow.Invite.Activated:Connect(invite)
 	menuButton(root.Bar.Loadout, LoadoutController.openMenu)
-	menuButton(root.Bar.Cases, function() if not CaseController.openMenu() then soon("Cases")() end end)
+	menuButton(root.Bar.Cases, function() CaseController.openMenu() end)
 	menuButton(root.Bar.Quests, function() questsOpen = not root.Quests.Visible end)
 	for _, name in { "Ranked", "Shop", "Settings" } do menuButton(root.Bar[name], soon(name)) end
 

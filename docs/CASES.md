@@ -1,14 +1,14 @@
 # Cases
 
 Owned by adamtoal, server code included. Milestones 1 to 5 (backend, roulette, the 3D case,
-reward reveal, final testing) passed solo on 2026-12-23; a real controller, a real phone and the synced version are still to be checked. Milestone 6, the cases menu (built 2026-12-24), waits for the user's test. Developers only until real purchases are designed.
+reward reveal, final testing) passed solo on 2026-12-23; a real controller, a real phone and the synced version are still to be checked. Milestone 6, the cases menu (built 2026-12-24), waits for the user's test. Since 2026-12-24 everyone can open cases they own; the Robux method is still for developers only.
 
 ## Where things are
 | What | File |
 |---|---|
 | Cases, skins, odds, Stars for duplicates | `src/shared/Config/Cases.luau` |
 | Exact chance of every skin (server picks with it, client shows it) | `src/shared/CaseOdds.luau` |
-| Opening, ownership, duplicates, saving | `src/server/Services/CaseService.luau` |
+| Daily case, buying with Stars, opening, ownership, duplicates, saving | `src/server/Services/CaseService.luau` |
 | The menu: list of cases, what's inside, how many to open | `src/client/Ui/CaseMenu.luau` |
 | Several at once: the reels side by side | `src/client/Ui/CaseReels.luau` |
 | A skin's card: name, picture, rarity colours | `src/client/Ui/CaseCards.luau` |
@@ -24,7 +24,7 @@ To add a case, add an entry to `Config/Cases`; `Model` names its look. Models ma
 (names, odds, prices and the contents of all but Outlaw are stand-ins). A new model also needs its colours in `LIGHT` and its effects in `dress`, both in `CaseBox`, and the attributes `Icon`, `CardLight` and `CardDark` on it for the menu. A skin's rarity is the `Rarity` attribute on its model.
 
 ## How an opening works
-1. The client sends `OpenCase(caseId, method, requestId, count?)`: method `Owned`, `Stars` or `Robux`, requestId new for every request,
+1. The client sends `OpenCase(caseId, method, requestId, count?)`: method `Owned` or `Robux`, requestId new for every request,
    count 1, 3 or 5 (more than 1 only with `Owned`).
 2. The server takes the cases, picks the skins and writes it all into the player's data in one step, saves, then answers
    `CaseOpened(requestId, openings?, problem?)`, openings being a list. The animation only shows this answer.
@@ -35,16 +35,21 @@ To add a case, add an entry to `Config/Cases`; `Model` names its look. Models ma
 Problems: `NoCase` (not enough of that case), `Busy`, `NotLoaded` (the player's data isn't saving, so a reward would be lost), `NotSaved` (recorded; ask again with the
 same requestId), `OwnsEverything` (Robux method). Requests that come too fast or are malformed get no answer.
 
-- `Owned`: uses up cases the player has. What the menu does. Can give a duplicate, like `Stars`.
-- `Stars`: can give a skin the player owns; `opening.duplicate` and `opening.stars` say so. Stars are not paid out yet.
+- `Owned`: uses up cases the player has. What the menu does. Can give a skin the player owns; `opening.duplicate` and `opening.stars` say so, and the Stars are paid in the same save.
 - `Robux`: skins the player owns, and Classic, are taken out first and the others share their odds. No charge exists yet.
 
 Saved in the player's record: `data.cases[caseId]` = how many, `data.owned.Revolvers[skin] = true` and `data.openings`. The Loadout still allows every skin
 (`LoadoutService.owns`).
 
+## Getting cases
+- `ClaimDailyCase()`: one free `Progress.DailyCase` each UTC day. The HUD's Daily Case button sends it and then opens the menu on that case.
+- `BuyCase(caseId)`: one case for its price in Stars. Refused without an answer when the player has too few; the menu says how many are missing.
+- Stars come from `ProgressService` (kills, matches, wins and quests; amounts in `Config/Progress`) and from duplicates.
+- Stars must stay earn-only. Selling Stars for Robux would make every case a paid random item (rules below).
+
 ## The menu
 The Cases button under Loadout, or K. One case plays the whole opening; ×3 and ×5 play quick reels side by side, with Skip and
-"Open again". The count buttons show from two cases up. The buy buttons only show prices until there is a shop.
+"Open again". The count buttons show from two cases up. The Robux button only shows its price until there is a shop.
 
 ## The case on screen
 It drops in while the server answers, then the clasps flip, the front falls open and the camera pushes into the screen inside, where
@@ -60,8 +65,8 @@ A random one for the reward's rarity, never the same twice in a row. To add one,
 Then the gun shoots a pop-up target three times with the skin's own shot and impact; the star button fires it again.
 
 ## Studio test buttons (right side)
-`Give` gives 5 of every case. `Rare`, `Epic`, `Legendary` show that tier's openings in turn and save nothing (the
-second one is shown as a duplicate). `Cases` plays the next case model with a made-up reward and saves nothing. `Forget` forgets every case and every skin won.
+`Give` gives 5 of every case and 5,000 Stars. `Rare`, `Epic`, `Legendary` show that tier's openings in turn and save nothing (the
+second one is shown as a duplicate). `Cases` plays the next case model with a made-up reward and saves nothing. `Forget` forgets every case and skin won, level, Stars, quests and the daily case.
 
 ## Decided 2026-12-24 (user)
 The menu stays as it is: cases are owned and can pile up, and both buy buttons stay. Each case has one price, Robux or the in-game currency.

@@ -4,11 +4,13 @@
 -- A case's picture and card colours are attributes on its model: Icon, CardLight, CardDark.
 
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CaseOdds = require(Shared:WaitForChild("CaseOdds") :: ModuleScript) :: any
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
+local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(script.Parent:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local CaseCards = require(script.Parent:WaitForChild("CaseCards") :: ModuleScript) :: any
 
@@ -197,9 +199,11 @@ function CaseMenu.build(gui: any, whenPressed: Pressed)
 	end
 	buttonFx(canvas.Open, function() pressed.open(CaseMenu.case, CaseMenu.count) end)
 	buttonFx(canvas.Back, function() pressed.close() end)
-	for _, name in { "BuyStars", "BuyRobux" } do -- until there is a shop
-		buttonFx(canvas[name], function() CaseMenu.say("The shop isn't open yet") end)
-	end
+	buttonFx(canvas.BuyStars, function()
+		local missing = Cases.Cases[CaseMenu.case].Price.Stars - ((Players.LocalPlayer:GetAttribute("Stars") or 0) :: number)
+		if missing > 0 then CaseMenu.say(`You need {commas(missing)} more Stars`) else Remotes.get("BuyCase"):FireServer(CaseMenu.case) end
+	end)
+	buttonFx(canvas.BuyRobux, function() CaseMenu.say("The shop isn't open yet") end) -- until Robux purchases exist
 end
 
 return CaseMenu

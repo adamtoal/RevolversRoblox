@@ -1,6 +1,7 @@
 --!strict
 -- What a player sees when they eliminate someone (UI: adamtoal): a hitmarker with a ring, gold light at
 -- the screen edges, warmer colours, a metal "da-ding", and the victim's name over a tiny cylinder that gains a round for every kill in a row.
+-- What the kill paid (Stars and XP, Config/Progress) slams in next to the crosshair.
 -- Who eliminated them is EliminatedByController's. Drives the hand-built StarterGui.KillEffects; the look lives there.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -11,7 +12,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local CrosshairController = require(script.Parent:WaitForChild("CrosshairController") :: ModuleScript) :: any
 local QuietShots = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("QuietShots") :: ModuleScript) :: any
 local ShotSounds = require(ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects"):WaitForChild("ShotSounds") :: ModuleScript) :: any
@@ -21,6 +24,9 @@ local FULL = 6 -- rounds in the cylinder
 local HOLD, BIG_HOLD, FADE = 0.95, 1.2, 0.45 -- seconds the words stay, and take to fade
 local GLOW_TIME, BIG_GLOW_TIME = 1.05, 1.4
 local SPARKS, BIG_SPARKS = 10, 18
+local REWARD_GAP, REWARD_ROOM = 0.057, 0.25 -- from the crosshair to the reward, and the width its text needs, in screen heights
+local REWARD_AT, REWARD_STEP, REWARD_SLAM = 0.1, 0.09, 0.19 -- seconds: Stars land, then XP; how long each takes
+local REWARD_HOLD, REWARD_FADE, REWARD_RISE = 0.92, 0.32, 0.019
 local TEAMS: { [string]: any } = {
 	Cowboys = { icon = "rbxassetid://96199143207068", color = Color3.fromRGB(255, 110, 84) },
 	Sheriffs = { icon = "rbxassetid://71979648450119", color = Color3.fromRGB(77, 176, 255) },
@@ -66,7 +72,7 @@ end
 local function hide()
 	if step then step:Disconnect() end
 	step = nil
-	gui.Aim.Visible, gui.Words.Visible, flash.Enabled = false, false, false
+	gui.Aim.Visible, gui.Words.Visible, gui.Reward.Visible, flash.Enabled = false, false, false, false
 	gui.Glow.ImageTransparency = 1
 end
 
@@ -86,6 +92,30 @@ local function drawWords(t: number, hold: number)
 	local label = content.Player
 	local half = label.TextBounds.X / math.max(label.AbsoluteSize.X, 1) * label.Size.X.Scale / 2
 	content.Icon.Position = UDim2.fromScale(0.5 - half - 0.03, label.Position.Y.Scale)
+end
+
+-- Kills pay only while a round is played and once your data has loaded, the same as on the server (ProgressService).
+local function pays(): boolean
+	local round = ReplicatedStorage:FindFirstChild("Round")
+	return round ~= nil and round:GetAttribute("State") == "Playing" and Players.LocalPlayer:GetAttribute("Level") ~= nil
+end
+
+-- Each line slams in from big, then both drift up and fade. `spot`: the crosshair, in pixels of the glow (the whole screen).
+local function drawReward(t: number, spot: Vector2)
+	local reward, screen = gui.Reward, gui.Glow.AbsoluteSize
+	for i, line in { reward.Stars, reward.XP } do
+		local u = (t - REWARD_AT - (i - 1) * REWARD_STEP) / REWARD_SLAM
+		line.Visible = u > 0
+		line.UIScale.Scale = curve(u, 0, 1.9, 0.6, 0.93, 1, 1)
+	end
+	local stars = reward.Stars -- the coin stands right after the number, whatever its length
+	stars.Coin.Position = UDim2.fromScale(stars.Label.TextBounds.X / math.max(stars.Label.AbsoluteSize.X, 1) + 0.03, 0.5)
+	local leaving = curve(t, REWARD_HOLD, 0, REWARD_HOLD + REWARD_FADE, 1)
+	reward.GroupTransparency = leaving
+	local gap, room = REWARD_GAP * screen.Y, REWARD_ROOM * reward.UIScale.Scale * screen.Y
+	local x = spot.X + gap
+	if x + room > screen.X then x = spot.X - gap - room end -- no room on the right: the other side of the crosshair
+	reward.Position = UDim2.fromOffset(x, spot.Y - REWARD_RISE * leaving * screen.Y)
 end
 
 local function begin(length: number, draw: (number) -> ())
@@ -162,6 +192,8 @@ local function showKill(victim: any)
 	-- Measured on screen, because on phones with a notch the two ScreenGuis start at different corners.
 	local spot = root and root.AbsolutePosition - gui.Glow.AbsolutePosition
 	gui.Aim.Position = if spot then UDim2.fromOffset(spot.X, spot.Y) else UDim2.fromScale(0.5, 0.5)
+	local aim: Vector2 = spot or gui.Glow.AbsoluteSize / 2
+	gui.Reward.Visible = pays()
 	gui.Aim.Visible, flash.Enabled = true, true
 
 	if typeof(victim.Character) == "Instance" then
@@ -203,6 +235,7 @@ local function showKill(victim: any)
 		end
 
 		drawWords(t, hold)
+		drawReward(t, aim)
 		-- The round drops in, then the cylinder turns one notch; a full one spins right round.
 		local drop = curve(t, 0.16, 0, 0.29, 1)
 		newRound.Size = UDim2.fromScale(2.6 - 1.4 * drop, 2.6 - 1.4 * drop)
@@ -222,6 +255,11 @@ function KillEffectsController.start()
 	end
 	gui.Aim.Spark:Destroy()
 	makeSounds()
+	for name, text in { Stars = `+{Progress.KillStars}`, XP = `+{Progress.KillXP} XP` } do
+		gui.Reward[name].Label.Text, gui.Reward[name].Shadow.Text = text, text
+	end
+	local rewardScale = Instance.new("UIScale")
+	rewardScale.Parent = gui.Reward
 
 	flash = Instance.new("ColorCorrectionEffect")
 	flash.Name = "KillFlash"
@@ -232,6 +270,7 @@ function KillEffectsController.start()
 	local function fit()
 		local scale = if gui.Glow.AbsoluteSize.Y < PHONE_HEIGHT then PHONE_SCALE else 1
 		gui.Words.Size = UDim2.fromScale(wordsSize.X.Scale * scale, wordsSize.Y.Scale * scale)
+		rewardScale.Scale = scale
 	end
 	gui.Glow:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()

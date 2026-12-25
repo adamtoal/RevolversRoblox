@@ -61,7 +61,7 @@ local player = Players.LocalPlayer
 local random = Random.new()
 local gui: any, menu: any, canvas: any, wheel: any, result: any, strip: any
 local menuInput: InputContext
-local testBar: ScreenGui
+local testBar: ScreenGui? = nil -- Studio only
 local mode = "" -- see enter
 local fromMenu = false -- where Done goes back to
 local asking = false -- waiting for the server
@@ -472,13 +472,11 @@ local function showCase(caseId: string)
 	end)
 end
 
--- From the HUD and the K key. False if there is no cases menu yet: outside Studio, until there is a shop.
-function CaseController.openMenu(): boolean
-	if gui == nil then return false end
-	if (player.PlayerGui :: any).Loadout.Menu.Visible then return true end
+-- From the HUD and the K key. caseId: the case to show, otherwise the last one.
+function CaseController.openMenu(caseId: string?)
+	if gui == nil or (player.PlayerGui :: any).Loadout.Menu.Visible then return end
 	enter("Menu")
-	showCase(CaseMenu.case)
-	return true
+	if caseId and caseId ~= CaseMenu.case then CaseMenu.choose(caseId) else showCase(CaseMenu.case) end
 end
 
 -- One case the player owns, with everything.
@@ -648,7 +646,7 @@ local function buildDragging()
 end
 
 local function render(dt: number)
-	testBar.Enabled = mode ~= "Menu" and mode ~= "Reels"
+	if testBar then testBar.Enabled = mode ~= "Menu" and mode ~= "Reels" end
 	if mode == "" then return end
 	for _, name in HIDE do
 		local other = player.PlayerGui:FindFirstChild(name)
@@ -711,7 +709,6 @@ local function buildTestButtons()
 end
 
 function CaseController.start()
-	if not RunService:IsStudio() then return end -- until there is a shop
 	gui = player:WaitForChild("PlayerGui"):WaitForChild("Cases")
 	menu = gui:WaitForChild("Menu")
 	canvas = menu:WaitForChild("Canvas")
@@ -739,7 +736,7 @@ function CaseController.start()
 	end)
 	buttonFx(result.Equip, function() Remotes.get("Equip"):FireServer("Revolvers", shownSkin) end)
 	player:GetAttributeChangedSignal("EquippedRevolvers"):Connect(refreshEquip)
-	buildTestButtons()
+	if RunService:IsStudio() then buildTestButtons() end
 	-- After CameraController (+1), before the skins' moving parts (+4).
 	RunService:BindToRenderStep("Cases", Enum.RenderPriority.Camera.Value + 3, render)
 

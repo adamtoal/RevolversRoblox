@@ -1,0 +1,128 @@
+--!strict
+-- Levels, Stars and daily quests (adamtoal). XP only makes levels, Stars are only money: neither ever gives the other. Amounts and the attributes the HUD reads: Config/Progress.
+-- Only listens to what RoundService publishes: RoundKills and RoundDeaths on players, State and Winner on ReplicatedStorage.Round.
+-- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, dailyCase = day (CaseService) }.
+-- Everything here changes the player's data in memory without yielding; PlayerDataService saves it with the rest.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
+
+local ProgressService = {}
+
+local seenKills: { [Player]: number } = {} -- of RoundKills, already rewarded. Plain table, cleared on leave
+
+function ProgressService.today(): number
+	return os.time() // Progress.DaySeconds
+end
+
+-- The saved progress, with anything missing filled in and the quests of an earlier day cleared.
+function ProgressService.of(data: any): any
+	if type(data.progress) ~= "table" then data.progress = {} end
+	local progress = data.progress
+	for _, name in { "xp", "stars", "day", "dailyCase" } do
+		if type(progress[name]) ~= "number" then progress[name] = 0 end
+	end
+	local today = ProgressService.today()
+	if progress.day < today or type(progress.quests) ~= "table" then
+		progress.day, progress.quests = today, {}
+	end
+	return progress
+end
+
+local function levelOf(xp: number): number
+	local level, needed = 1, Progress.FirstLevelXP
+	while xp >= needed do
+		xp -= needed
+		level += 1
+		needed += Progress.MoreXPPerLevel
+	end
+	return level
+end
+
+-- Shows the player what is in their data. Level goes last: the HUD waits for it.
+function ProgressService.publish(player: Player)
+	local profile = PlayerDataService.get(player)
+	if profile == nil then return end
+	local progress = ProgressService.of(profile.data)
+	player:SetAttribute("Stars", progress.stars)
+	player:SetAttribute("DailyCase", progress.dailyCase)
+	for _, quest in Progress.Quests do
+		player:SetAttribute("Quest_" .. quest.Id, progress.quests[quest.Id] or 0)
+	end
+	player:SetAttribute("Level", levelOf(progress.xp))
+end
+
+type Earned = { xp: number, stars: number, quests: { [string]: number } } -- quests: how much further each one is
+
+-- Adds what was earned, and pays for the quests it finished.
+local function earn(player: Player, earned: Earned)
+	local profile = PlayerDataService.get(player)
+	if profile == nil then return end
+	local progress = ProgressService.of(profile.data)
+	progress.xp += earned.xp
+	progress.stars += earned.stars
+	for _, quest in Progress.Quests do
+		local had = progress.quests[quest.Id] or 0
+		local has = math.min(had + (earned.quests[quest.Id] or 0), quest.Goal)
+		if had < quest.Goal and has == quest.Goal then progress.stars += quest.Stars end
+		progress.quests[quest.Id] = math.max(had, has)
+	end
+	PlayerDataService.markDirty(player)
+	ProgressService.publish(player)
+end
+
+local function onKills(player: Player)
+	local kills = (player:GetAttribute("RoundKills") or 0) :: number
+	local new = kills - (seenKills[player] or 0) -- below zero when a new round starts
+	seenKills[player] = kills
+	if new > 0 then earn(player, { xp = new * Progress.KillXP, stars = new * Progress.KillStars, quests = { Kills = new } }) end
+end
+
+-- ponytail: two people can still farm this together; add a per-day cap on match rewards if that shows up.
+local function onMatchEnd(winner: string)
+	for _, player in Players:GetPlayers() do
+		local fought = ((player:GetAttribute("RoundKills") or 0) :: number) + ((player:GetAttribute("RoundDeaths") or 0) :: number) > 0
+		if not fought then continue end
+		local won = player.Team ~= nil and (player.Team :: Team).Name == winner
+		earn(player, {
+			xp = Progress.MatchXP + (if won then Progress.WinXP else 0),
+			stars = Progress.MatchStars + (if won then Progress.WinStars else 0),
+			quests = { Matches = 1, Wins = if won then 1 else 0 },
+		})
+	end
+end
+
+function ProgressService.start()
+	local function watch(player: Player)
+		seenKills[player] = (player:GetAttribute("RoundKills") or 0) :: number
+		player:GetAttributeChangedSignal("RoundKills"):Connect(function() onKills(player) end)
+	end
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do watch(player) end
+	Players.PlayerRemoving:Connect(function(player) seenKills[player] = nil end)
+	PlayerDataService.onLoaded(ProgressService.publish)
+
+	task.spawn(function() -- a new day: new quests and a new free case
+		while true do
+			task.wait(Progress.DaySeconds - os.time() % Progress.DaySeconds + 1)
+			for _, player in Players:GetPlayers() do ProgressService.publish(player) end
+		end
+	end)
+
+	local round = ReplicatedStorage:WaitForChild("Round")
+	local startedAt = math.huge
+	round:GetAttributeChangedSignal("State"):Connect(function()
+		local state = round:GetAttribute("State")
+		if state == "Playing" then
+			startedAt = os.clock()
+		elseif state == "Ended" then
+			if os.clock() - startedAt >= Progress.MinMatchTime then onMatchEnd(round:GetAttribute("Winner") :: string) end
+			startedAt = math.huge
+		end
+	end)
+end
+
+return ProgressService

@@ -24,6 +24,7 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Case opening: server side, five 3D cases, wheel, nine reveal animations, reward screen. Studio only until there is a shop | `StarterGui.Cases`, `Assets.Cases`, `CaseService`, `CaseOdds`, `Config/Cases`, `CaseController`, `Ui/CaseStage`, `Ui/CaseBox`, `Ui/CaseOpenings`, `Ui/CaseSounds`, three remotes | on GitHub; needs a sync; tested solo |
 | Cases menu: owned cases, what's inside with odds, open 1, 3 or 5 at once. Studio only until there is a shop | `StarterGui.Cases`, `Ui/CaseMenu`, `Ui/CaseReels`, `Ui/CaseCards`, two more remotes | on GitHub; needs a sync; tested solo |
 | Lobby HUD: money, daily quests, Play, invite, menu buttons; levels in the player list; Settings and Shop in the top bar | `StarterGui.Hud`, `StarterGui.HudMessage`, `StarterGui.Scoreboard` (Level), `HudController`, `ScoreboardController`, `Config/Progress`, `Ui/InLobby`, `Packages/TopbarPlus` (not our code, MPL-2.0) | on GitHub; needs a sync; tested solo |
+| Levels, Stars, daily quests, daily case, buying cases with Stars. Opening cases is no longer Studio only; Robux still can't buy anything | `ProgressService`, `CaseService`, `Config/Progress`, two remotes; the kill reward next to the crosshair: `StarterGui.KillEffects.Reward`, `KillEffectsController` | on GitHub; needs a sync; tested solo |
 | `PlayerDataService`: new `saveNow(player)`, and one save at a time per player | `PlayerDataService` | on GitHub; needs a sync; tested solo; please review, it is your file |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
@@ -75,8 +76,10 @@ Temporary test copies in Studio, to be removed by adamtoal once this is synced (
 - The HUD shows while the character's `Armed` attribute is false. Please keep setting it.
 - Someone who ends a round in first person comes back to the saloon with the mouse locked and can't click the HUD. Please switch to third person in the lobby.
 
-**M6 - Levels, Stars, daily quests, daily case** - who builds the server side is not decided yet. The HUD already reads these player attributes
-(`src/shared/Config/Progress.luau`): `Level`, `Stars`, `Quest_Kills`, `Quest_Wins`, `Quest_Matches`. The quests' goals and rewards there are placeholders. The countdown ends at midnight UTC.
+**M6 - Levels, Stars, daily quests, daily case** - adamtoal builds this, server code included (decided 2026-12-24). Nothing to write for vrzxc, but `ProgressService` relies on:
+- `RoundKills` and `RoundDeaths` on players, set to 0 at round start, and `State` and `Winner` on `ReplicatedStorage.Round`, `Winner` set before `State` becomes `Ended`. Please keep these.
+- With M5: a player who stays in the lobby must keep `RoundKills` and `RoundDeaths` at 0, because one kill or death is what counts as having played.
+- To check together after the sync, with two players: a finished round pays XP and Stars, the winner gets more, quests move, and it is all still there after rejoining.
 
 ## Waiting on adamtoal's decisions
 - Which skins and deaths are free, their rarities and prices, and whether coins exist.

@@ -4,19 +4,20 @@
 
 return table.freeze({
 	RequestCooldown = 0.5, -- seconds between one player's requests (server rate limit)
+	BuyCooldown = 0.3, -- seconds between one player's purchases
 	MaxIdLength = 50, -- longer case names and request IDs are refused
 	History = 20, -- openings remembered per player, so a repeated request gets its old result back
 
 	OpenCounts = table.freeze({ 1, 3, 5 }), -- how many owned cases can be opened at once
 	GiveAmount = 5, -- of every case, for each press of the developers' Give button
 
-	-- Stars paid for a duplicate. PLACEHOLDERS: not decided, and nothing is paid until Stars exist.
+	-- Stars paid for a duplicate. PLACEHOLDERS: not decided.
 	DuplicateStars = table.freeze({ Common = 10, Rare = 25, Epic = 75, Legendary = 250, Mythic = 500 }) :: { [string]: number },
 
 	-- Model: its look, in ReplicatedStorage.Assets.Cases (the menu's picture and colours are attributes on it).
 	-- Odds: chance of each rarity. Any total works; a rarity without a skin left to win is skipped and the others
 	--   share its part. Skins of the same rarity are equally likely.
-	-- Price: only shown. Nothing can be bought yet.
+	-- Price: Stars buys one case. Robux is only shown, nothing can be bought with it yet.
 	-- PLACEHOLDERS: every name, odd and price, and the contents of all but Outlaw.
 	Cases = table.freeze({
 		Outlaw = table.freeze({

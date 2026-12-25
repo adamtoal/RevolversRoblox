@@ -13,11 +13,13 @@ local NAMES: { string } = {
 	"HitDebugLog", -- server -> one client, developer-only: (line) a diagnostics line to print in the tester's own Output.
 	"MapVote", -- client -> server: (mapName) a vote for one of the maps offered in ReplicatedStorage.Round (MapService).
 	"Equip", -- client -> server: (tab, itemName) tab "Revolvers" or "Eliminations"; checked by LoadoutService. Answered through the player attributes EquippedRevolvers / EquippedEliminations.
-	"OpenCase", -- client -> server, developers only for now: (caseId, method, requestId, count?) method "Owned", "Stars" or "Robux"; checked by CaseService.
+	"OpenCase", -- client -> server: (caseId, method, requestId, count?) method "Owned", or "Robux" (developers only for now); checked by CaseService.
 	"CaseOpened", -- server -> one client: (requestId, openings?, problem?) the saved results of OpenCase (a list), or why there are none.
 	"CaseState", -- server -> one client: (cases, skins) how many of each case the player owns, and the skins won. On join and after every change.
-	"GiveCases", -- client -> server, developers only: () a few of every case, to test.
-	"ResetCases", -- client -> server, developers only: () forget every case and every skin won from cases, to test again.
+	"ClaimDailyCase", -- client -> server: () the free case of today. Answered through CaseState and the player attribute DailyCase.
+	"BuyCase", -- client -> server: (caseId) one case for Stars; checked by CaseService. Answered through CaseState and the player attribute Stars.
+	"GiveCases", -- client -> server, developers only: () a few of every case and some Stars, to test.
+	"ResetCases", -- client -> server, developers only: () forget cases, skins won from them, level, Stars, quests and the daily case, to test again.
 }
 
 local folder: Folder

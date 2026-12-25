@@ -472,6 +472,11 @@ function LoadoutController.start()
 	buttonFx(canvas.Equip, equip)
 	for name in equipped do player:GetAttributeChangedSignal("Equipped" .. name):Connect(readEquipped) end
 	readEquipped()
+	local function showStars()
+		canvas.Coins.Label.Text = tostring(player:GetAttribute("Stars") or 0):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+	end
+	player:GetAttributeChangedSignal("Stars"):Connect(showStars)
+	showStars()
 	for _, button in canvas.Tabs:GetChildren() do
 		if button:IsA("GuiButton") then
 			button.Activated:Connect(function() if tab ~= button.Name then showTab(button.Name) end end)

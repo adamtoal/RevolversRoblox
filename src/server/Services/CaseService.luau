@@ -1,10 +1,12 @@
 --!strict
--- Opens cases (all case code, server included: adamtoal). The server decides everything; the client only plays the result.
+-- Gives, sells and opens cases (all case code, server included: adamtoal). The server decides everything; the client only plays the result.
 --   OpenCase(caseId, method, requestId, count?) -> the server picks, records, SAVES, and only then answers with
 --   CaseOpened(requestId, openings?, problem?). The roulette is just a show of that answer.
--- Methods: "Owned" uses up cases the player has, one or several at once (Cases.OpenCounts), and can give duplicates, turned
---   into Stars. "Stars" is the same without using up a case. "Robux" never gives a skin the player owns.
--- DEVELOPERS ONLY for now, and nothing is charged. Before real purchases: decide what a Robux case does when
+-- Methods: "Owned" uses up cases the player has, one or several at once (Cases.OpenCounts), and can give duplicates, paid
+--   back in Stars. "Robux" never gives a skin the player owns.
+-- Cases come from ClaimDailyCase (one free each UTC day) and BuyCase (for Stars, which can only be earned). Both change the
+--   player's data in one step without yielding, so what is paid and what is given are always saved together.
+-- "Robux" is for DEVELOPERS ONLY for now, and nothing is charged. Before real purchases: decide what a Robux case does when
 --   everything is owned, show CaseOdds before buying, and check PolicyService (docs/CASES.md).
 -- requestId is made by the client, new for every opening. Sending the same one again gives the same result back, never a
 --   second reward. The case used up, the rewards and their record are in one save, so there is never one without the others.
@@ -18,9 +20,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CaseOdds = require(Shared:WaitForChild("CaseOdds") :: ModuleScript)
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
+local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
+local ProgressService = require(script.Parent:WaitForChild("ProgressService") :: ModuleScript)
 
 export type Opening = {
 	id: string,
@@ -34,13 +38,14 @@ export type Opening = {
 	at: number, -- os.time()
 }
 
-local METHODS = { "Owned", "Stars", "Robux" }
+local METHODS = { "Owned", "Robux" }
 
 local CaseService = {}
 
 local random = Random.new()
 local busy: { [Player]: boolean } = {} -- plain tables, cleared on leave
 local lastRequestAt: { [Player]: number } = {}
+local lastBuyAt: { [Player]: number } = {}
 local unsaved: { [string]: boolean } = {} -- requests (by their first opening) recorded here but not confirmed in the DataStore yet
 
 -- The same people as the hit diagnostics: Studio, the game's owner, and the IDs listed in ServerStorage.
@@ -58,7 +63,7 @@ local function ownedSkins(data: any): { [string]: boolean }
 	return data.owned.Revolvers
 end
 
--- How many of each case the player has. Written by GiveCases for now, and by the shop later.
+-- How many of each case the player has.
 local function ownedCases(data: any): { [string]: number }
 	if type(data.cases) ~= "table" then data.cases = {} end
 	return data.cases
@@ -109,8 +114,7 @@ local function record(data: any, caseId: string, method: string, requestId: stri
 			at = os.time(),
 		}
 		owned[won.skin] = true
-		-- Stars go here once they exist: add opening.stars to the player's balance in this same `data`, so they are saved
-		-- with the opening and can't be paid twice.
+		ProgressService.of(data).stars += opening.stars -- in this same `data`: saved with the opening, never paid twice
 		table.insert(data.openings, opening)
 		table.insert(openings, opening)
 	end
@@ -140,9 +144,9 @@ function CaseService.open(player: Player, caseId: string, method: string, reques
 end
 
 local function onOpenCase(player: Player, caseId: unknown, method: unknown, requestId: unknown, count: unknown)
-	if not isDeveloper(player) then return end
 	if not validId(caseId) or not validId(requestId) or Cases.Cases[caseId] == nil then return end
 	if type(method) ~= "string" or not table.find(METHODS, method) then return end
+	if method == "Robux" and not isDeveloper(player) then return end
 	local many = if count == nil then 1 else count
 	if type(many) ~= "number" or not table.find(Cases.OpenCounts, many) or (many > 1 and method ~= "Owned") then return end
 	local now = os.clock()
@@ -152,31 +156,70 @@ local function onOpenCase(player: Player, caseId: unknown, method: unknown, requ
 	local openings, problem = CaseService.open(player, caseId :: string, method, requestId :: string, many)
 	if player.Parent then
 		sendState(player)
+		ProgressService.publish(player)
 		Remotes.get("CaseOpened"):FireClient(player, requestId, openings, problem)
 	end
 end
 
--- Developers: some of every case, to test with.
+-- One more of a case, once whatever it costs has been taken from the same data.
+local function giveCase(player: Player, data: any, caseId: string)
+	local cases = ownedCases(data)
+	cases[caseId] = (cases[caseId] or 0) + 1
+	PlayerDataService.markDirty(player)
+	sendState(player)
+	ProgressService.publish(player)
+end
+
+-- The free case of today. The menu sees the answer in the DailyCase attribute.
+local function onClaimDailyCase(player: Player)
+	local profile = PlayerDataService.get(player)
+	if profile == nil or not profile.saving then return end
+	local progress, today = ProgressService.of(profile.data), ProgressService.today()
+	if progress.dailyCase >= today then return end
+	progress.dailyCase = today
+	giveCase(player, profile.data, Progress.DailyCase)
+end
+
+-- One case for its price in Stars. The menu sees the answer in CaseState and the Stars attribute.
+local function onBuyCase(player: Player, caseId: unknown)
+	if not validId(caseId) or Cases.Cases[caseId] == nil then return end
+	local now = os.clock()
+	if now - (lastBuyAt[player] or -math.huge) < Cases.BuyCooldown then return end
+	lastBuyAt[player] = now
+	local profile = PlayerDataService.get(player)
+	if profile == nil or not profile.saving then return end
+	local progress, price = ProgressService.of(profile.data), Cases.Cases[caseId].Price.Stars
+	if progress.stars < price then return end
+	progress.stars -= price
+	giveCase(player, profile.data, caseId :: string)
+end
+
+-- Developers: some of every case and Stars, to test with.
 local function onGiveCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isDeveloper(player) or profile == nil then return end
 	local cases = ownedCases(profile.data)
 	for caseId in Cases.Cases do cases[caseId] = (cases[caseId] or 0) + Cases.GiveAmount end
+	ProgressService.of(profile.data).stars += Progress.GiveStars
 	PlayerDataService.markDirty(player)
 	sendState(player)
+	ProgressService.publish(player)
 end
 
--- Developers: forget every case and every skin won, to test again from nothing.
+-- Developers: forget every case and skin won, level, Stars, quests and the daily case, to test again from nothing.
 local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isDeveloper(player) or profile == nil or busy[player] then return end
 	profile.data.owned, profile.data.openings, profile.data.cases = {}, {}, {}
+	profile.data.progress = nil
 	PlayerDataService.markDirty(player)
 	sendState(player)
+	ProgressService.publish(player)
 end
 
 -- Mistakes in Config/Cases, said once in the server Output.
 local function checkConfig()
+	if Cases.Cases[Progress.DailyCase] == nil then warn(`[CaseService] no case "{Progress.DailyCase}" to give each day (Config/Progress)`) end
 	for caseId, case in Cases.Cases do
 		for _, skin in case.Skins do
 			local rarity = CaseOdds.rarity(skin)
@@ -194,9 +237,11 @@ end
 function CaseService.start()
 	checkConfig()
 	Players.PlayerRemoving:Connect(function(player)
-		busy[player], lastRequestAt[player] = nil, nil
+		busy[player], lastRequestAt[player], lastBuyAt[player] = nil, nil, nil
 	end)
 	Remotes.get("OpenCase").OnServerEvent:Connect(onOpenCase)
+	Remotes.get("ClaimDailyCase").OnServerEvent:Connect(onClaimDailyCase)
+	Remotes.get("BuyCase").OnServerEvent:Connect(onBuyCase)
 	Remotes.get("GiveCases").OnServerEvent:Connect(onGiveCases)
 	Remotes.get("ResetCases").OnServerEvent:Connect(onResetCases)
 	PlayerDataService.onLoaded(sendState)
