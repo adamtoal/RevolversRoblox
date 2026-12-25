@@ -59,8 +59,8 @@ end
 
 local function count(name: string): number
 	local n = 0
-	for _, choice in votes do
-		if choice == name then
+	for player, choice in votes do
+		if choice == name and player.Team then
 			n += 1
 		end
 	end
@@ -102,7 +102,7 @@ end
 
 local function onVote(player: Player, name: unknown)
 	if type(name) ~= "string" or #name > MAX_NAME_LENGTH then return end
-	if Round.state() ~= "Countdown" then return end
+	if Round.state() ~= "Countdown" or player.Team == nil then return end -- no team: still loading
 	if not table.find(options, name) then return end
 	local now = os.clock()
 	if now - (lastVoteAt[player] or -math.huge) < Match.MapVoteCooldown then return end

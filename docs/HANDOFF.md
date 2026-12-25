@@ -33,7 +33,7 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
 
-Temporary test copies in Studio, to be removed by adamtoal once this is synced (cases and HUD): `ReplicatedStorage.CaseTest`, `ServerScriptService.CaseTestServer`, `StarterPlayerScripts.CaseTestClient`. The old `OpenButton` in `StarterGui.Loadout` and `StarterGui.Cases` can go then too.
+Everything was synced into Studio on 2026-12-24 and the test copies are gone. The old `OpenButton` in `StarterGui.Loadout` and `StarterGui.Cases` can go then too.
 
 ## For vrzxc, in this order
 
@@ -72,7 +72,7 @@ Temporary test copies in Studio, to be removed by adamtoal once this is synced (
 - The server saves both.
 - `RevolverService` uses the equipped skin instead of the fixed `Base`; `Eliminated` also sends the killer's death name.
 
-**M5 - Play and the lobby** - not started. The HUD is ready; until this exists, Play only says what happens next.
+**M5 - Play and the lobby** - done 2026-12-24 (adamtoal), simulated players: everyone gets a team before a match, evened out; someone who joins mid-match has none and sees Play, which puts them in it; the lobby is always third person.
 - adamtoal's decision: players join whenever they want, also while a round is running. So nobody is put in a round by themselves any more:
   they stay in the lobby until they press Play, and Play during a round spawns them into it.
 - The HUD needs a way to ask for it (a remote) and something to read back (for example a player attribute). Tell adamtoal the names; `HudController.pressPlay` is the only place to change.

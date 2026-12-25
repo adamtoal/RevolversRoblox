@@ -1,5 +1,7 @@
 --!strict
 -- Teams, characters and spawning. Every player is a Cowboy or a Sheriff, never their own avatar.
+-- Between matches everyone gets a team by themselves. Someone who joins while a match runs has none and waits in the
+-- saloon: the `Play` remote puts them in that match, otherwise they are in the next one.
 -- Roblox's auto-spawning is off; this service spawns each player once they've finished loading, and
 -- again RespawnDelay seconds after they die: in the lobby (no gun) or, during a match, at the map (MapService).
 
@@ -10,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Match = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
+local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
 local MapService = require(script.Parent:WaitForChild("MapService") :: ModuleScript)
 
 -- Team name -> character model in ReplicatedStorage.Assets.Characters, and team colour.
@@ -24,6 +27,7 @@ local SpawnService = {}
 
 local teams: { [string]: Team } = {}
 local spawnCounts: { [Player]: number } = {} -- cleared on leave (not weak: Roblox can drop Instance keys early)
+local lastPlayAt: { [Player]: number } = {} -- cleared on leave
 local random = Random.new()
 
 local function ensureTeams()
@@ -54,10 +58,21 @@ local function assignTeam(player: Player)
 	end
 end
 
+-- Before a match (RoundService): a team for everyone who has loaded, and even teams after players left.
+function SpawnService.fillTeams()
+	for _, player in Players:GetPlayers() do
+		if player.Team == nil and player.Character then assignTeam(player) end
+	end
+	local cowboys, sheriffs = teams.Cowboys:GetPlayers(), teams.Sheriffs:GetPlayers()
+	local more, fewer = cowboys, teams.Sheriffs
+	if #sheriffs > #cowboys then more, fewer = sheriffs, teams.Cowboys end
+	for i = 1, math.abs(#cowboys - #sheriffs) // 2 do more[#more + 1 - i].Team = fewer end
+end
+
 local function livingEnemyPositions(player: Player): { Vector3 }
 	local positions = {}
 	for _, other in Players:GetPlayers() do
-		if other ~= player and other.Team ~= player.Team then
+		if other ~= player and other.Team and other.Team ~= player.Team then
 			local character = other.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -71,11 +86,10 @@ end
 
 -- A spawn part. In a match: the player's team (or "Any"), away from living enemies. In the lobby: any.
 local function chooseSpawn(player: Player, spawns: Instance, inLobby: boolean): BasePart?
-	if player.Team == nil then return nil end
 	local candidates: { BasePart } = {}
 	for _, part in spawns:GetChildren() do
 		local team = part:GetAttribute("Team")
-		if part:IsA("BasePart") and (inLobby or team == player.Team.Name or team == "Any") then
+		if part:IsA("BasePart") and (inLobby or team == (player.Team :: Team).Name or team == "Any") then
 			table.insert(candidates, part)
 		end
 	end
@@ -99,14 +113,15 @@ local function chooseSpawn(player: Player, spawns: Instance, inLobby: boolean): 
 	return candidates[random:NextInteger(1, math.min(SPAWN_CHOICES, #candidates))]
 end
 
--- Spawns (or respawns) the player: at the map's spawns with a revolver while a match is being played,
+-- Spawns (or respawns) the player: at the map's spawns with a revolver while they are in a match,
 -- otherwise in the lobby without one. The `Armed` attribute tells RevolverService which.
 function SpawnService.spawn(player: Player)
-	if player.Parent == nil or player.Team == nil then return end
-	local info = TEAMS[player.Team.Name]
+	if player.Parent == nil then return end
+	local team = player.Team
+	local info = TEAMS[if team then team.Name elseif random:NextInteger(1, 2) == 1 then "Cowboys" else "Sheriffs"]
 	local characters = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Characters")
 	local template = info and characters:FindFirstChild(info.character) :: Model?
-	local armed = Round.state() == "Playing"
+	local armed = team ~= nil and Round.state() == "Playing"
 	local spawns = if armed then MapService.matchSpawns() else MapService.lobbySpawns()
 	local spawnPart = spawns and chooseSpawn(player, spawns, not armed)
 	if template == nil or spawnPart == nil then
@@ -179,8 +194,17 @@ local function whenLoaded(player: Player, callback: () -> ())
 	end)
 end
 
-local function onPlayer(player: Player)
+local function onPlay(player: Player)
+	local now = os.clock()
+	if now - (lastPlayAt[player] or -math.huge) < Match.PlayCooldown then return end
+	lastPlayAt[player] = now
+	-- Between matches there is nothing to press: fillTeams takes everyone.
+	if player.Character == nil or player.Team or Round.state() ~= "Playing" then return end
 	assignTeam(player)
+	SpawnService.spawn(player)
+end
+
+local function onPlayer(player: Player)
 	whenLoaded(player, function()
 		SpawnService.spawn(player)
 	end)
@@ -189,9 +213,11 @@ end
 function SpawnService.start()
 	Players.CharacterAutoLoads = false
 	ensureTeams()
+	Remotes.get("Play").OnServerEvent:Connect(onPlay)
 	Players.PlayerAdded:Connect(onPlayer)
 	Players.PlayerRemoving:Connect(function(player)
 		spawnCounts[player] = nil
+		lastPlayAt[player] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)

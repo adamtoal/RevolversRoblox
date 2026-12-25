@@ -18,7 +18,7 @@ return table.freeze({
 	AllowedUserIds = table.freeze({} :: { number }),
 
 	Log = true, -- one Output line per shot (server window)
-	Draw = true, -- rays and boxes in Workspace.HitDebug
+	Draw = false, -- rays and boxes in Workspace.HitDebug
 	DrawLifetime = 5, -- seconds each drawing stays
 
 	-- Delay probe: how far in the past this client draws other characters.

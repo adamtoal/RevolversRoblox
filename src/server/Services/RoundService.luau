@@ -1,10 +1,11 @@
 --!strict
 -- The round loop (Team Deathmatch): Lobby -> Countdown -> Playing -> Ended -> Lobby.
 -- State lives in attributes on ReplicatedStorage.Round (see Shared/Round), so clients just read it.
+--   Only players with a team take part: the others joined during a match and wait in the lobby (SpawnService).
 --   Lobby: players are in the lobby without guns (SpawnService, MapService). Lasts until
---     Match.LobbyMinPlayers are on teams with at least one on each team.
+--     Match.LobbyMinPlayers are on teams, which are evened out.
 --   Countdown: Match.Countdown seconds in the lobby with the map vote (MapService) open; then the winning
---     map loads, and everyone respawns at their team's spawns there with a revolver.
+--     map loads, and everyone with a team respawns at their team's spawns there with a revolver.
 --   Playing: each elimination is one point for the killer's team (addKill, from ShotService).
 --     Ends at once when a team reaches Match.ScoreCap.TeamDeathmatch (that team wins), or after
 --     Match.RoundDuration seconds (more kills wins; equal scores are a draw).
@@ -54,6 +55,12 @@ end
 local function enoughPlayers(): boolean
 	local counts = teamCounts()
 	return counts.Cowboys + counts.Sheriffs >= Match.LobbyMinPlayers and counts.Cowboys > 0 and counts.Sheriffs > 0
+end
+
+-- Before a match: everyone gets a team first, evened out, so two players who ended up on one team can still start.
+local function canStart(): boolean
+	SpawnService.fillTeams()
+	return enoughPlayers()
 end
 
 local function score(team: string): number
@@ -111,6 +118,7 @@ local function streamWinnerSpot()
 	local spot = map and map:GetAttribute("WinnerSpot")
 	if typeof(spot) ~= "CFrame" then return end
 	for _, player in Players:GetPlayers() do
+		if player.Team == nil then continue end
 		task.spawn(pcall, player.RequestStreamAroundAsync, player, spot.Position, Match.SpawnStreamTimeout)
 	end
 end
@@ -139,13 +147,13 @@ local function runRound()
 	if folder:GetAttribute("State") ~= "Lobby" then
 		setState("Lobby")
 	end
-	waitState(enoughPlayers)
+	waitState(canStart)
 
 	-- The map vote is only open during the countdown, so the vote sign shows only once a match can start.
 	MapService.openVote()
 	setState("Countdown", Match.Countdown)
 	if waitState(function()
-		return not enoughPlayers()
+		return not canStart()
 	end) then
 		MapService.closeVote()
 		return -- someone left: back to the lobby

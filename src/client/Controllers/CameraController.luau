@@ -10,6 +10,7 @@
 -- Hits on the camera ray that aren't in front of the muzzle are skipped, so a wall between your face
 -- and the gun (gun poking past a corner) doesn't catch the shot.
 -- Scroll zooms the shoulder view between ZoomMin and ZoomMax; past ZoomMin it switches to first person.
+-- In the lobby it is always third person, so the mouse is free for the buttons; a match brings back the player's choice.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,6 +37,12 @@ CameraController.aimOverride = nil :: (() -> Vector3?)?
 local yaw = 0
 local pitch = 0
 local firstPerson = false
+local wantsFirst = false -- the player's choice, for matches
+
+local function inMatch(): boolean
+	local character = player.Character
+	return character ~= nil and character:GetAttribute("Armed") ~= false
+end
 
 function CameraController.isFirstPerson(): boolean
 	return firstPerson
@@ -55,9 +62,9 @@ local function onInputBegan(input: InputObject, processed: boolean)
 	if input.UserInputType == Enum.UserInputType.MouseButton2 then
 		turning = true
 	end
-	if processed then return end
+	if processed or not inMatch() then return end
 	if input.KeyCode == Camera.ToggleKey or input.KeyCode == Camera.ToggleGamepadKey then
-		firstPerson = not firstPerson
+		wantsFirst = not wantsFirst
 	end
 end
 
@@ -72,14 +79,14 @@ local function onInputChanged(input: InputObject, processed: boolean)
 		-- Scroll zooms the shoulder view; scrolling in past the closest distance switches to first person.
 		if input.Position.Z > 0 then
 			if not firstPerson then
-				if zoom - Camera.ZoomStep < Camera.ZoomMin then
-					firstPerson = true
-				else
+				if zoom - Camera.ZoomStep >= Camera.ZoomMin then
 					zoom -= Camera.ZoomStep
+				elseif inMatch() then
+					wantsFirst = true
 				end
 			end
 		elseif firstPerson then
-			firstPerson = false
+			wantsFirst = false
 			zoom = Camera.ZoomMin
 		else
 			zoom = math.min(zoom + Camera.ZoomStep, Camera.ZoomMax)
@@ -111,6 +118,7 @@ local function update(deltaTime: number)
 	local head = character and character:FindFirstChild("Head") :: BasePart?
 	if camera == nil or character == nil or head == nil then return end
 
+	firstPerson = wantsFirst and inMatch()
 	local gamepad = usingGamepad()
 	local centreAim = firstPerson or gamepad
 

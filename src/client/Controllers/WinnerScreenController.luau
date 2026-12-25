@@ -289,7 +289,7 @@ end
 local function show()
 	local winner = round:GetAttribute("Winner")
 	local title = TITLES[winner]
-	if shown or title == nil or loadoutMenu.Visible then return end
+	if shown or title == nil or loadoutMenu.Visible or me.Team == nil then return end -- no team: in the saloon, not in this match
 	shown, shownAt = true, os.clock()
 
 	local map = Workspace:FindFirstChild("Map")

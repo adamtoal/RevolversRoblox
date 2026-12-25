@@ -38,6 +38,7 @@ local moving: { Tween } = {}
 
 local function options(): { string }
 	local names = {}
+	if Players.LocalPlayer.Team == nil then return names end -- not in the match
 	for i = 1, MAX_CARDS do
 		local name = round:GetAttribute(`MapOption{i}`)
 		if type(name) ~= "string" then break end
@@ -202,6 +203,7 @@ function MapVoteController.start()
 		if name == "State" and round:GetAttribute("State") == "Countdown" and myVote == nil and #options() > 0 then setShown(true) end
 		MapVoteController.refresh()
 	end)
+	Players.LocalPlayer:GetPropertyChangedSignal("Team"):Connect(MapVoteController.refresh)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(MapVoteController.refresh)
 	RunService:BindToRenderStep("MapVote", Enum.RenderPriority.Camera.Value + 3, render)
 	MapVoteController.refresh()

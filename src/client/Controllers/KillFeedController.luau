@@ -17,6 +17,8 @@ local SEE_THROUGH, SHADOW = 0.2, 0.7 -- transparency of the names and gun, and o
 local OWN, NO_TEAM = Color3.new(1, 1, 1), Color3.fromRGB(243, 227, 211)
 local COLORS: { [string]: Color3 } = { Cowboys = Color3.fromRGB(255, 143, 118), Sheriffs = Color3.fromRGB(122, 204, 255) }
 
+local inLobby = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
+
 local KillFeedController = {}
 
 local gui: any, feed: any
@@ -87,7 +89,7 @@ function KillFeedController.start()
 	cover()
 
 	Remotes.get("Eliminated").OnClientEvent:Connect(function(killer: any, victim: any)
-		if killer and victim then add(killer, victim) end -- nil when one of them just left
+		if killer and victim and not inLobby() then add(killer, victim) end -- nil when one of them just left
 	end)
 end
 

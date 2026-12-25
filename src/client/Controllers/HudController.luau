@@ -22,6 +22,7 @@ local CaseController = require(script.Parent:WaitForChild("CaseController") :: M
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, and the quests start folded
+local ALONE_SHIFT = 0.385 -- of the Play row: how far the two round buttons move left without Play
 local SAY_TIME = 2 -- seconds a message stays
 local DAY = Progress.DaySeconds
 local ANSWER_WAIT = 5 -- seconds to wait for the daily case
@@ -60,12 +61,10 @@ local function soon(what: string): () -> ()
 	return function() say(`{what}: coming soon!`) end
 end
 
--- Until players can choose when to join, the round takes everyone (RoundService), so Play only says what happens next.
+-- Only for someone who joined while a match runs; the server answers by giving a team (SpawnService).
 local function pressPlay()
-	local state = round:GetAttribute("State")
-	say(if state == "Countdown" then "You're in! The match is about to start"
-		elseif state == "Lobby" then "You're in! Waiting for more players"
-		else "Joining a match that has started: coming soon!")
+	say("Joining the match!")
+	Remotes.get("Play"):FireServer()
 end
 
 local function invite()
@@ -177,6 +176,12 @@ local function refresh()
 		elseif state == "Lobby" then "Waiting for players"
 		else "Match in progress"
 
+	local canPlay = state == "Playing" and player.Team == nil
+	root.PlayRow.Play.Visible = canPlay
+	for _, button in { root.PlayRow.Face, root.PlayRow.Invite } do -- in the middle when Play isn't there
+		local at = button:GetAttribute("DesignPosition") :: Vector2
+		button.Position = UDim2.fromScale(at.X - (if canPlay then 0 else ALONE_SHIFT), at.Y)
+	end
 	root.PlayRow.Visible = not (phone and voting) -- the sign covers it there
 	local open = if questsOpen == nil then not phone else questsOpen
 	root.Quests.Visible = open and not voting
@@ -209,7 +214,7 @@ local function buildTopBar()
 	end
 end
 
--- Controller: d-pad down goes to Play, B leaves the buttons. (D-pad up goes to the top bar: TopbarPlus does that.)
+-- Controller: d-pad down goes to Play or the menu buttons, B leaves the buttons. (D-pad up goes to the top bar: TopbarPlus does that.)
 local function buildKeys()
 	local context = Instance.new("InputContext")
 	context.Name = "HudKeys"
@@ -220,7 +225,7 @@ local function buildKeys()
 		action.Pressed:Connect(pressed)
 	end
 	key("Enter", Enum.KeyCode.DPadDown, function()
-		if gui.Enabled and root.Visible and GuiService.SelectedObject == nil then GuiService.SelectedObject = root.PlayRow.Play end
+		if gui.Enabled and root.Visible and GuiService.SelectedObject == nil then GuiService.SelectedObject = if root.PlayRow.Play.Visible then root.PlayRow.Play else root.Bar.Loadout end
 	end)
 	key("Leave", Enum.KeyCode.ButtonB, function()
 		local selected = GuiService.SelectedObject

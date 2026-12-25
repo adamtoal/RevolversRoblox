@@ -99,8 +99,8 @@ local function simulateAbilities(player: Player, humanoid: Humanoid, root: BaseP
 		doubleJumped = false
 	end
 
-	-- No new abilities outside a match (Shared/Round.frozen); a roll already going finishes.
-	if alive and not busy and now >= readyAt and not Round.frozen() then
+	-- No new abilities outside a match (Shared/Round.frozen, or unarmed in the lobby); a roll already going finishes.
+	if alive and not busy and now >= readyAt and not Round.frozen() and (root.Parent :: Instance):GetAttribute("Armed") ~= false then
 		if jumpPressed and not grounded and not doubleJumped then
 			-- Upward speed that rises DoubleJumpHeight under the current gravity.
 			local v = root.AssemblyLinearVelocity
