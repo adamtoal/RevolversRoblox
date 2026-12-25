@@ -39,12 +39,5 @@ Both Rojo servers push into one place, and the last sync wins with no warning.
   made or a milestone finishes.
 
 ## Ownership
-Ask before editing files in the other person's area.
-
-| Area | Owner |
-|---|---|
-| Models, animations, maps, lighting (Studio and Blender) | adamtoal |
-| All code in `src/` except UI: combat, hit detection, movement, rounds, matchmaking, data | vrzxc |
-| `docs/ASSETS.md`: the names both sides rely on | both, agree before changing |
-| UI, and the code that goes with it | adamtoal |
-| Cases (`CaseService`, `CaseOdds`, `Config/Cases`, `CaseController`), server code included | adamtoal |
+Since 2026-12-24 adamtoal owns everything: all code, models, maps and UI. vrzxc stepped back and rarely contributes, but
+still has access: pull before syncing or pushing, and vrzxc must pull before running Rojo, or an old copy overwrites the place.

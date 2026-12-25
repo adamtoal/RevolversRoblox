@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Levels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Levels") :: ModuleScript) :: any
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 
 local ProgressService = {}
@@ -32,16 +33,6 @@ function ProgressService.of(data: any): any
 	return progress
 end
 
-local function levelOf(xp: number): number
-	local level, needed = 1, Progress.FirstLevelXP
-	while xp >= needed do
-		xp -= needed
-		level += 1
-		needed += Progress.MoreXPPerLevel
-	end
-	return level
-end
-
 -- Shows the player what is in their data. Level goes last: the HUD waits for it.
 function ProgressService.publish(player: Player)
 	local profile = PlayerDataService.get(player)
@@ -52,7 +43,8 @@ function ProgressService.publish(player: Player)
 	for _, quest in Progress.Quests do
 		player:SetAttribute("Quest_" .. quest.Id, progress.quests[quest.Id] or 0)
 	end
-	player:SetAttribute("Level", levelOf(progress.xp))
+	player:SetAttribute("XP", progress.xp)
+	player:SetAttribute("Level", (Levels.of(progress.xp)))
 end
 
 type Earned = { xp: number, stars: number, quests: { [string]: number } } -- quests: how much further each one is
@@ -67,7 +59,10 @@ local function earn(player: Player, earned: Earned)
 	for _, quest in Progress.Quests do
 		local had = progress.quests[quest.Id] or 0
 		local has = math.min(had + (earned.quests[quest.Id] or 0), quest.Goal)
-		if had < quest.Goal and has == quest.Goal then progress.stars += quest.Stars end
+		if had < quest.Goal and has == quest.Goal then
+			progress.stars += quest.Stars
+			player:SetAttribute("RoundQuestStars", ((player:GetAttribute("RoundQuestStars") or 0) :: number) + quest.Stars)
+		end
 		progress.quests[quest.Id] = math.max(had, has)
 	end
 	PlayerDataService.markDirty(player)
@@ -87,6 +82,7 @@ local function onMatchEnd(winner: string)
 		local fought = ((player:GetAttribute("RoundKills") or 0) :: number) + ((player:GetAttribute("RoundDeaths") or 0) :: number) > 0
 		if not fought then continue end
 		local won = player.Team ~= nil and (player.Team :: Team).Name == winner
+		player:SetAttribute("RoundBonus", if won then "Win" else "Played")
 		earn(player, {
 			xp = Progress.MatchXP + (if won then Progress.WinXP else 0),
 			stars = Progress.MatchStars + (if won then Progress.WinStars else 0),
@@ -118,6 +114,10 @@ function ProgressService.start()
 		local state = round:GetAttribute("State")
 		if state == "Playing" then
 			startedAt = os.clock()
+			for _, player in Players:GetPlayers() do -- for the winner screen: what this round paid besides the kills
+				player:SetAttribute("RoundBonus", nil)
+				player:SetAttribute("RoundQuestStars", nil)
+			end
 		elseif state == "Ended" then
 			if os.clock() - startedAt >= Progress.MinMatchTime then onMatchEnd(round:GetAttribute("Winner") :: string) end
 			startedAt = math.huge

@@ -181,4 +181,7 @@ Attributes on each model, for the menu: `Icon` (picture), `CardLight` and `CardD
 Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `State` becomes Ended, until it changes again.
 - Reads `Winner`, `EndsAt`, `CowboysScore`, `SheriffsScore` on `ReplicatedStorage.Round`, and per player `RoundKills`, `RoundDeaths`, `RoundStreak`
   and `EquippedRevolvers`.
+- `Board.Rewards` (hand-built, moved under the board by the code): what the round paid you, played by `Ui/RoundRewards`. `Back`, `Badge` (`Label`),
+  `Glow`, `Why`, `Stars`, `Coin`, `Bar` (`Fill`, `Flash`, `Label`). Reads your attributes `XP`, `RoundKills`, `RoundBonus` and `RoundQuestStars`.
+  Hidden when the round paid nothing or your data isn't loaded. Everything shrinks together when it would not fit the screen.
 - The best four of the winning team pose with their equipped revolver (two of each team in a draw). They are client-only copies.

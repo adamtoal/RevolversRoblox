@@ -5,6 +5,7 @@
 -- Where they pose: the CFrame attribute WinnerSpot on the map, a point on the ground facing the camera (docs/ASSETS.md).
 -- Stats: the player attributes RoundKills, RoundDeaths and RoundStreak if the server sets them. Otherwise they are
 -- counted here from the Eliminated remote, which misses whatever happened before this player joined.
+-- Under the board: what the round paid you (Ui/RoundRewards).
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -13,6 +14,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("RoundRewards") :: ModuleScript) :: any
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
 
 local LAST_KILL_TIME = 1.2 -- seconds the last elimination stays on screen before the camera cuts away
@@ -27,6 +29,9 @@ local CHARACTERS = { Cowboys = "Cowboy", Sheriffs = "Sheriff" }
 -- The board, in pixels of its 520x560 design.
 local WIDTH, HEIGHT = 520, 560
 local EDGE, HEADER, ROW, PANEL_GAP = 16, 58, 35, 14
+local REWARDS_GAP, REWARDS = 18, 122 -- the space above the rewards, and their height
+local COUNTDOWN_GAP, COUNTDOWN = 16, 28
+local ROOM = 0.9 -- of the screen height, for all of that; more rows than fit make it smaller
 
 -- Seen from the camera: right, up and towards it, in studs from WinnerSpot.
 local PLACES = { Vector3.new(0, 0, 0), Vector3.new(-4.9, 0, -2), Vector3.new(4.6, 0, -1.6), Vector3.new(-10.6, 0, -4.2) }
@@ -55,6 +60,7 @@ local made: { Instance } = {} -- everything to remove when the screen closes
 local joints: { { joint: any, pose: Vector3, phase: number } } = {}
 local shown = false
 local shownAt = 0
+local stopRewards: (() -> ())? = nil
 local due = 0 -- goes up whenever the round changes state, so an old delay knows to stop
 local spot: CFrame? = nil
 
@@ -211,7 +217,8 @@ local function place(frame: any, x: number, y: number, width: number, height: nu
 	frame.UIStroke.Thickness = frame:GetAttribute("Outline") / side
 end
 
-local function drawBoard(order: { string }, mine: number)
+-- Returns how tall everything is, in board heights.
+local function drawBoard(order: { string }, mine: number): number
 	local y, width, rows = EDGE, WIDTH - 2 * EDGE, 0
 	local function add(name: string): any
 		local item = gui.Templates[name]:Clone()
@@ -243,7 +250,16 @@ local function drawBoard(order: { string }, mine: number)
 		y += height + PANEL_GAP
 	end
 	place(board.Back, 0, 0, WIDTH, y - PANEL_GAP + EDGE)
-	board.Countdown.Position = UDim2.fromScale(0, (y + 22) / HEIGHT)
+	y += EDGE - PANEL_GAP
+
+	local lines = RoundRewards.lines()
+	if lines then
+		board.Rewards.Position = UDim2.fromScale(0, (y + REWARDS_GAP) / HEIGHT)
+		stopRewards = RoundRewards.play(board.Rewards, lines)
+		y += REWARDS_GAP + REWARDS
+	end
+	board.Countdown.Position = UDim2.fromScale(0, (y + COUNTDOWN_GAP) / HEIGHT)
+	return (y + COUNTDOWN_GAP + COUNTDOWN) / HEIGHT
 end
 
 ---------------------------------------------------------------- showing it
@@ -261,6 +277,8 @@ local function hide()
 	if not shown then return end
 	shown = false
 	gui.Enabled = false
+	if stopRewards then stopRewards() end
+	stopRewards = nil
 	for _, item in made do item:Destroy() end
 	table.clear(made)
 	table.clear(joints)
@@ -287,7 +305,7 @@ local function show()
 		for i = 1, math.min(#winners, #PLACES) do pose(winners[i], i, spot) end
 	end
 
-	drawBoard(if winner == "Sheriffs" then { "Sheriffs", "Cowboys" } else { "Cowboys", "Sheriffs" }, due)
+	local tall = drawBoard(if winner == "Sheriffs" then { "Sheriffs", "Cowboys" } else { "Cowboys", "Sheriffs" }, due)
 	coverOthers(true)
 	local label = gui.Root.Title
 	label.Text, label.TextColor3 = title.text, title.color
@@ -296,6 +314,7 @@ local function show()
 
 	local scale = if gui.Root.AbsoluteSize.Y < PHONE_HEIGHT then PHONE_SCALE else 1
 	local size, rest = board:GetAttribute("DesignSize") :: Vector2, board:GetAttribute("Rest") :: UDim2
+	scale = math.min(scale, ROOM / (tall * size.Y))
 	board.Size = UDim2.fromScale(size.X * scale, size.Y * scale)
 	board.Position = rest + UDim2.fromScale(0.5, 0)
 	task.delay(0.6, tween, board, 0.45, { Position = rest }, Enum.EasingStyle.Back)

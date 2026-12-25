@@ -1,6 +1,6 @@
 --!strict
 -- The lobby HUD (UI: adamtoal): money, daily quests, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
--- Hidden during a match. Settings and Shop are also in the top bar (Packages/TopbarPlus, not our code), which stays everywhere.
+-- Hidden during a match. Settings and Shop are also in the top bar (Packages/TopbarPlus, not our code), which only the winner screen hides.
 -- Reads the player attributes in Config/Progress (set by ProgressService and CaseService) and State, EndsAt on ReplicatedStorage.Round.
 
 local GuiService = game:GetService("GuiService")
@@ -160,7 +160,9 @@ end
 local function refresh()
 	local menus = player.PlayerGui :: any
 	local voting = menus.MapVote.Root.Sign.Visible
-	root.Visible = inLobby() and not menus.Loadout.Menu.Visible
+	local result = menus.WinnerScreen.Enabled
+	if Icon.topbarEnabled == result then Icon.setTopbarEnabled(not result) end
+	root.Visible = not result and inLobby() and not menus.Loadout.Menu.Visible
 	if not root.Visible then
 		local selected = GuiService.SelectedObject
 		if selected and selected:IsDescendantOf(root) then GuiService.SelectedObject = nil end
@@ -233,6 +235,7 @@ function HudController.start()
 	message = player.PlayerGui:WaitForChild("HudMessage") -- its own screen: Shop and Settings also answer inside the other menus
 	round = ReplicatedStorage:WaitForChild("Round")
 	player.PlayerGui:WaitForChild("Loadout"):WaitForChild("Menu")
+	player.PlayerGui:WaitForChild("WinnerScreen")
 	player.PlayerGui:WaitForChild("MapVote"):WaitForChild("Root"):WaitForChild("Sign")
 
 	buildQuests()

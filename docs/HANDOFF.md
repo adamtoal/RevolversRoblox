@@ -1,4 +1,6 @@
-# Hand-off for vrzxc
+# To do
+
+**2026-12-24: vrzxc stepped back. Everything below that says "for vrzxc" is now adamtoal's own list; the rest is history.**
 
 Running list, kept by adamtoal's Claude since 2026-12-22. It becomes one prompt for vrzxc's Claude, done in small milestones.
 Both sides' code is on GitHub since 2026-12-22.
@@ -25,6 +27,7 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Cases menu: owned cases, what's inside with odds, open 1, 3 or 5 at once. Studio only until there is a shop | `StarterGui.Cases`, `Ui/CaseMenu`, `Ui/CaseReels`, `Ui/CaseCards`, two more remotes | on GitHub; needs a sync; tested solo |
 | Lobby HUD: money, daily quests, Play, invite, menu buttons; levels in the player list; Settings and Shop in the top bar | `StarterGui.Hud`, `StarterGui.HudMessage`, `StarterGui.Scoreboard` (Level), `HudController`, `ScoreboardController`, `Config/Progress`, `Ui/InLobby`, `Packages/TopbarPlus` (not our code, MPL-2.0) | on GitHub; needs a sync; tested solo |
 | Levels, Stars, daily quests, daily case, buying cases with Stars. Opening cases is no longer Studio only; Robux still can't buy anything | `ProgressService`, `CaseService`, `Config/Progress`, two remotes; the kill reward next to the crosshair: `StarterGui.KillEffects.Reward`, `KillEffectsController` | on GitHub; needs a sync; tested solo |
+| Round rewards under the winner screen's board: XP bar, Stars, level up. The top bar and lobby HUD hide behind the winner screen | `StarterGui.WinnerScreen.Root.Board.Rewards`, `Ui/RoundRewards`, `WinnerScreenController`, `HudController`, `ProgressService`, `Shared/Levels` | on GitHub; tested in game 2026-12-24 |
 | `PlayerDataService`: new `saveNow(player)`, and one save at a time per player | `PlayerDataService` | on GitHub; needs a sync; tested solo; please review, it is your file |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
