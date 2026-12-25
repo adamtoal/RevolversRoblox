@@ -506,7 +506,7 @@ function LoadoutController.start()
 
 	-- After CameraController (+1) and before the skins' moving parts (+4).
 	RunService:BindToRenderStep("Loadout", Enum.RenderPriority.Camera.Value + 3, render)
-	ContentProvider:PreloadAsync({ gui, backdropGui })
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { gui, backdropGui, (ReplicatedStorage :: any).Assets.Revolvers, (ReplicatedStorage :: any).Assets.Effects.Skins }) -- or a gun is grey the first time
 end
 
 return LoadoutController

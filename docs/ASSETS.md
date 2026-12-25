@@ -7,8 +7,8 @@ In Studio so far: `Revolvers.Base`, both characters, the shot effects and the Ou
 ## Revolvers: `ReplicatedStorage.Assets.Revolvers.<SkinName>`
 Each skin is a Model. The first one is `Base`.
 
-- **Parts (MeshParts):** `Frame`, `Barrel`, `Cylinder`, `Cartridges`, `Crane`, `TriggerGuard`, `Trigger`,
-  `Hammer`, `Sights`, `Grip`, `Trim`
+- **Parts (MeshParts):** `Frame` (invisible: the root every joint and effect hangs on), `Body` (what you see of the
+  frame), `Barrel`, `Cylinder`, `Crane` (invisible), `TriggerGuard`, `Trigger`, `Hammer`, `Grip`.
 - **PrimaryPart:** `Frame`. All parts are non-colliding, massless and ignored by raycasts (`CanQuery` off).
 - **Attachments:**
   - `Grip`: goes in the right hand
@@ -28,6 +28,7 @@ Each skin is a Model. The first one is `Base`.
 - This relies on: the held gun being named `Revolver` in the character, the viewmodel being `CurrentCamera.Viewmodel` with a part named `Frame`,
   and the viewmodel being updated before `RenderPriority.Camera + 4`. Tell adamtoal before changing any of these.
 - Some parts of these guns have `Transparency = 1` on purpose. Do not reset it.
+- Card pictures (Loadout, cases, roulette) come from the `Icon` attribute on the skin. New look for a gun = new picture too.
 - Reload animations fit themselves to `Config.Combat.FireCooldown`, so that module and name must stay where they are.
 - Visual only: same muzzle, fire rate and hit checks as `Base`.
 

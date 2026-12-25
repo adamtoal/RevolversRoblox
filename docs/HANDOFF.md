@@ -9,7 +9,7 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | What | Where | Status |
 |---|---|---|
 | Death animations: Dramatic (default), Blowback, Spinout, Timber, Undertaker | `Assets.Effects.DeathEffects` | done: play in matches (M3) |
-| Four effect skins: Singularity, Hellmouth, Overcharge, HighRoller | `Assets.Revolvers` | done: can be equipped (M4) |
+| Four effect skins: Singularity, Hellmouth, Overcharge, HighRoller | `Assets.Revolvers` | done: can be equipped (M4). All five guns have new painted models since 2026-12-24; same names, joints and attachments, no code change needed |
 | Loadout menu | `StarterGui.Loadout`, `LoadoutController` | done: Equip works and saves (M4) |
 | Death preview fix: picking another death stops the old one | `LoadoutController`, `DeathEffects.play` now returns the copy | on GitHub |
 | Map vote sign | `StarterGui.MapVote`, `MapVoteController`, `Assets.MapCards` | on GitHub |
