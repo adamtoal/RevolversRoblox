@@ -1,13 +1,14 @@
 --!strict
 -- Opens cases (all case code, server included: adamtoal). The server decides everything; the client only plays the result.
---   OpenCase(caseId, method, requestId) -> the server picks, records, SAVES, and only then answers with
---   CaseOpened(requestId, opening?, problem?). The roulette is just a show of that answer.
--- Methods: "Stars" can give a duplicate, turned into Stars. "Robux" never gives a skin the player owns.
+--   OpenCase(caseId, method, requestId, count?) -> the server picks, records, SAVES, and only then answers with
+--   CaseOpened(requestId, openings?, problem?). The roulette is just a show of that answer.
+-- Methods: "Owned" uses up cases the player has, one or several at once (Cases.OpenCounts), and can give duplicates, turned
+--   into Stars. "Stars" is the same without using up a case. "Robux" never gives a skin the player owns.
 -- DEVELOPERS ONLY for now, and nothing is charged. Before real purchases: decide what a Robux case does when
 --   everything is owned, show CaseOdds before buying, and check PolicyService (docs/CASES.md).
 -- requestId is made by the client, new for every opening. Sending the same one again gives the same result back, never a
---   second reward. The reward and its record are in one save, so there is never one without the other.
--- Saved: data.owned.Revolvers[skin] = true, and data.openings, the latest Cases.History openings.
+--   second reward. The case used up, the rewards and their record are in one save, so there is never one without the others.
+-- Saved: data.cases[caseId] = how many, data.owned.Revolvers[skin] = true, and data.openings, the latest Cases.History openings.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -33,14 +34,14 @@ export type Opening = {
 	at: number, -- os.time()
 }
 
-local METHODS = { "Stars", "Robux" }
+local METHODS = { "Owned", "Stars", "Robux" }
 
 local CaseService = {}
 
 local random = Random.new()
 local busy: { [Player]: boolean } = {} -- plain tables, cleared on leave
 local lastRequestAt: { [Player]: number } = {}
-local unsaved: { [string]: boolean } = {} -- openings (by id) recorded here but not confirmed in the DataStore yet
+local unsaved: { [string]: boolean } = {} -- requests (by their first opening) recorded here but not confirmed in the DataStore yet
 
 -- The same people as the hit diagnostics: Studio, the game's owner, and the IDs listed in ServerStorage.
 local function isDeveloper(player: Player): boolean
@@ -57,80 +58,121 @@ local function ownedSkins(data: any): { [string]: boolean }
 	return data.owned.Revolvers
 end
 
--- Decides and records an opening in memory. Must never yield: that is what keeps two requests from mixing.
-local function record(data: any, caseId: string, method: string, requestId: string): (Opening?, string?)
-	if type(data.openings) ~= "table" then data.openings = {} end
-	for _, opening in data.openings do
-		if opening.request == requestId then return opening, nil end
-	end
+-- How many of each case the player has. Written by GiveCases for now, and by the shop later.
+local function ownedCases(data: any): { [string]: number }
+	if type(data.cases) ~= "table" then data.cases = {} end
+	return data.cases
+end
 
-	local owned = ownedSkins(data)
+local function sendState(player: Player)
+	local profile = PlayerDataService.get(player)
+	if profile and player.Parent then
+		Remotes.get("CaseState"):FireClient(player, ownedCases(profile.data), ownedSkins(profile.data))
+	end
+end
+
+-- Decides and records `count` openings in memory. Must never yield: that is what keeps two requests from mixing.
+local function record(data: any, caseId: string, method: string, requestId: string, count: number): ({ Opening }?, string?)
+	if type(data.openings) ~= "table" then data.openings = {} end
+	local openings: { Opening } = {}
+	for _, opening in data.openings do
+		if opening.request == requestId then table.insert(openings, opening) end
+	end
+	if #openings > 0 then return openings, nil end
+
+	local owned, cases = ownedSkins(data), ownedCases(data)
+	if method == "Owned" and (cases[caseId] or 0) < count then return nil, "NoCase" end
 	local without = nil
 	if method == "Robux" then
 		without = table.clone(owned)
 		without[Data.DefaultEquipped.Revolvers] = true
 	end
-	local won = CaseOdds.pick(CaseOdds.chances(caseId, without), random:NextNumber())
-	if won == nil then return nil, "OwnsEverything" end
+	local chances = CaseOdds.chances(caseId, without)
+	if #chances == 0 then return nil, "OwnsEverything" end
 
-	local duplicate = owned[won.skin] == true or won.skin == Data.DefaultEquipped.Revolvers
-	local opening: Opening = {
-		id = HttpService:GenerateGUID(false),
-		request = requestId,
-		case = caseId,
-		method = method,
-		skin = won.skin,
-		rarity = won.rarity,
-		duplicate = duplicate,
-		stars = if duplicate then Cases.DuplicateStars[won.rarity] or 0 else 0,
-		at = os.time(),
-	}
-	owned[won.skin] = true
-	-- Stars go here once they exist: add opening.stars to the player's balance in this same `data`, so they are saved
-	-- with the opening and can't be paid twice.
-	table.insert(data.openings, opening)
+	if method == "Owned" then
+		local left = cases[caseId] - count
+		cases[caseId] = if left > 0 then left else nil
+	end
+	for _ = 1, count do
+		local won = CaseOdds.pick(chances, random:NextNumber()) :: any
+		local duplicate = owned[won.skin] == true or won.skin == Data.DefaultEquipped.Revolvers
+		local opening: Opening = {
+			id = HttpService:GenerateGUID(false),
+			request = requestId,
+			case = caseId,
+			method = method,
+			skin = won.skin,
+			rarity = won.rarity,
+			duplicate = duplicate,
+			stars = if duplicate then Cases.DuplicateStars[won.rarity] or 0 else 0,
+			at = os.time(),
+		}
+		owned[won.skin] = true
+		-- Stars go here once they exist: add opening.stars to the player's balance in this same `data`, so they are saved
+		-- with the opening and can't be paid twice.
+		table.insert(data.openings, opening)
+		table.insert(openings, opening)
+	end
 	while #data.openings > Cases.History do table.remove(data.openings, 1) end
-	unsaved[opening.id] = true
-	return opening, nil
+	unsaved[openings[1].id] = true
+	return openings, nil
 end
 
--- Opens a case, or repeats an earlier answer. Returns the opening only once it is safely saved. Yields.
-function CaseService.open(player: Player, caseId: string, method: string, requestId: string): (Opening?, string?)
+-- Opens cases, or repeats an earlier answer. Returns the openings only once they are safely saved. Yields.
+function CaseService.open(player: Player, caseId: string, method: string, requestId: string, count: number): ({ Opening }?, string?)
 	if busy[player] then return nil, "Busy" end
 	local profile = PlayerDataService.get(player)
 	if profile == nil or not profile.saving then return nil, "NotLoaded" end -- a reward here would be lost
 
-	local opening, problem = record(profile.data, caseId, method, requestId)
-	if opening == nil then return nil, problem end
-	if unsaved[opening.id] then
+	local openings, problem = record(profile.data, caseId, method, requestId, count)
+	if openings == nil then return nil, problem end
+	local first = openings[1].id
+	if unsaved[first] then
 		busy[player] = true
 		local saved = PlayerDataService.saveNow(player)
 		busy[player] = nil
-		-- The reward stays recorded, and asking again with the same requestId saves and returns it.
+		-- The rewards stay recorded, and asking again with the same requestId saves and returns them.
 		if not saved then return nil, "NotSaved" end
-		unsaved[opening.id] = nil
+		unsaved[first] = nil
 	end
-	return opening, nil
+	return openings, nil
 end
 
-local function onOpenCase(player: Player, caseId: unknown, method: unknown, requestId: unknown)
+local function onOpenCase(player: Player, caseId: unknown, method: unknown, requestId: unknown, count: unknown)
 	if not isDeveloper(player) then return end
 	if not validId(caseId) or not validId(requestId) or Cases.Cases[caseId] == nil then return end
 	if type(method) ~= "string" or not table.find(METHODS, method) then return end
+	local many = if count == nil then 1 else count
+	if type(many) ~= "number" or not table.find(Cases.OpenCounts, many) or (many > 1 and method ~= "Owned") then return end
 	local now = os.clock()
 	if now - (lastRequestAt[player] or -math.huge) < Cases.RequestCooldown then return end
 	lastRequestAt[player] = now
 
-	local opening, problem = CaseService.open(player, caseId :: string, method, requestId :: string)
-	if player.Parent then Remotes.get("CaseOpened"):FireClient(player, requestId, opening, problem) end
+	local openings, problem = CaseService.open(player, caseId :: string, method, requestId :: string, many)
+	if player.Parent then
+		sendState(player)
+		Remotes.get("CaseOpened"):FireClient(player, requestId, openings, problem)
+	end
 end
 
--- Developers: forget every skin won, to test again from nothing.
+-- Developers: some of every case, to test with.
+local function onGiveCases(player: Player)
+	local profile = PlayerDataService.get(player)
+	if not isDeveloper(player) or profile == nil then return end
+	local cases = ownedCases(profile.data)
+	for caseId in Cases.Cases do cases[caseId] = (cases[caseId] or 0) + Cases.GiveAmount end
+	PlayerDataService.markDirty(player)
+	sendState(player)
+end
+
+-- Developers: forget every case and every skin won, to test again from nothing.
 local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isDeveloper(player) or profile == nil or busy[player] then return end
-	profile.data.owned, profile.data.openings = {}, {}
+	profile.data.owned, profile.data.openings, profile.data.cases = {}, {}, {}
 	PlayerDataService.markDirty(player)
+	sendState(player)
 end
 
 -- Mistakes in Config/Cases, said once in the server Output.
@@ -155,7 +197,9 @@ function CaseService.start()
 		busy[player], lastRequestAt[player] = nil, nil
 	end)
 	Remotes.get("OpenCase").OnServerEvent:Connect(onOpenCase)
+	Remotes.get("GiveCases").OnServerEvent:Connect(onGiveCases)
 	Remotes.get("ResetCases").OnServerEvent:Connect(onResetCases)
+	PlayerDataService.onLoaded(sendState)
 end
 
 return CaseService

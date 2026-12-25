@@ -1,7 +1,7 @@
 # Cases
 
 Owned by adamtoal, server code included. Milestones 1 to 5 (backend, roulette, the 3D case,
-reward reveal, final testing) passed solo on 2026-12-23; a real controller, a real phone and the synced version are still to be checked. Developers only until real purchases are designed.
+reward reveal, final testing) passed solo on 2026-12-23; a real controller, a real phone and the synced version are still to be checked. Milestone 6, the cases menu (built 2026-12-24), waits for the user's test. Developers only until real purchases are designed.
 
 ## Where things are
 | What | File |
@@ -9,7 +9,10 @@ reward reveal, final testing) passed solo on 2026-12-23; a real controller, a re
 | Cases, skins, odds, Stars for duplicates | `src/shared/Config/Cases.luau` |
 | Exact chance of every skin (server picks with it, client shows it) | `src/shared/CaseOdds.luau` |
 | Opening, ownership, duplicates, saving | `src/server/Services/CaseService.luau` |
-| Wheel, result screen, input, Studio test buttons | `src/client/Controllers/CaseController.luau` |
+| The menu: list of cases, what's inside, how many to open | `src/client/Ui/CaseMenu.luau` |
+| Several at once: the reels side by side | `src/client/Ui/CaseReels.luau` |
+| A skin's card: name, picture, rarity colours | `src/client/Ui/CaseCards.luau` |
+| Opening and closing, wheel, result screen, input, Studio test buttons | `src/client/Controllers/CaseController.luau` |
 | The openings, grouped by rarity | `src/client/Ui/CaseOpenings.luau` |
 | The case itself: lid, clasps, effects, the screen inside it | `src/client/Ui/CaseBox.luau` |
 | The case models | `ReplicatedStorage.Assets.Cases` (Studio only) |
@@ -18,22 +21,30 @@ reward reveal, final testing) passed solo on 2026-12-23; a real controller, a re
 | The look of the screen | `StarterGui.Cases` (Studio only) |
 
 To add a case, add an entry to `Config/Cases`; `Model` names its look. Models made so far: Outlaw, HighRoller, Hellfire, Frostbite, Mirage
-(only Outlaw is a real case yet). A new model also needs its colours in `LIGHT` and its effects in `dress`, both in `CaseBox`. A skin's rarity is the `Rarity` attribute on its model.
+(names, odds, prices and the contents of all but Outlaw are stand-ins). A new model also needs its colours in `LIGHT` and its effects in `dress`, both in `CaseBox`, and the attributes `Icon`, `CardLight` and `CardDark` on it for the menu. A skin's rarity is the `Rarity` attribute on its model.
 
 ## How an opening works
-1. The client sends `OpenCase(caseId, method, requestId)`: method `Stars` or `Robux`, requestId new for every opening.
-2. The server picks the skin and writes the reward and the opening into the player's data in one step, saves, then answers
-   `CaseOpened(requestId, opening?, problem?)`. The animation only shows this answer.
+1. The client sends `OpenCase(caseId, method, requestId, count?)`: method `Owned`, `Stars` or `Robux`, requestId new for every request,
+   count 1, 3 or 5 (more than 1 only with `Owned`).
+2. The server takes the cases, picks the skins and writes it all into the player's data in one step, saves, then answers
+   `CaseOpened(requestId, openings?, problem?)`, openings being a list. The animation only shows this answer.
 3. The same requestId always gives the same result back, never a second reward (the last 20 are remembered).
 
-Problems: `Busy`, `NotLoaded` (the player's data isn't saving, so a reward would be lost), `NotSaved` (recorded; ask again with the
+`CaseState(cases, skins)` tells a player how many of each case they own and which skins they won: on join and after every change.
+
+Problems: `NoCase` (not enough of that case), `Busy`, `NotLoaded` (the player's data isn't saving, so a reward would be lost), `NotSaved` (recorded; ask again with the
 same requestId), `OwnsEverything` (Robux method). Requests that come too fast or are malformed get no answer.
 
+- `Owned`: uses up cases the player has. What the menu does. Can give a duplicate, like `Stars`.
 - `Stars`: can give a skin the player owns; `opening.duplicate` and `opening.stars` say so. Stars are not paid out yet.
 - `Robux`: skins the player owns, and Classic, are taken out first and the others share their odds. No charge exists yet.
 
-Saved in the player's record: `data.owned.Revolvers[skin] = true` and `data.openings`. The Loadout still allows every skin
+Saved in the player's record: `data.cases[caseId]` = how many, `data.owned.Revolvers[skin] = true` and `data.openings`. The Loadout still allows every skin
 (`LoadoutService.owns`).
+
+## The menu
+The Cases button under Loadout, or K. One case plays the whole opening; ×3 and ×5 play quick reels side by side, with Skip and
+"Open again". The count buttons show from two cases up. The buy buttons only show prices until there is a shop.
 
 ## The case on screen
 It drops in while the server answers, then the clasps flip, the front falls open and the camera pushes into the screen inside, where
@@ -48,12 +59,16 @@ A random one for the reward's rarity, never the same twice in a row. To add one,
 
 Then the gun shoots a pop-up target three times with the skin's own shot and impact; the star button fires it again.
 
-## Studio test buttons (bottom left)
-`Open` is a real opening like a Stars case. `Rare`, `Epic`, `Legendary` show that tier's openings in turn and save nothing (the
-second one is shown as a duplicate). `Cases` plays the next case model with a made-up reward and saves nothing. `Forget` forgets every skin won.
+## Studio test buttons (right side)
+`Give` gives 5 of every case. `Rare`, `Epic`, `Legendary` show that tier's openings in turn and save nothing (the
+second one is shown as a duplicate). `Cases` plays the next case model with a made-up reward and saves nothing. `Forget` forgets every case and every skin won.
+
+## Decided 2026-12-24 (user)
+The menu stays as it is: cases are owned and can pile up, and both buy buttons stay. Each case has one price, Robux or the in-game currency.
+What goes in each case is decided once there are more skins.
 
 ## Still undecided
-Final odds, Stars for duplicates, the case's name, Common skins (none exist, so 67.5 / 25 / 7.5 now), and what a Robux case does when
+Prices, what is in each case, final odds, Stars for duplicates, the cases' names, Common skins (none exist, so 67.5 / 25 / 7.5 now), and what a Robux case does when
 everything is owned.
 
 ## Before real purchases (Roblox rules, checked 2026-12-23)

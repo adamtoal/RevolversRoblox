@@ -101,7 +101,15 @@ Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/Ma
 - A map's picture and shown name: attributes `Icon` and `DisplayName` on `ReplicatedStorage.Assets.MapCards.<MapName>` (same name as the map).
   Without them the card shows a plain sunset and the map's own name.
 
+## Lobby HUD: `StarterGui.Hud`, `StarterGui.HudMessage`
+Driven by `HudController`. `Root` holds the blocks `Money`, `Next`, `Quests`, `Daily`, `PlayRow` (`Play`, `Face`, `Invite`) and `Bar` (one button per menu,
+each with `Icon`, `Label`, `Badge`). Every block has the attributes `DesignSize` and `DesignPosition` (what the code uses: change these, not Size and Position),
+and optionally `PhonePosition`. `Templates.Quest` is one quest row; attributes on `Templates` with a quest's Id are its picture.
+`HudMessage.Pill`: short messages, above every menu. Settings and Shop in the top bar use the pictures of the same buttons in `Bar`.
+Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, Ranked 125750249660284, Shop 107328765909458, Settings 134833050363778, Wins 124221285914035, Stars coin 99275480082336.
+
 ## Scoreboard: `StarterGui.Scoreboard`
+In the lobby each row shows `Level`; the badge pictures are the attributes `Level1`, `Level2`, `Level3` on `Templates` (green from 1, blue from 25, purple from 50: `Config/Progress`).
 Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/ScoreboardController`. Replaces Roblox's player list.
 - Right side: player names, split into Cowboys and Sheriffs while `State` is Playing or Ended, one "Players" list otherwise.
 - Top centre, only while Playing or Ended: the timer, both team scores and the score to win (`Match.ScoreCap.TeamDeathmatch`).
@@ -159,10 +167,14 @@ ClaspL, ClaspR, Emblem, ...), `At` (its middle) and `Hinge` (what it turns aroun
 | Frostbite | 140061022347165 | 131960102814546 |
 | Mirage | 87005631834845 | 112452914591209 |
 
-## Case opening: `StarterGui.Cases`
+Attributes on each model, for the menu: `Icon` (picture), `CardLight` and `CardDark` (its card's colours).
+
+## Cases menu and opening: `StarterGui.Cases`
 `Menu`: `Dim`, `Drag`, `BarTop`, `BarBottom`, `Flash`, `Canvas` with `Preview`, `Fx`, `Wheel` (`Case`, `Window.Strip`,
 `Notch`, `Bullet`, `Scale`) and `Result` (`ItemName`, `Tags.Rarity/New/Duplicate`, `Hint`, `Fire`, `Equip`, `Done`).
-`Templates`: `Card`, `Backdrop`. Positions, sizes and colours are free to change; names are not.
+`Browse` (the menu): `Drag`, `Canvas` with `Preview`, `Back`, `Left.List`, `Right.List`, `Hint`, `ItemName`, `Own`, `Count1/3/5`, `Open`, `BuyStars`,
+`BuyRobux`. `Reels` (several at once): `Canvas` with `Title`, `Box.List`, `Line`, `Skip`, `Again`, `Done`.
+`Templates`: `Card`, `CaseCard`, `Section`, `SkinCard`, `Reel`, `Backdrop`. Positions, sizes and colours are free to change; names are not.
 
 ## Winner screen: `StarterGui.WinnerScreen`
 Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `State` becomes Ended, until it changes again.

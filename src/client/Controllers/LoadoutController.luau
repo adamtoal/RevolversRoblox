@@ -209,7 +209,7 @@ local function render(deltaTime: number)
 	-- Put STAGE in the middle of the Preview area, far enough back for the item to fit in it.
 	local view = camera.ViewportSize
 	local area = canvas.Preview
-	local size, middle = area.AbsoluteSize, area.AbsolutePosition + area.AbsoluteSize / 2 - menu.AbsolutePosition
+	local size, middle = area.AbsoluteSize, area.AbsolutePosition + area.AbsoluteSize / 2 - menu.AbsolutePosition + (view - menu.AbsoluteSize) / 2 -- the view leaves out a phone's notch, the menu doesn't
 	local tan = math.tan(math.rad(FIELD_OF_VIEW / 2))
 	local distance = math.max(spec.fit.X / (size.X / view.Y), spec.fit.Y / (size.Y / view.Y)) / (2 * tan)
 	local studs = 2 * distance * tan / view.Y -- per pixel
@@ -376,7 +376,6 @@ local function setOpen(open: boolean)
 	isOpen = open
 	menuInput.Enabled = open
 	menu.Visible = open
-	gui.OpenButton.Visible = not open
 	backdropGui.Enabled = open
 	GuiService.TouchControlsEnabled = not open
 	local crosshair = player.PlayerGui:FindFirstChild("Crosshair")
@@ -391,6 +390,8 @@ local function setOpen(open: boolean)
 		GuiService.SelectedObject = nil
 	end
 end
+
+function LoadoutController.openMenu() setOpen(true) end -- from the HUD
 
 local function newAction(context: InputContext, name: string, kind: Enum.InputActionType, keys: { Enum.KeyCode }): InputAction
 	local action = Instance.new("InputAction")
@@ -466,7 +467,6 @@ function LoadoutController.start()
 	buildStage()
 	buildInput()
 
-	buttonFx(gui.OpenButton, function() setOpen(true) end)
 	buttonFx(canvas.Back, function() setOpen(false) end)
 	buttonFx(canvas.Fire, fire)
 	buttonFx(canvas.Equip, equip)
@@ -501,7 +501,6 @@ function LoadoutController.start()
 
 	-- After CameraController (+1) and before the skins' moving parts (+4).
 	RunService:BindToRenderStep("Loadout", Enum.RenderPriority.Camera.Value + 3, render)
-	gui.OpenButton.Visible = true
 	ContentProvider:PreloadAsync({ gui, backdropGui })
 end
 

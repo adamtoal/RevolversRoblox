@@ -21,6 +21,7 @@ local BACKDROP_DISTANCE = 60
 local RAY_DISTANCE = 46 -- from the camera; behind the gun
 local RAYS = 14
 local FIT = Vector2.new(2.9, 2) -- studs that must stay visible around the gun
+local CASE_FIT = Vector2.new(6.2, 5.2) -- the same for a case in the menu
 local GUN_CENTRE = Vector3.new(0, 0.22, -0.85) -- middle of a revolver, from its Frame
 local VIEW = Vector2.new(-0.28, -0.14) -- resting yaw and pitch
 local TILT = 1.2 -- how far it can be tilted
@@ -37,6 +38,7 @@ end
 CaseStage.shot = resting()
 CaseStage.yaw, CaseStage.pitch, CaseStage.spin = 0, 0, 0 -- the player's own turning
 CaseStage.screenWidth = 0 -- pixels, of the screen inside the case
+CaseStage.browse = false -- the case is on show in the menu, to be turned like a gun
 CaseStage.free = false -- the player may turn it, and it sways by itself
 
 local folder: Folder, backdrop: BasePart, backdropGui: any, plane: Part, sun: any, grade: ColorCorrectionEffect
@@ -199,9 +201,10 @@ function CaseStage.step(dt: number, menu: any, area: GuiObject)
 	local sway = math.sin((clock - touchedAt) * 0.8) * 0.22 * rest
 
 	local view = camera.ViewportSize
-	local size, middle = area.AbsoluteSize, area.AbsolutePosition + area.AbsoluteSize / 2 - menu.AbsolutePosition
+	local size, middle = area.AbsoluteSize, area.AbsolutePosition + area.AbsoluteSize / 2 - menu.AbsolutePosition + (view - menu.AbsoluteSize) / 2 -- the view leaves out a phone's notch, the menu doesn't
 	local tan = math.tan(math.rad(FIELD_OF_VIEW / 2))
-	local distance = math.max(FIT.X / (size.X / view.Y), FIT.Y / (size.Y / view.Y)) / (2 * tan) * shot.zoom
+	local fit = if CaseStage.browse then CASE_FIT else FIT
+	local distance = math.max(fit.X / (size.X / view.Y), fit.Y / (size.Y / view.Y)) / (2 * tan) * shot.zoom
 	local studs = 2 * distance * tan / view.Y -- per pixel
 	-- Close-ups are framed around the middle of the screen, the resting view around the area.
 	local settle = math.clamp((shot.zoom - 0.5) * 2, 0, 1)
@@ -210,7 +213,9 @@ function CaseStage.step(dt: number, menu: any, area: GuiObject)
 	local orbit = CFrame.new(STAGE) * base * CFrame.new(shot.x, shot.y, 0)
 		* CFrame.Angles(0, VIEW.X + CaseStage.yaw + shot.yaw + sway, 0) * CFrame.Angles(VIEW.Y + CaseStage.pitch + shot.pitch, 0, 0)
 	local cameraCFrame = orbit * CFrame.new(-offset) * CFrame.new(math.sin(clock * 91) * shake, math.cos(clock * 77) * shake, 0) * CFrame.Angles(0, 0, shot.roll)
-	if CaseBox.shown() then -- the case has the stage; the gun isn't out yet
+	if CaseBox.shown() and CaseStage.browse then
+		CaseBox.step(clock, CFrame.new(STAGE) * base * CFrame.new(0, -0.4, 0) * CFrame.Angles(0, math.pi, 0))
+	elseif CaseBox.shown() then -- the case has the stage; the gun isn't out yet
 		local place = CFrame.new(STAGE) * base * CFrame.Angles(0, math.pi, 0)
 		CaseBox.step(clock, place)
 		local from, width = CaseBox.camera(clock, view, menu.Canvas.AbsoluteSize.Y, tan, not still)
@@ -262,6 +267,7 @@ function CaseStage.clear()
 	gun, target = nil, nil
 	CaseStage.shot = resting()
 	CaseStage.yaw, CaseStage.pitch, CaseStage.spin, CaseStage.free = 0, 0, 0, false
+	CaseStage.browse = false
 	touchedAt = clock
 end
 

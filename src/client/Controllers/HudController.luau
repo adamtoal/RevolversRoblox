@@ -1,0 +1,213 @@
+--!strict
+-- The lobby HUD (UI: adamtoal): money, daily quests, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
+-- Hidden during a match. Settings and Shop are also in the top bar (Packages/TopbarPlus, not our code), which stays everywhere.
+-- Reads the player attributes in Config/Progress and State, EndsAt on ReplicatedStorage.Round.
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SocialService = game:GetService("SocialService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Client = script.Parent.Parent
+local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
+local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
+local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
+local CaseMenu = require(Client.Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
+local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
+local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
+
+local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, and the quests start folded
+local SAY_TIME = 2 -- seconds a message stays
+local DAY = 86400
+local TOPBAR_ORDER = 30 -- above every menu (Cases is 25)
+local HOVER, PRESS = 1.1, 0.94 -- size of a menu button's picture
+local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+local HudController = {}
+
+local player = Players.LocalPlayer
+local gui: any, root: any, message: any, round: any
+local rows: { [string]: any } = {}
+local topIcons: { [string]: any } = {}
+local questsOpen: boolean? = nil -- nil until the player presses Quests: open, except on a phone
+local phone = false
+local said = 0
+
+local function commas(n: number): string
+	return (tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+end
+
+local function say(text: string)
+	said += 1
+	local mine, pill = said, message.Pill
+	pill.Label.Text, pill.Visible = text, true
+	task.delay(SAY_TIME, function()
+		if mine == said then pill.Visible = false end
+	end)
+end
+
+local function soon(what: string): () -> ()
+	return function() say(`{what}: coming soon!`) end
+end
+
+-- Until players can choose when to join, the round takes everyone (RoundService), so Play only says what happens next.
+local function pressPlay()
+	local state = round:GetAttribute("State")
+	say(if state == "Countdown" then "You're in! The match is about to start"
+		elseif state == "Lobby" then "You're in! Waiting for more players"
+		else "Joining a match that has started: coming soon!")
+end
+
+local function invite()
+	local ok, can = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
+	if ok and can then
+		SocialService:PromptGameInvite(player)
+	else
+		say("You can't invite friends right now")
+	end
+end
+
+local function badge(frame: any, count: number)
+	frame.Visible = count > 0
+	frame.Label.Text = if count > 99 then "99+" else tostring(count)
+end
+
+local function menuButton(button: any, pressed: () -> ())
+	local scale = button.Icon.UIScale
+	local function to(size: number) return function() TweenService:Create(scale, QUICK, { Scale = size }):Play() end end
+	button.MouseEnter:Connect(to(HOVER))
+	button.MouseLeave:Connect(to(1))
+	button.SelectionGained:Connect(to(HOVER))
+	button.SelectionLost:Connect(to(1))
+	button.MouseButton1Down:Connect(to(PRESS))
+	button.MouseButton1Up:Connect(to(1))
+	button.Activated:Connect(pressed)
+end
+
+local function buildQuests()
+	local template = gui.Templates.Quest
+	for i, quest in Progress.Quests do
+		local row = template:Clone()
+		row.Name, row.Visible = quest.Id, true
+		row.Position += UDim2.fromScale(0, (i - 1) * template:GetAttribute("Step"))
+		row.Label.Text, row.Reward.Text = quest.Text, `+{quest.Stars}`
+		row.Icon.Image = gui.Templates:GetAttribute(quest.Id) or ""
+		row.Parent = root.Quests
+		rows[quest.Id] = row
+	end
+end
+
+local function fit()
+	phone = gui.Root.AbsoluteSize.Y < PHONE_HEIGHT
+	local scale = if phone then PHONE_SCALE else 1
+	for _, block in root:GetChildren() do
+		local size: Vector2, at: Vector2 = block:GetAttribute("DesignSize"), block:GetAttribute("DesignPosition")
+		if phone then at = block:GetAttribute("PhonePosition") or at end
+		block.Size, block.Position = UDim2.fromScale(size.X * scale, size.Y * scale), UDim2.fromScale(at.X, at.Y)
+	end
+	for name, icon in topIcons do icon:setLabel(if phone then "" else name) end -- no room next to the money
+end
+
+local function refresh()
+	local menus = player.PlayerGui :: any
+	local voting = menus.MapVote.Root.Sign.Visible
+	root.Visible = inLobby() and not menus.Loadout.Menu.Visible
+	if not root.Visible then
+		local selected = GuiService.SelectedObject
+		if selected and selected:IsDescendantOf(root) then GuiService.SelectedObject = nil end
+		return
+	end
+
+	root.Money.Label.Text = commas(player:GetAttribute("Stars") or 0)
+	local state = round:GetAttribute("State")
+	local left = math.max(math.ceil((round:GetAttribute("EndsAt") or 0) - Workspace:GetServerTimeNow()), 0)
+	root.Next.Visible = not voting -- the vote sign has its own timer
+	root.Next.Label.Text = if state == "Countdown" then `Match starts in <font color="#ffd257">0:{string.format("%02d", left)}</font>`
+		elseif state == "Lobby" then "Waiting for players"
+		else "Match in progress"
+
+	root.PlayRow.Visible = not (phone and voting) -- the sign covers it there
+	local open = if questsOpen == nil then not phone else questsOpen
+	root.Quests.Visible = open and not voting
+	root.Daily.Visible = not voting and not (phone and open)
+	local rest = DAY - math.floor(Workspace:GetServerTimeNow()) % DAY -- quests change at midnight UTC
+	root.Quests.Time.Text = string.format("%02d:%02d:%02d", rest // 3600, rest // 60 % 60, rest % 60)
+	local done = 0
+	for _, quest in Progress.Quests do
+		local row, progress = rows[quest.Id], math.clamp(player:GetAttribute("Quest_" .. quest.Id) or 0, 0, quest.Goal)
+		row.Count.Text = `{progress} / {quest.Goal}`
+		row.Bar.Fill.Size, row.Bar.Fill.Visible = UDim2.fromScale(progress / quest.Goal, 1), progress > 0
+		row.Bar.Fill.Full.Enabled, row.Bar.Fill.Partly.Enabled = progress == quest.Goal, progress < quest.Goal
+		if progress == quest.Goal then done += 1 end
+	end
+	badge(root.Bar.Quests.Badge, done)
+	badge(root.Bar.Cases.Badge, CaseMenu.total())
+end
+
+local function buildTopBar()
+	Icon.setDisplayOrder(TOPBAR_ORDER)
+	Icon.modifyBaseTheme({
+		{ "IconLabel", "FontFace", Font.fromEnum(Enum.Font.FredokaOne) },
+		{ "IconLabel", "TextSize", 17 },
+		{ "IconImageScale", "Value", 0.8 },
+	})
+	for i, name in { "Settings", "Shop" } do
+		local icon = Icon.new():setName(name):setLabel(name):setImage(root.Bar[name].Icon.Image):setOrder(i):align("Left"):oneClick()
+		icon:bindEvent("selected", soon(name))
+		topIcons[name] = icon
+	end
+end
+
+-- Controller: d-pad down goes to Play, B leaves the buttons. (D-pad up goes to the top bar: TopbarPlus does that.)
+local function buildKeys()
+	local context = Instance.new("InputContext")
+	context.Name = "HudKeys"
+	local function key(name: string, code: Enum.KeyCode, pressed: () -> ())
+		local action, binding = Instance.new("InputAction"), Instance.new("InputBinding")
+		action.Name, action.Type, binding.KeyCode = name, Enum.InputActionType.Bool, code
+		binding.Parent, action.Parent = action, context
+		action.Pressed:Connect(pressed)
+	end
+	key("Enter", Enum.KeyCode.DPadDown, function()
+		if gui.Enabled and root.Visible and GuiService.SelectedObject == nil then GuiService.SelectedObject = root.PlayRow.Play end
+	end)
+	key("Leave", Enum.KeyCode.ButtonB, function()
+		local selected = GuiService.SelectedObject
+		if selected and selected:IsDescendantOf(root) then GuiService.SelectedObject = nil end
+	end)
+	context.Parent = ReplicatedStorage
+end
+
+function HudController.start()
+	gui = player:WaitForChild("PlayerGui"):WaitForChild("Hud")
+	root = gui:WaitForChild("Root")
+	message = player.PlayerGui:WaitForChild("HudMessage") -- its own screen: Shop and Settings also answer inside the other menus
+	round = ReplicatedStorage:WaitForChild("Round")
+	player.PlayerGui:WaitForChild("Loadout"):WaitForChild("Menu")
+	player.PlayerGui:WaitForChild("MapVote"):WaitForChild("Root"):WaitForChild("Sign")
+
+	buildQuests()
+	buildTopBar()
+	buildKeys()
+	root.PlayRow.Face.Picture.Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=150&h=150`
+	buttonFx(root.PlayRow.Play, pressPlay)
+	buttonFx(root.Money.More, soon("Shop"))
+	buttonFx(root.Daily, soon("Daily Case"))
+	root.PlayRow.Invite.Activated:Connect(invite)
+	menuButton(root.Bar.Loadout, LoadoutController.openMenu)
+	menuButton(root.Bar.Cases, function() if not CaseController.openMenu() then soon("Cases")() end end)
+	menuButton(root.Bar.Quests, function() questsOpen = not root.Quests.Visible end)
+	for _, name in { "Ranked", "Shop", "Settings" } do menuButton(root.Bar[name], soon(name)) end
+
+	gui.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	while true do
+		refresh()
+		task.wait(0.1)
+	end
+end
+
+return HudController

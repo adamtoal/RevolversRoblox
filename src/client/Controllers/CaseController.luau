@@ -1,14 +1,16 @@
 --!strict
--- Opening a case (UI and code: adamtoal). Drives the hand-built StarterGui.Cases; the look lives there.
---   open -> the server picks and SAVES the reward (CaseService) while the case drops in (Ui/CaseBox) -> it opens, the
+-- Cases (UI and code: adamtoal). Drives the hand-built StarterGui.Cases; the look lives there.
+-- The menu (Ui/CaseMenu) opens with its button under Loadout, or K. From there:
+--   several at once -> quick reels side by side (Ui/CaseReels).
+--   one -> the server picks and SAVES the reward (CaseService) while the case drops in (Ui/CaseBox) -> it opens, the
 --   camera pushes into the screen inside it (a click skips to there) -> on that screen the wheel spins and lands on it -> one of the
 --   openings for its rarity (Ui/CaseOpenings) -> the real gun to turn and fire (Ui/CaseStage), Equip and Done.
 -- The wheel only shows the server's answer. The other cards on it are drawn with the case's real odds, so rare skins
 -- never roll past more often than they should.
 -- STUDIO ONLY for now: there is no shop yet. Small test buttons at the bottom left:
---   Open = a real opening. Rare / Epic / Legendary = look at that tier's openings in turn; nothing is won or saved.
+--   Give = the server gives a few of every case. Rare / Epic / Legendary = look at that tier's openings in turn; nothing is won or saved.
 --   Cases = the next case model with a made-up reward; nothing is won or saved.
---   Forget = the server forgets every skin won from cases.
+--   Forget = the server forgets every case and every skin won from cases.
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
@@ -28,9 +30,14 @@ local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local Openings = require(Ui:WaitForChild("CaseOpenings") :: ModuleScript) :: any
 local CaseBox = require(Ui:WaitForChild("CaseBox") :: ModuleScript) :: any
 local CaseSounds = require(Ui:WaitForChild("CaseSounds") :: ModuleScript) :: any
+local CaseCards = require(Ui:WaitForChild("CaseCards") :: ModuleScript) :: any
+local CaseMenu = require(Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
+local CaseReels = require(Ui:WaitForChild("CaseReels") :: ModuleScript) :: any
 local Stage = require(Ui:WaitForChild("CaseStage") :: ModuleScript) :: any
+local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 
-local CASE = "Outlaw"
+local CASE = "Outlaw" -- for the test buttons
+local OPEN_KEY = Enum.KeyCode.K
 local SPIN = 6.5 -- seconds the wheel turns
 local ROLL = 44 -- cards that go past
 local FIRST = 3 -- cards left of the pointer when it starts
@@ -46,15 +53,7 @@ local ON_SCREEN = 0.99 -- the wheel's width next to the screen inside the case
 local DRAG_SPEED = 0.006 -- radians per pixel on a 900 pixel tall screen
 local STICK_SPEED = 3
 local DEMOS = 3 -- shots the gun shows by itself before it waits for the Fire button
-local HIDE = { "Scoreboard", "Crosshair", "KillEffects", "KillFeed", "Loadout", "MapVote", "EliminatedBy" }
-
-local RARITY: { [string]: { Color3 } } = { -- light, middle, dark; the same as in the Loadout menu
-	Common = { Color3.fromHex("b9c6d2"), Color3.fromHex("7f90a1"), Color3.fromHex("4d5b69") },
-	Rare = { Color3.fromHex("5cc8ff"), Color3.fromHex("1b86ea"), Color3.fromHex("0b4a9c") },
-	Epic = { Color3.fromHex("c98bff"), Color3.fromHex("8a3be0"), Color3.fromHex("4a1690") },
-	Legendary = { Color3.fromHex("ffd257"), Color3.fromHex("f59a0c"), Color3.fromHex("a34d00") },
-	Mythic = { Color3.fromHex("ff7d5e"), Color3.fromHex("dd2a2a"), Color3.fromHex("7d0d18") },
-}
+local HIDE = { "Hud", "Scoreboard", "Crosshair", "KillEffects", "KillFeed", "Loadout", "MapVote", "EliminatedBy" }
 
 local CaseController = {}
 
@@ -62,7 +61,10 @@ local player = Players.LocalPlayer
 local random = Random.new()
 local gui: any, menu: any, canvas: any, wheel: any, result: any, strip: any
 local menuInput: InputContext
-local isOpen = false
+local testBar: ScreenGui
+local mode = "" -- see enter
+local fromMenu = false -- where Done goes back to
+local asking = false -- waiting for the server
 local finished = false -- the reward is on show
 local threads: { thread } = {} -- everything the current opening runs
 local hidden: { ScreenGui } = {}
@@ -92,31 +94,10 @@ local function play(seconds: number, fn: (number) -> ())
 	end
 end
 
-local function skinModel(skin: string): Model
-	return (ReplicatedStorage :: any).Assets.Revolvers[skin]
-end
-
-local function gradient(rarity: string): ColorSequence
-	local c = RARITY[rarity] or RARITY.Common
-	return ColorSequence.new({ ColorSequenceKeypoint.new(0, c[1]), ColorSequenceKeypoint.new(0.62, c[2]), ColorSequenceKeypoint.new(1, c[3]) })
-end
-
-local function displayName(skin: string): string
-	return (skinModel(skin):GetAttribute("DisplayName") or skin) :: string
-end
-
-local function dress(card: any, skin: string)
-	local rarity = CaseOdds.rarity(skin) or "Common"
-	card.UIGradient.Color = gradient(rarity)
-	card.Label.Text, card.Rarity.Text = displayName(skin), rarity
-	card.Rarity.TextColor3 = (RARITY[rarity] or RARITY.Common)[1]:Lerp(Color3.new(1, 1, 1), 0.55)
-	card.Icon.Image = skinModel(skin):GetAttribute("Icon") or ""
-end
-
 local function newCard(skin: string): any
 	local card = gui.Templates.Card:Clone()
 	card.Visible = true
-	dress(card, skin)
+	CaseCards.dress(card, skin)
 	return card
 end
 
@@ -151,20 +132,30 @@ local function resetScreen()
 	strip.Visible, strip.Position = true, UDim2.fromScale(0, 0)
 	strip:ClearAllChildren()
 	result.Visible = false
-	finished, demoing, dragging, skipped = false, false, nil, false;
-	(menuInput :: any).Skip.Enabled = true
+	finished, demoing, dragging, skipped = false, false, nil, false
 end
 
-local function setOpen(open: boolean)
-	if open == isOpen then return end
-	isOpen = open
+local function setSkip(on: boolean) -- off while there are buttons on screen: A presses those
+	(menuInput :: any).Skip.Enabled = on
+end
+
+-- "" is closed. "Menu": choosing a case. "Case": opening one. "Reels": opening several.
+local function enter(new: string)
+	local was = mode
+	mode = new
 	cancelAll()
 	resetScreen()
-	Stage.setOpen(open)
-	menu.Visible, menuInput.Enabled = open, open
-	GuiService.TouchControlsEnabled = not open
+	if (was == "") ~= (new == "") then
+		Stage.setOpen(new ~= "")
+		menuInput.Enabled = new ~= ""
+		GuiService.TouchControlsEnabled = new == ""
+	end
 	GuiService.SelectedObject = nil
-	if not open then
+	menu.Visible = new == "Case"
+	CaseMenu.show(new == "Menu")
+	CaseReels.show(new == "Reels")
+	setSkip(new == "Case" or new == "Reels")
+	if new == "" then
 		for _, other in hidden do other.Enabled = true end
 		table.clear(hidden)
 	end
@@ -371,8 +362,8 @@ end
 
 local function showResult(opening: any)
 	local skin, rarity = opening.skin, opening.rarity
-	shownSkin, finished = skin, true;
-	(menuInput :: any).Skip.Enabled = false -- A presses the buttons from here on
+	shownSkin, finished = skin, true
+	setSkip(false)
 	Stage.free = true
 	Stage.touch()
 	for _, name in { "Tags", "ItemName" } do -- a label that was hidden shows its old text for one frame; a new one doesn't
@@ -381,10 +372,10 @@ local function showResult(opening: any)
 		old:Destroy()
 	end
 	local tags = result.Tags
-	tags.Rarity.Label.Text, tags.Rarity.UIGradient.Color = rarity, gradient(rarity)
+	tags.Rarity.Label.Text, tags.Rarity.UIGradient.Color = rarity, CaseCards.gradient(rarity)
 	tags.New.Visible, tags.Duplicate.Visible = not opening.duplicate, opening.duplicate
 	tags.Duplicate.Stars.Text = "+" .. opening.stars
-	result.ItemName.Text = displayName(skin)
+	result.ItemName.Text = CaseCards.name(skin)
 	result.Hint.Visible, tags.Visible, result.Equip.Visible, result.Done.Visible, result.Fire.Visible = false, true, false, false, false
 	refreshEquip()
 	result.Visible = true
@@ -402,7 +393,7 @@ end
 
 local function reveal(opening: any, skins: { string }, which: number?)
 	local rarity = opening.rarity
-	local tones = RARITY[rarity] or RARITY.Common
+	local tones = CaseCards.colors(rarity)
 	local color = tones[1]
 	also(leaveCase)
 	local won = newCard(opening.skin)
@@ -428,9 +419,9 @@ local function reveal(opening: any, skins: { string }, which: number?)
 	lastOpening[rarity] = index :: number
 	local bullet = homes[wheel.Bullet]
 	list[index :: number]({
-		play = play, also = also, wait = task.wait, stage = Stage, color = color, skin = opening.skin, template = skinModel(opening.skin),
+		play = play, also = also, wait = task.wait, stage = Stage, color = color, skin = opening.skin, template = CaseCards.model(opening.skin),
 		sound = CaseSounds, wheel = wheel, card = won, bullet = wheel.Bullet, bulletX = bullet.X.Scale, bulletY = bullet.Y.Scale, strip = strip, fx = menu.Canvas.Fx,
-		newCard = newCard, dress = dress, anySkin = anySkin, flash = flash,
+		newCard = newCard, dress = CaseCards.dress, anySkin = anySkin, flash = flash,
 		skinAt = function(offset: number) return skins[FIRST + ROLL + offset] end,
 		hit = function(power: number) hit(color, power) end,
 		veil = function(amount: number) menu.Dim.BackgroundTransparency = 1 - 0.55 * amount end,
@@ -441,23 +432,23 @@ end
 
 ---------------------------------------------------------------- asking the server
 
--- The saved opening, or nil and why not. A failed save is asked for again with the same ID, which can't win twice.
-local function request(caseId: string, method: string): (any, string?)
+-- The saved openings, or nil and why not. A failed save is asked for again with the same ID, which can't win twice.
+local function request(caseId: string, method: string, count: number): ({ any }?, string?)
 	local id = HttpService:GenerateGUID(false)
 	local answer: { any }? = nil
-	local listening = Remotes.get("CaseOpened").OnClientEvent:Connect(function(requestId: string, opening: any, problem: string?)
-		if requestId == id then answer = { opening = opening, problem = problem } :: any end
+	local listening = Remotes.get("CaseOpened").OnClientEvent:Connect(function(requestId: string, openings: { any }?, problem: string?)
+		if requestId == id then answer = { openings = openings, problem = problem } :: any end
 	end)
 	local problem = "NoAnswer"
 	for _ = 1, 3 do
 		answer = nil
-		Remotes.get("OpenCase"):FireServer(caseId, method, id)
+		Remotes.get("OpenCase"):FireServer(caseId, method, id, count)
 		local asked = os.clock()
 		while answer == nil and os.clock() - asked < ANSWER_WAIT do task.wait() end
 		local got = answer :: any
-		if got and got.opening then
+		if got and got.openings then
 			listening:Disconnect()
-			return got.opening, nil
+			return got.openings, nil
 		end
 		problem = if got then got.problem else "NoAnswer"
 		if problem ~= "NotSaved" and problem ~= "NoAnswer" then break end
@@ -467,33 +458,97 @@ local function request(caseId: string, method: string): (any, string?)
 	return nil, problem
 end
 
-function CaseController.open(caseId: string, method: string)
-	if isOpen or (player.PlayerGui :: any).Loadout.Menu.Visible then return end
-	setOpen(true)
+---------------------------------------------------------------- the menu
+
+local function showCase(caseId: string)
+	Stage.clear()
+	if not Stage.showCase(Cases.Cases[caseId].Model) then return end
+	Stage.browse, Stage.free = true, true
+	local colors = CaseBox.colors()
+	Stage.setColor(colors[1], colors[2])
+	Stage.shot.glow = 0.25
+	also(function() -- a small hop when it arrives
+		play(0.35, function(u) CaseBox.pose.height = 0.5 * (1 - u) * math.cos(u * 6) end)
+	end)
+end
+
+-- From the HUD and the K key. False if there is no cases menu yet: outside Studio, until there is a shop.
+function CaseController.openMenu(): boolean
+	if gui == nil then return false end
+	if (player.PlayerGui :: any).Loadout.Menu.Visible then return true end
+	enter("Menu")
+	showCase(CaseMenu.case)
+	return true
+end
+
+-- One case the player owns, with everything.
+local function openOne(caseId: string)
+	enter("Case")
+	fromMenu = true
 	result:SetAttribute("Used", nil)
 	chances = CaseOdds.chances(caseId)
 	also(function()
-		local opening: any, problem: string?, answered = nil, nil, false
+		local openings: { any }?, problem: string?, answered = nil, nil, false
 		also(function()
-			opening, problem = request(caseId, method)
+			openings, problem = request(caseId, "Owned", 1)
 			answered = true
 		end)
 		if not openCase(Cases.Cases[caseId].Model, function(): boolean?
-			if answered then return opening ~= nil end
+			if answered then return openings ~= nil end
 			return nil
 		end) then
 			warn(`[CaseController] not opened: {problem}`)
-			setOpen(false)
+			CaseController.openMenu()
+			CaseMenu.say("That didn't work. Try again")
 			return
 		end
+		local opening = (openings :: { any })[1]
 		reveal(opening, spin(opening.skin), nil)
 	end)
 end
 
+-- Several at once. The menu, or the last reels, stay on screen until the server has answered.
+local function openSeveral(caseId: string, count: number)
+	if asking then return end
+	asking = true
+	CaseMenu.wait(true)
+	task.spawn(function()
+		local openings, problem = request(caseId, "Owned", count)
+		asking = false
+		CaseMenu.wait(false)
+		if mode ~= "Menu" and mode ~= "Reels" then return end -- closed meanwhile; the rewards are saved
+		if openings == nil then
+			warn(`[CaseController] not opened: {problem}`)
+			CaseController.openMenu()
+			CaseMenu.say("That didn't work. Try again")
+			return
+		end
+		enter("Reels")
+		chances = CaseOdds.chances(caseId)
+		also(function()
+			CaseReels.play(Cases.Cases[caseId].DisplayName, openings, anySkin, function() return skipped end, function(rarity: string, power: number)
+				local colors = CaseCards.colors(rarity)
+				Stage.setColor(colors[1], colors[2])
+				CaseSounds.win(power)
+				also(function()
+					play(0.4, function(u) Stage.shot.rays, Stage.shot.glow = 0.7 * u, 0.6 * u end)
+				end)
+			end)
+			CaseReels.offerAgain(count, CaseMenu.owned(caseId) >= count)
+			finished = true
+			setSkip(false)
+		end)
+	end)
+end
+
+local function leave()
+	if mode == "Reels" or (mode == "Case" and fromMenu) then CaseController.openMenu() else enter("") end
+end
+
 -- Studio only: show one opening without winning anything.
 local function preview(rarity: string, which: number)
-	if isOpen then setOpen(false) end
-	setOpen(true)
+	enter("Case")
+	fromMenu = false
 	result:SetAttribute("Used", nil)
 	chances = CaseOdds.chances(CASE)
 	for _, entry in chances do
@@ -519,8 +574,8 @@ CaseController.preview = preview
 
 -- Studio only: a whole opening with another case's model and a made-up reward.
 local function previewCase(look: string)
-	if isOpen then setOpen(false) end
-	setOpen(true)
+	enter("Case")
+	fromMenu = false
 	result:SetAttribute("Used", nil)
 	chances = CaseOdds.chances(CASE)
 	also(function()
@@ -548,29 +603,39 @@ local function buildInput()
 		return new
 	end
 	action("Block", Enum.InputActionType.Bool, {
-		K.W, K.A, K.S, K.D, K.Up, K.Down, K.Left, K.Right, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2,
+		K.W, K.A, K.S, K.D, K.Up, K.Down, K.Left, K.Right, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2,
 	})
+	action("Back", Enum.InputActionType.Bool, { OPEN_KEY }).Pressed:Connect(function() if mode == "Menu" then leave() end end)
 	action("Skip", Enum.InputActionType.Bool, { K.Space, K.ButtonA }).Pressed:Connect(function() skipped = true end)
-	action("Close", Enum.InputActionType.Bool, { K.ButtonB }).Pressed:Connect(function() if finished then setOpen(false) end end)
+	action("Close", Enum.InputActionType.Bool, { K.ButtonB }).Pressed:Connect(function() if finished or mode == "Menu" then leave() end end)
 	action("Turn", Enum.InputActionType.Direction2D, { K.Thumbstick2 }).StateChanged:Connect(function(value: any) stick = value end)
 	menuInput.Parent = ReplicatedStorage
+
+	local always = Instance.new("InputContext")
+	always.Name = "CaseMenuKey"
+	local toggle, key = Instance.new("InputAction"), Instance.new("InputBinding")
+	toggle.Name, toggle.Type, key.KeyCode = "Open", Enum.InputActionType.Bool, OPEN_KEY
+	key.Parent, toggle.Parent, always.Parent = toggle, always, ReplicatedStorage
+	toggle.Pressed:Connect(function() if mode == "" and inLobby() then CaseController.openMenu() end end)
 end
 
 local function buildDragging()
 	local last = Vector2.zero
-	menu.Drag.InputBegan:Connect(function(input: InputObject)
+	local function begin(input: InputObject)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 			skipped = true
-			if not finished then return end
+			if not Stage.free then return end
 			dragging, last, Stage.spin = input, Vector2.new(input.Position.X, input.Position.Y), 0
-			result.Hint.Visible = false
+			result.Hint.Visible, gui.Browse.Canvas.Hint.Visible = false, false
 		end
-	end)
+	end
+	menu.Drag.InputBegan:Connect(begin)
+	gui.Browse.Drag.InputBegan:Connect(begin)
 	UserInputService.InputChanged:Connect(function(input: InputObject)
 		local drag = dragging
 		if drag == nil or not (input == drag or (input.UserInputType == Enum.UserInputType.MouseMovement and drag.UserInputType == Enum.UserInputType.MouseButton1)) then return end
 		local now = Vector2.new(input.Position.X, input.Position.Y)
-		local moved = (now - last) * DRAG_SPEED * 900 / menu.AbsoluteSize.Y
+		local moved = (now - last) * DRAG_SPEED * 900 / workspace.CurrentCamera.ViewportSize.Y
 		last = now
 		Stage.touch()
 		Stage.yaw -= moved.X
@@ -583,7 +648,8 @@ local function buildDragging()
 end
 
 local function render(dt: number)
-	if not isOpen then return end
+	testBar.Enabled = mode ~= "Menu" and mode ~= "Reels"
+	if mode == "" then return end
 	for _, name in HIDE do
 		local other = player.PlayerGui:FindFirstChild(name)
 		if other and other:IsA("ScreenGui") and other.Enabled then
@@ -591,17 +657,19 @@ local function render(dt: number)
 			if not table.find(hidden, other) then table.insert(hidden, other) end
 		end
 	end
-	if finished and stick.Magnitude > 0.15 then
+	if Stage.free and stick.Magnitude > 0.15 then
 		Stage.yaw -= stick.X * STICK_SPEED * dt
 		Stage.pitch += stick.Y * STICK_SPEED * dt
 		Stage.touch()
 	end
 	if dragging then Stage.spin = 0 end
-	if finished and result.Equip.Visible and GuiService.SelectedObject == nil and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
-		GuiService.SelectedObject = result.Equip
+	if GuiService.SelectedObject == nil and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		if mode == "Menu" then CaseMenu.focus()
+		elseif mode == "Reels" and finished then GuiService.SelectedObject = gui.Reels.Canvas.Done
+		elseif mode == "Case" and finished and result.Equip.Visible then GuiService.SelectedObject = result.Equip end
 	end
-	Stage.step(dt, menu, canvas.Preview)
-	if CaseBox.shown() then -- the wheel sits on the screen inside the case
+	if mode == "Case" then Stage.step(dt, menu, canvas.Preview) else Stage.step(dt, gui.Browse, gui.Browse.Canvas.Preview) end
+	if mode == "Case" and CaseBox.shown() then -- the wheel sits on the screen inside the case
 		local size = Stage.screenWidth / canvas.AbsoluteSize.X * ON_SCREEN
 		wheel.Scale.Scale = size + (1 - size) * CaseBox.pose.through
 		wheel.GroupTransparency = 1 - clamp01((CaseBox.pose.dive - 0.55) / 0.35)
@@ -614,16 +682,16 @@ local function buildTestButtons()
 	local bar = Instance.new("ScreenGui")
 	bar.Name, bar.DisplayOrder, bar.ResetOnSpawn = "CaseTestButtons", 40, false
 	local turn: { [string]: number } = {}
-	for i, name in { "Open", "Rare", "Epic", "Legendary", "Cases", "Forget" } do
+	for i, name in { "Give", "Rare", "Epic", "Legendary", "Cases", "Forget" } do
 		local button = Instance.new("TextButton")
 		button.Text, button.Name, button.TextScaled, button.Font = name, name, true, Enum.Font.FredokaOne
-		button.Position, button.Size = UDim2.new(0, 12 + (i - 1) * 98, 1, -44), UDim2.fromOffset(92, 32)
+		button.Position, button.Size = UDim2.new(1, -104, 0.45, (i - 1) * 30), UDim2.fromOffset(92, 26) -- right side, clear of the HUD
 		button.BackgroundColor3, button.TextColor3 = Color3.fromHex("6b3716"), Color3.new(1, 1, 1)
 		local round = Instance.new("UICorner")
 		round.Parent = button
 		button.Activated:Connect(function()
-			if name == "Open" then
-				CaseController.open(CASE, "Stars")
+			if name == "Give" then
+				Remotes.get("GiveCases"):FireServer()
 			elseif name == "Forget" then
 				Remotes.get("ResetCases"):FireServer()
 			elseif name == "Cases" then
@@ -639,6 +707,7 @@ local function buildTestButtons()
 		button.Parent = bar
 	end
 	bar.Parent = player.PlayerGui
+	testBar = bar
 end
 
 function CaseController.start()
@@ -653,25 +722,40 @@ function CaseController.start()
 	CaseSounds.build(gui)
 	buildInput()
 	buildDragging()
-	buttonFx(result.Done, function() setOpen(false) end)
+	CaseMenu.build(gui, {
+		choose = showCase,
+		open = function(caseId: string, count: number) if asking then return elseif count > 1 then openSeveral(caseId, count) else openOne(caseId) end end,
+		close = leave,
+	})
+	CaseReels.build(gui)
+	Remotes.get("CaseState").OnClientEvent:Connect(CaseMenu.setState)
+	buttonFx(gui.Reels.Canvas.Skip, function() skipped = true end)
+	buttonFx(gui.Reels.Canvas.Done, leave)
+	buttonFx(gui.Reels.Canvas.Again, function() openSeveral(CaseMenu.case, CaseMenu.count) end)
+	buttonFx(result.Done, leave)
 	buttonFx(result.Fire, function()
 		result:SetAttribute("Used", true)
 		demo()
 	end)
 	buttonFx(result.Equip, function() Remotes.get("Equip"):FireServer("Revolvers", shownSkin) end)
 	player:GetAttributeChangedSignal("EquippedRevolvers"):Connect(refreshEquip)
+	buildTestButtons()
 	-- After CameraController (+1), before the skins' moving parts (+4).
 	RunService:BindToRenderStep("Cases", Enum.RenderPriority.Camera.Value + 3, render)
-	buildTestButtons()
 
 	local far = Instance.new("ImageLabel")
 	far.Image = gui.Templates.Backdrop.Image.Image
 	local pictures: { Instance } = { far, gui }
-	for _, case in (ReplicatedStorage :: any).Assets.Cases:GetChildren() do table.insert(pictures, case) end
+	for _, case in (ReplicatedStorage :: any).Assets.Cases:GetChildren() do
+		local icon = Instance.new("ImageLabel")
+		icon.Image = case:GetAttribute("Icon") or ""
+		table.insert(pictures, icon)
+		table.insert(pictures, case)
+	end
 	for _, case in Cases.Cases do
 		for _, skin in case.Skins do
 			local picture = Instance.new("ImageLabel")
-			picture.Image = skinModel(skin):GetAttribute("Icon") or ""
+			picture.Image = CaseCards.model(skin):GetAttribute("Icon") or ""
 			table.insert(pictures, picture)
 		end
 	end

@@ -2,7 +2,7 @@
 -- Saves and loads each player's data in a DataStore (Config/Data). Only this module touches DataStores;
 -- everyone else reads and changes the in-memory copy through get/set.
 --   Key: "User_<UserId>", with the user ID attached to every write (right-to-be-forgotten).
---   Record: { version, data = { equipped = { Revolvers, Eliminations }, owned?, openings? (CaseService) }, lock = { server, at }? }
+--   Record: { version, data = { equipped = { Revolvers, Eliminations }, owned?, openings?, cases? (CaseService) }, lock = { server, at }? }
 --   Session safety: loading claims the record for this server (lock); a record claimed by another
 --     server is not loaded until that server releases it or its claim goes stale (Data.LockTimeout).
 --     Autosaves renew the claim; leaving and shutting down save and release it. A save never overwrites

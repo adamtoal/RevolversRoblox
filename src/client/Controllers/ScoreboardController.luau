@@ -2,6 +2,7 @@
 -- The player list on the right and the timer and team scores at the top (UI: adamtoal).
 -- Drives the hand-built StarterGui.Scoreboard; the look lives there.
 -- During a round the list is split by team, otherwise everyone is in one list.
+-- Levels show in the lobby only (player attribute Level, Config/Progress).
 -- Reads State, EndsAt, CowboysScore and SheriffsScore on ReplicatedStorage.Round, and each player's Team.
 
 local Players = game:GetService("Players")
@@ -9,7 +10,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local Workspace = game:GetService("Workspace")
 
-local Match = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Match") :: ModuleScript) :: any
+local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Match = require(Config:WaitForChild("Match") :: ModuleScript) :: any
+local Progress = require(Config:WaitForChild("Progress") :: ModuleScript) :: any
+local inLobby = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.2 -- small screens: everything a bit bigger, and the list starts folded
@@ -17,6 +21,8 @@ local PHONE_LIST_Y = 0.17 -- the list opens below its button there
 -- The list's layout, in pixels of the 1600x900 design.
 local WIDTH, HEIGHT = 232, 640 -- of the List frame everything is placed in
 local EDGE, HEADER, ROW, ROW_GAP, PANEL_GAP = 15, 40, 29, 5, 13
+local LEVEL_ROW, LEVEL_GAP = 34, 3 -- rows with a level badge
+local NAME_WIDTH = 0.76 -- of a row, next to a badge
 
 local ScoreboardController = {}
 
@@ -26,7 +32,7 @@ local phone, open = false, false
 
 local function inRound(): boolean
 	local state = round:GetAttribute("State")
-	return state == "Playing" or state == "Ended"
+	return (state == "Playing" or state == "Ended") and not inLobby()
 end
 
 -- Puts a frame at a design-pixel rect, keeping its corner and outline the size its attributes say.
@@ -36,6 +42,13 @@ local function place(frame: any, x: number, y: number, width: number, height: nu
 	local side = math.min(width, height)
 	frame.UICorner.CornerRadius = UDim.new(frame:GetAttribute("Radius") / side, 0)
 	frame.UIStroke.Thickness = frame:GetAttribute("Outline") / side
+end
+
+local function showLevel(row: any, player: Player)
+	local level, tier = player:GetAttribute("Level") or 1, 1
+	for i, from in Progress.LevelTiers do if level >= from then tier = i end end
+	row.Level.Image, row.Level.Label.Text, row.Level.Visible = gui.Templates:GetAttribute(`Level{tier}`) or "", tostring(level), true
+	row.Label.Size = UDim2.fromScale(NAME_WIDTH, row.Label.Size.Y.Scale)
 end
 
 local function drawList()
@@ -50,6 +63,7 @@ local function drawList()
 	end
 
 	local y, width = EDGE, WIDTH - 2 * EDGE
+	local ROW, ROW_GAP = if split then ROW else LEVEL_ROW, if split then ROW_GAP else LEVEL_GAP
 	local function add(template: any): any
 		local item = template:Clone()
 		item.Visible = true
@@ -68,6 +82,7 @@ local function drawList()
 		for i, player in members do
 			local row = add(if player == Players.LocalPlayer then gui.Templates.OwnRow else gui.Templates.Row)
 			row.Label.Text = player.DisplayName
+			if not split then showLevel(row, player) end
 			place(row, EDGE + 7, y + HEADER + ROW_GAP + 2 + (i - 1) * (ROW + ROW_GAP), width - 14, ROW)
 			row.Parent = list
 		end
@@ -119,17 +134,24 @@ function ScoreboardController.start()
 	menu:GetPropertyChangedSignal("Visible"):Connect(cover)
 	cover()
 
-	local function watch(player: Player) player:GetPropertyChangedSignal("Team"):Connect(drawList) end
+	local function watch(player: Player)
+		player:GetPropertyChangedSignal("Team"):Connect(drawList)
+		player:GetAttributeChangedSignal("Level"):Connect(drawList)
+	end
 	for _, player in Players:GetPlayers() do watch(player) end
 	Players.PlayerAdded:Connect(function(player)
 		watch(player)
 		drawList()
 	end)
 	Players.ChildRemoved:Connect(drawList)
-	round:GetAttributeChangedSignal("State"):Connect(drawList)
+	local split = inRound()
 	drawList()
 
 	while true do
+		if inRound() ~= split then
+			split = not split
+			drawList()
+		end
 		drawScore()
 		task.wait(0.1)
 	end
