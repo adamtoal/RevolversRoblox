@@ -11,7 +11,8 @@ return table.freeze({
 
 	KillXP = 10,
 	KillStars = 5,
-	MatchXP = 50, -- for finishing a match; needs a kill or a death in it, so standing still pays nothing
+	MatchKills = 1, -- kills someone needs in a match to be paid for finishing or winning it (and for it to count in the quests)
+	MatchXP = 50, -- for finishing a match
 	WinXP = 50, -- on top of MatchXP
 	MatchStars = 10,
 	WinStars = 15, -- on top of MatchStars

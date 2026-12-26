@@ -17,6 +17,10 @@ return table.freeze({
 	ArriveEvery = table.freeze({ 0.15, 0.6 }), -- between two bots coming into the saloon
 	ReplaceAfter = table.freeze({ 1, 3 }), -- after a player left a running match
 
+	-- The map vote (Bots/Voter).
+	VoteAfter = table.freeze({ 1, 8 }), -- seconds after it opens
+	VoteAgain = table.freeze({ 0.5, 2 }), -- between second thoughts, when players voted for something else
+
 	PathsAtOnce = 2, -- routes being worked out at the same time, for all bots together
 
 	-- Walking (Bots/Walker).
@@ -51,7 +55,7 @@ return table.freeze({
 	-- Seeing and hearing (Bots/Brain). Bots know nothing else about where others are.
 	ThinkEvery = 0.12, -- between looks around; each bot at its own moment
 	SightRange = 220,
-	SightAngle = 65, -- degrees to each side of where they face
+	SightAngle = 75, -- degrees to each side of where they face
 	Touch = 9, -- closer than this they notice you from behind
 	HearShots = 120, -- how far a gunshot tells them roughly where it came from
 	HearError = 0.18, -- how wrong that is, per stud of distance
@@ -59,17 +63,22 @@ return table.freeze({
 
 	-- How good they are: each bot gets one number from every pair and keeps it. Milestone 6 will adjust these between rounds.
 	Skill = table.freeze({
-		Reaction = table.freeze({ 0.3, 0.6 }), -- from seeing someone to starting to aim (longer when far away)
-		AimError = table.freeze({ 1.3, 2.7 }), -- degrees, once settled
+		Reaction = table.freeze({ 0.34, 0.68 }), -- from seeing someone to starting to aim (longer when far away)
+		AimError = table.freeze({ 1.5, 3.1 }), -- degrees, once settled
 		FirstError = table.freeze({ 2.5, 4.5 }), -- times AimError when they start to aim
 		Settle = table.freeze({ 0.25, 0.55 }), -- seconds to get from there to AimError
-		TurnRate = table.freeze({ 7, 12 }), -- how fast the gun follows
+		TurnRate = table.freeze({ 9, 15 }), -- how fast the gun follows
 		Follow = table.freeze({ 7, 13 }), -- how closely they keep up with someone who moves; lower = more behind
 		Lead = table.freeze({ 0.3, 1 }), -- how much of that they make up for
-		Trigger = table.freeze({ 0.05, 0.4 }), -- hesitation before each shot, picked anew every time
+		Trigger = table.freeze({ 0.08, 0.48 }), -- hesitation before each shot, picked anew every time
 		Memory = table.freeze({ 2.5, 6 }), -- how long they remember someone they lost
 	}),
-	OnTarget = 1.3, -- degrees between the gun and where they mean to shoot before they pull the trigger
+	OnTarget = 1.3, -- degrees between the gun and where they mean to shoot before they pull the trigger, or
+	BodyWidth = 1.2, -- this many studs beside it if that is more, and
+	Impatience = 6, -- so many degrees more for every second they have been ready to shoot
+	Blink = 0.6, -- seconds someone can be out of sight without the bot starting over
+	MaxTurn = 270, -- degrees per second, the fastest a bot ever turns to look or aim
+	TooClose = 5, -- studs; an enemy nearer than this is aimed at as if it were this far away
 	NewMistake = table.freeze({ 0.35, 0.9 }), -- seconds between changes of the aiming mistake
 
 	-- Playstyles. Range: the distance they like. The rest are chances from 0 to 1.

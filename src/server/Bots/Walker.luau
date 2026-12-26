@@ -30,6 +30,16 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+-- Turns one direction towards another, easing in at the end, never faster than a person moves their mouse.
+function Walker.turn(from: Vector3, to: Vector3, rate: number, dt: number): Vector3
+	local angle = math.acos(math.clamp(from:Dot(to), -1, 1))
+	if angle < 1e-3 then return to end
+	local axis = from:Cross(to)
+	if axis.Magnitude < 1e-3 then axis = Vector3.yAxis end -- straight behind
+	local step = math.min(angle * (1 - math.exp(-rate * dt)), math.rad(Bots.MaxTurn) * dt)
+	return (CFrame.fromAxisAngle(axis.Unit, step) * from).Unit
+end
+
 function Walker.new(bot: Participants.Participant)
 	return setmetatable({
 		bot = bot,
@@ -50,7 +60,7 @@ function Walker.new(bot: Participants.Participant)
 		restUntil = 0,
 		glanceAt = 0,
 		look = nil :: Vector3?,
-		looking = Vector3.zAxis,
+		heading = Vector3.zAxis, -- where the body faces
 		rollAt = 0,
 		secondJumpAt = nil :: number?,
 		checkedAt = 0,
@@ -206,19 +216,14 @@ function Walker.aside(self: Walker, position: Vector3): Vector3
 end
 
 -- Looks around while running and hops now and then, like people do.
-function Walker.fidget(self: Walker, humanoid: Humanoid, dt: number)
+function Walker.fidget(self: Walker, humanoid: Humanoid)
 	local now = os.clock()
 	if now >= self.nextGlance then
-		self.glance = self.direction
+		self.glance = CFrame.Angles(0, math.rad(random:NextNumber(25, 75)) * (if random:NextNumber() < 0.5 then 1 else -1), 0) * self.direction
 		self.glanceEnds = now + between(Bots.GlanceTime)
 		self.nextGlance = self.glanceEnds + between(Bots.GlanceEvery)
-		self.looking = CFrame.Angles(0, math.rad(random:NextNumber(25, 75)) * (if random:NextNumber() < 0.5 then 1 else -1), 0) * self.direction
 	elseif now >= self.glanceEnds then
 		self.glance = nil
-	end
-	if self.glance then
-		local turned = self.glance:Lerp(self.looking, 1 - math.exp(-7 * dt))
-		if turned.Magnitude > 0.1 then self.glance = turned.Unit end
 	end
 	if now >= self.hopAt then
 		if self.hopAt > 0 and humanoid.FloorMaterial ~= Enum.Material.Air then humanoid.Jump = true end
@@ -302,7 +307,7 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 		self.direction = if turned.Magnitude > 0.1 then turned.Unit else wanted
 	end
 	humanoid:Move(self.direction)
-	if armed and not climb then self:fidget(humanoid, dt) else self.glance = nil end
+	if armed and not climb then self:fidget(humanoid) else self.glance = nil end
 
 	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
 	if now >= self.rollAt and grounded and not Round.frozen() and self:clearAhead(feet) then
@@ -318,23 +323,30 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 	end
 end
 
--- Standing: glances around, turning like a player moving the camera.
-function Walker.stand(self: Walker, humanoid: Humanoid, root: BasePart, dt: number)
+-- Standing: glances around.
+function Walker.stand(self: Walker, humanoid: Humanoid)
 	local now = os.clock()
 	humanoid:Move(Vector3.zero)
-	if self.face then return end
 	if self.look == nil then
-		self.looking = root.CFrame.LookVector
-		self.look = self.looking
+		self.look = self.heading
 		self.glanceAt = now + between(Bots.LookAround)
 	elseif now >= self.glanceAt then
 		self.look = CFrame.Angles(0, random:NextNumber(-1.4, 1.4), 0) * (self.look :: Vector3)
 		self.glanceAt = now + between(Bots.LookAround)
 	end
-	local turned = self.looking:Lerp(self.look :: Vector3, 1 - math.exp(-6 * dt))
-	if turned.Magnitude > 0.1 then self.looking = turned.Unit end
-	self:set("LookAction", self.looking)
-	self:set("FaceCameraAction", true)
+end
+
+-- The one place that turns the body: to what it aims at, looks at or runs towards, never in one snap.
+function Walker.turnBody(self: Walker, humanoid: Humanoid, root: BasePart, dt: number)
+	local climbing = humanoid:GetState() == Enum.HumanoidStateType.Climbing
+	local wanted = flat(self.face or self.look or self.glance or self.direction)
+	if climbing or wanted.Magnitude < 0.05 then
+		self.heading = flat(root.CFrame.LookVector).Unit
+	else
+		self.heading = Walker.turn(self.heading, wanted.Unit, if self.face then 25 else 9, dt)
+		self:set("LookAction", self.heading)
+	end
+	self:set("FaceCameraAction", not climbing) -- on a ladder the game turns it
 end
 
 -- Every frame, on the server.
@@ -350,6 +362,7 @@ function Walker.step(self: Walker, dt: number)
 		self:stop(random:NextNumber(0.1, 0.8)) -- not all at the same moment
 		self.rollAt = now + between(Bots.RollEvery)
 		self.direction = if root then root.CFrame.LookVector else Vector3.zAxis
+		self.heading, self.look = self.direction, nil
 	end
 	if root == nil or root.Position.Y < self.startY - FALLEN then
 		humanoid.Health = 0 -- fell out of the world: SpawnService brings it back
@@ -367,21 +380,19 @@ function Walker.step(self: Walker, dt: number)
 		self:press("JumpAction")
 	end
 
+	self:act(humanoid, root, dt)
+	self:turnBody(humanoid, root, dt)
+end
+
+-- Where to walk now.
+function Walker.act(self: Walker, humanoid: Humanoid, root: BasePart, dt: number)
+	local now = os.clock()
 	if self.steer or self.route == nil then self.glance = nil end
-	local face = self.face or self.glance
-	if face then
-		self.look = face
-		if self.face then self.looking = face end
-		self:set("LookAction", face)
-		self:set("FaceCameraAction", true)
-	elseif self.look and (self.route or self.steer) then
-		self.look = nil
-		self:set("FaceCameraAction", false)
-	end
 	if Round.state() == "Ended" then
-		self:stand(humanoid, root, dt)
+		self:stand(humanoid)
 		return
 	end
+	if self.steer or self.route then self.look = nil end
 	if self.steer then
 		local turned = self.direction:Lerp(self.steer, 1 - math.exp(-Bots.StrafeTurnSpeed * dt))
 		self.direction = if turned.Magnitude > 0.1 then turned.Unit else self.steer
@@ -402,10 +413,11 @@ function Walker.step(self: Walker, dt: number)
 	end
 	local rested = now >= self.restUntil
 	self.state = if self.asking then "Thinking" else "Standing"
-	if rested and (character:GetAttribute("Armed") == true) and self.asking then
+	if rested and (self.character :: Model):GetAttribute("Armed") == true and self.asking then
+		self.look = nil
 		humanoid:Move(self.direction) -- keeps running while the route is worked out (about 0.1 s)
 	else
-		self:stand(humanoid, root, dt)
+		self:stand(humanoid)
 	end
 	if rested and humanoid.FloorMaterial ~= Enum.Material.Air then self:go(root) end
 end

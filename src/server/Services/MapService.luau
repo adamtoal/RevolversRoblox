@@ -4,22 +4,24 @@
 --   The vote: during the countdown the server offers up to Match.MapVoteOptions maps at random (the map just
 --     played can come up and win again). Players vote on the `MapVote` remote with a map name; one vote
 --     each, changeable. Most votes wins when the countdown ends; a tie, or no votes, is a random pick
---     among the leaders.
+--     among the leaders. Bots vote too (Bots/Voter), but the players' votes come first: bots only settle a tie between them.
 --   Loading: the winner is cloned to `Workspace.Map` for the match and removed back in the lobby.
 --   Lobby: `Workspace.Lobby.Spawns` (the saloon). Spawns there may be any team.
 -- Attributes on ReplicatedStorage.Round, for the UI:
 --   MapOption1..N (string, map name) and MapVotes1..N (number), only while a vote is open
 --   Map: name of the map being played, "" in the lobby
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Match = require(Shared:WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
+local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local Voter = require(script.Parent.Parent:WaitForChild("Bots"):WaitForChild("Voter") :: ModuleScript)
 
 local MAP_NAME = "Map" -- the loaded map in Workspace
 local MAX_NAME_LENGTH = 100 -- longer vote names are rejected without a lookup
@@ -27,7 +29,7 @@ local MAX_NAME_LENGTH = 100 -- longer vote names are rejected without a lookup
 local MapService = {}
 
 local options: { string } = {}
-local votes: { [Player]: string } = {} -- plain table, cleared on leave (Roblox can drop weak Instance keys early)
+local votes: { [Participants.Participant]: string } = {} -- plain table, cleared on leave (Roblox can drop weak Instance keys early)
 local lastVoteAt: { [Player]: number } = {}
 local random = Random.new()
 
@@ -57,24 +59,26 @@ local function available(): { string }
 	return names
 end
 
-local function count(name: string): number
-	local n = 0
-	for player, choice in votes do
-		if choice == name and player.Team then
-			n += 1
-		end
+-- Votes for each map: from players, and from everyone. One voter can be left out.
+local function tally(except: Participants.Participant?): (Voter.Counts, Voter.Counts)
+	local real: Voter.Counts, total: Voter.Counts = {}, {}
+	for who, name in votes do
+		if who == except or Participants.team(who) == nil then continue end
+		total[name] = (total[name] or 0) + 1
+		if not Participants.isBot(who) then real[name] = (real[name] or 0) + 1 end
 	end
-	return n
+	return real, total
 end
 
 -- Writes the options and vote counts to ReplicatedStorage.Round.
 local function publish()
 	local folder = Round.folder()
 	if folder == nil then return end
+	local _, total = tally()
 	for i = 1, Match.MapVoteOptions do
 		local name = options[i]
 		folder:SetAttribute(`MapOption{i}`, name)
-		folder:SetAttribute(`MapVotes{i}`, if name then count(name) else nil)
+		folder:SetAttribute(`MapVotes{i}`, if name then total[name] or 0 else nil)
 	end
 end
 
@@ -87,6 +91,7 @@ function MapService.openVote()
 	end
 	options = table.move(names, 1, math.min(Match.MapVoteOptions, #names), 1, {})
 	table.clear(votes)
+	Voter.reset()
 	publish()
 	if #options > 0 then
 		print(`[MapService] Vote: {table.concat(options, ", ")}`)
@@ -110,7 +115,7 @@ local function onVote(player: Player, name: unknown)
 
 	votes[player] = name
 	publish()
-	print(`[MapService] {player.Name} voted {name} ({count(name)})`)
+	print(`[MapService] {player.Name} voted {name}`)
 end
 
 local function removeMap()
@@ -131,8 +136,9 @@ end
 function MapService.loadWinner()
 	local leaders: { string } = {}
 	local best = -1
+	local real, total = tally()
 	for _, name in options do
-		local n = count(name)
+		local n = (real[name] or 0) * 1000 + (total[name] or 0) -- players first, then everyone
 		if n > best then
 			best, leaders = n, { name }
 		elseif n == best then
@@ -159,7 +165,7 @@ function MapService.loadWinner()
 	if folder then
 		folder:SetAttribute("Map", winner)
 	end
-	print(`[MapService] Map: {winner} ({best} {if best == 1 then "vote" else "votes"})`)
+	print(`[MapService] Map: {winner} ({real[winner] or 0} from players, {total[winner] or 0} in all)`)
 end
 
 -- Back in the lobby: removes the map.
@@ -173,7 +179,14 @@ end
 
 function MapService.start()
 	Remotes.get("MapVote").OnServerEvent:Connect(onVote)
-	Players.PlayerRemoving:Connect(function(player)
+	RunService.Heartbeat:Connect(function()
+		if #options == 0 or Round.state() ~= "Countdown" then return end
+		Voter.step(options, votes, tally, function(bot, name)
+			votes[bot] = name
+			publish()
+		end)
+	end)
+	Participants.onRemoved(function(player)
 		local hadVote = votes[player] ~= nil
 		votes[player] = nil
 		lastVoteAt[player] = nil

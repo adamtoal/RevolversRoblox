@@ -37,6 +37,7 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Bots, milestone 2: they walk, climb, jump and roll around any map | `Server/Bots/Navigation`, `Walker`, `Debug`, `Config/Bots` | tested solo on Outpost, the saloon and a small made-up map |
 | Bots, milestone 3: they fight, with human-like mistakes and four playstyles | `Server/Bots/Brain`, `Config/Bots` | tested solo; difficulty not yet judged by a person |
 | Bots, milestone 4: matches fill themselves to 8; bots make room and step in | `BotService`, `SpawnService`, `Config/Bots` | tested with 2-3 real clients in Studio; server size still has to be set to 8 |
+| Bots, milestone 5: they vote for maps; match rewards need a kill | `Bots/Voter`, `MapService`, `ProgressService`, `Config/Progress` | tested with 2 real clients and 3 test maps in Studio |
 | Fix: XP, Level and quests stopped reaching the screen once there were 28 items to own (Roblox's 1024-byte limit on a player's attributes) | `Shared/Owned`, `LoadoutService`, `LoadoutController`, `ShopController` | tested solo |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |

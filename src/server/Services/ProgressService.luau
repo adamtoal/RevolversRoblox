@@ -79,8 +79,8 @@ end
 -- ponytail: two people can still farm this together; add a per-day cap on match rewards if that shows up.
 local function onMatchEnd(winner: string)
 	for _, player in Players:GetPlayers() do
-		local fought = ((player:GetAttribute("RoundKills") or 0) :: number) + ((player:GetAttribute("RoundDeaths") or 0) :: number) > 0
-		if not fought then continue end
+		-- Bots fill every match, so anyone could stand around in one: finishing or winning only pays someone who fought.
+		if ((player:GetAttribute("RoundKills") or 0) :: number) < Progress.MatchKills then continue end
 		local won = player.Team ~= nil and (player.Team :: Team).Name == winner
 		player:SetAttribute("RoundBonus", if won then "Win" else "Played")
 		earn(player, {

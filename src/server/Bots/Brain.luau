@@ -140,7 +140,7 @@ function Brain.sense(self: Brain, character: Model, root: BasePart, head: BasePa
 			self.lastFight, self.lastFightAt = heard, now
 			local known = self.known[who]
 			if enemy and not (known and known.visible) then
-				self.known[who] = { character = body, position = heard, velocity = Vector3.zero, at = now, visible = false, since = now, reaction = self.skill.Reaction }
+				self.known[who] = { character = body, position = heard, velocity = Vector3.zero, at = now, visible = false, since = 0, reaction = self.skill.Reaction }
 			end
 			local direction = other:GetAttribute("ShotDirection")
 			if enemy and typeof(direction) == "Vector3" and direction:Dot(-away.Unit) > SHOT_AT_ME then
@@ -169,8 +169,9 @@ function Brain.sense(self: Brain, character: Model, root: BasePart, head: BasePa
 		if visible then
 			if known == nil or not known.visible then
 				-- Slower to notice someone far off or at the edge of its view; quicker if it was expecting them.
+				local blink = known ~= nil and known.since > 0 and now - known.at < Bots.Blink
 				local slow = 0.8 + distance / 250 + angle / 200 - (if known then 0.25 else 0)
-				known = { character = body, position = other.Position, velocity = Vector3.zero, at = now, visible = true, since = now, reaction = self.skill.Reaction * slow * random:NextNumber(0.8, 1.3) }
+				known = { character = body, position = other.Position, velocity = Vector3.zero, at = now, visible = true, since = if blink then (known :: Known).since else now, reaction = self.skill.Reaction * slow * random:NextNumber(0.8, 1.3) }
 				self.known[who] = known
 			end
 			assert(known)
@@ -212,6 +213,9 @@ function Brain.pickTarget(self: Brain, root: BasePart)
 	end
 	if best == self.target then return end
 	if best == nil then
+		-- Only gone for a moment, behind a post or so: stay on it.
+		local known = self.known[self.target]
+		if known and now - known.at < Bots.Blink then return end
 		self:lost(true)
 		return
 	end
@@ -317,6 +321,9 @@ function Brain.shoot(self: Brain, character: Model, root: BasePart, known: Known
 	-- It sees where the target is only while it is in sight, and always a little late.
 	local seen = if known.visible then body.Position else known.position
 	self.belief = self.belief:Lerp(seen, 1 - math.exp(-skill.Follow * dt))
+	-- Right next to each other every step is a big angle, so nobody keeps up with it exactly.
+	local gap = flat(self.belief - root.Position)
+	if gap.Magnitude < Bots.TooClose then self.belief += (if gap.Magnitude > 0.1 then gap.Unit else flat(self.aim)) * (Bots.TooClose - gap.Magnitude) end
 	local believed = self.belief + (if known.visible then flat(known.velocity) * skill.Lead / skill.Follow else Vector3.zero)
 
 	if now >= self.mistakeAt then
@@ -329,13 +336,14 @@ function Brain.shoot(self: Brain, character: Model, root: BasePart, known: Known
 	local from = muzzle.WorldPosition
 	local straight = CFrame.lookAt(from, believed)
 	local wanted = (straight * CFrame.Angles(math.rad(self.mistake.Y * size), math.rad(self.mistake.X * size), 0)).LookVector
-	local turned = self.aim:Lerp(wanted, 1 - math.exp(-skill.TurnRate * dt))
-	self.aim = if turned.Magnitude > 0.05 then turned.Unit else root.CFrame.RightVector
+	self.aim = Walker.turn(self.aim, wanted, skill.TurnRate, dt)
 	self.walker.face = self.aim
 	self.walker:set("AimAction", self.aim)
 
 	if now < self.fireAt or not known.visible or time() < (root:GetAttribute("FireReadyAt") or 0) then return end
-	if self.aim:Dot(wanted) < math.cos(math.rad(Bots.OnTarget)) then return end
+	-- Close enough? A near target is big, and the longer it waits the less it cares.
+	local near = math.deg(math.atan(Bots.BodyWidth / (believed - from).Magnitude)) + (now - self.fireAt) * Bots.Impatience
+	if self.aim:Dot(wanted) < math.cos(math.rad(math.min(math.max(Bots.OnTarget, near), 12))) then return end
 	if known.character:FindFirstChildOfClass("ForceField") or self:teammateInTheWay(from, (believed - from).Magnitude) then return end
 	self.walker:press("FireAction")
 	self.fireAt = now + 0.2 + between(Bots.Skill.Trigger) -- the cooldown itself is the simulation's
@@ -379,8 +387,8 @@ function Brain.step(self: Brain, dt: number)
 			self:shoot(character, root, known, dt)
 		elseif alert and now >= alert.from then
 			local toward = flat(alert.at - root.Position)
-			local turned = root.CFrame.LookVector:Lerp(if toward.Magnitude > 1 then toward.Unit else root.CFrame.LookVector, 0.5)
-			self.walker.face = if turned.Magnitude > 0.1 then flat(turned).Unit else root.CFrame.RightVector
+			local look = flat(root.CFrame.LookVector).Unit
+			self.walker.face = if toward.Magnitude > 1 then toward.Unit else look
 			if now > alert.to then self.alert, self.walker.face = nil, nil end
 		end
 	elseif self.target then
