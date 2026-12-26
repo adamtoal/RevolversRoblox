@@ -12,6 +12,7 @@ local Bots = require(Shared:WaitForChild("Config"):WaitForChild("Bots") :: Modul
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local Difficulty = require(script.Parent:WaitForChild("Difficulty") :: ModuleScript)
 local Walker = require(script.Parent:WaitForChild("Walker") :: ModuleScript)
 
 local SHOT_AT_ME = math.cos(math.rad(6)) -- a shot this close to my direction was meant for me
@@ -57,6 +58,7 @@ table.sort(names)
 function Brain.new(bot: Participants.Participant)
 	local skill: { [string]: number } = {}
 	for name, range in Bots.Skill do skill[name] = between(range) end
+	local slowness = Difficulty.slowness()
 	local styleName = names[random:NextInteger(1, #names)]
 	local style: { [string]: any } = {}
 	for name, value in Bots.Styles[styleName] do
@@ -66,7 +68,9 @@ function Brain.new(bot: Participants.Participant)
 	local self = setmetatable({
 		bot = bot,
 		walker = Walker.new(bot),
-		skill = skill,
+		talent = skill, -- its own, before difficulty
+		skill = table.clone(skill),
+		slowness = slowness,
 		styleName = styleName,
 		style = style,
 		character = nil :: Model?,
@@ -95,10 +99,17 @@ function Brain.new(bot: Participants.Participant)
 		end
 		return score
 	end
+	self:adapt()
 	return self
 end
 
 export type Brain = typeof(Brain.new(nil))
+
+-- Takes over the current difficulty: when it is made and at the start of a match.
+function Brain.adapt(self: Brain)
+	self.slowness = Difficulty.slowness()
+	for _, name in { "Reaction", "AimError", "Settle" } do self.skill[name] = self.talent[name] * self.slowness end
+end
 
 function Brain.calm(self: Brain)
 	self.target, self.hideAt, self.alert = nil, nil, nil
@@ -222,7 +233,7 @@ function Brain.pickTarget(self: Brain, root: BasePart)
 	if self.target == nil then self.aim = root.CFrame.LookVector end
 	self.target, self.targetAt = best, now
 	self.belief = self.known[best].position
-	self.fireAt = now + between(Bots.Skill.Trigger)
+	self.fireAt = now + between(Bots.Skill.Trigger) * self.slowness
 	self.moveUntil = 0
 end
 
@@ -346,7 +357,7 @@ function Brain.shoot(self: Brain, character: Model, root: BasePart, known: Known
 	if self.aim:Dot(wanted) < math.cos(math.rad(math.min(math.max(Bots.OnTarget, near), 12))) then return end
 	if known.character:FindFirstChildOfClass("ForceField") or self:teammateInTheWay(from, (believed - from).Magnitude) then return end
 	self.walker:press("FireAction")
-	self.fireAt = now + 0.2 + between(Bots.Skill.Trigger) -- the cooldown itself is the simulation's
+	self.fireAt = now + 0.2 + between(Bots.Skill.Trigger) * self.slowness -- the cooldown itself is the simulation's
 	self.mistakeAt = 0
 	-- Right after a shot is the moment to get out of the way.
 	if chance(self.style.Cover) then

@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
+local Difficulty = require(script.Parent:WaitForChild("Difficulty") :: ModuleScript)
 local Navigation = require(script.Parent:WaitForChild("Navigation") :: ModuleScript)
 
 local EVERY = 0.25 -- seconds between drawings
@@ -46,7 +47,7 @@ function Debug.step(brains: { [any]: any }, cost: number)
 		local label = Instance.new("TextLabel")
 		label.Size, label.BackgroundTransparency, label.TextColor3, label.TextStrokeTransparency, label.TextSize = UDim2.fromScale(1, 1), 1, Color3.new(1, 1, 1), 0, 13
 		local target = brain.target and Participants.displayName(brain.target)
-		label.Text = `{Participants.displayName(bot)} {brain.styleName}: {walker.state}{if target then " " .. target else ""}, stuck {walker.stuckCount}\nreacts {math.round(brain.skill.Reaction * 1000)} ms, aims {math.round(brain.skill.AimError * 10) / 10} deg\nroutes {Navigation.routes} ({Navigation.failed} failed), {math.round(cost * 1e6)} us`
+		label.Text = `{Participants.displayName(bot)} {brain.styleName}: {walker.state}{if target then " " .. target else ""}, stuck {walker.stuckCount}\nreacts {math.round(brain.skill.Reaction * 1000)} ms, aims {math.round(brain.skill.AimError * 10) / 10} deg, difficulty {Difficulty.value}\nroutes {Navigation.routes} ({Navigation.failed} failed), {math.round(cost * 1e6)} us`
 		label.Parent = board
 		board.Parent = new
 		if target then ball(brain.belief, 0.8, Color3.new(1, 0.3, 1)) end

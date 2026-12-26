@@ -13,7 +13,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local Bots = require(Config:WaitForChild("Bots") :: ModuleScript)
-local Data = require(Config:WaitForChild("Data") :: ModuleScript) :: any
+local BotPeople = require(Config:WaitForChild("BotPeople") :: ModuleScript)
 local Match = require(Config:WaitForChild("Match") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
@@ -21,6 +21,9 @@ local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
 local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
 local Debug = require(script.Parent.Parent:WaitForChild("Bots"):WaitForChild("Debug") :: ModuleScript)
+local Chat = require(script.Parent.Parent.Bots:WaitForChild("Chat") :: ModuleScript)
+local Difficulty = require(script.Parent.Parent.Bots:WaitForChild("Difficulty") :: ModuleScript)
+local Identity = require(script.Parent.Parent.Bots:WaitForChild("Identity") :: ModuleScript)
 local Brain = require(script.Parent.Parent.Bots:WaitForChild("Brain") :: ModuleScript)
 
 local BotService = {}
@@ -37,14 +40,14 @@ function BotService.add(): Participants.Participant
 	made += 1
 	local bot = Instance.new("Folder")
 	bot.Name = `Bot{made}`
-	bot:SetAttribute("DisplayName", `Bot {made}`)
-	for tab, item in Data.DefaultEquipped do bot:SetAttribute("Equipped" .. tab, item) end
+	Identity.give(bot)
 	local character = Instance.new("ObjectValue")
 	character.Name = "Character"
 	character.Parent = bot
 	bot.Parent = Participants.folder
 	SpawnService.enter(bot)
 	brains[bot] = Brain.new(bot)
+	Chat.watch(bot)
 	return bot
 end
 
@@ -135,7 +138,30 @@ local function step(dt: number)
 	Debug.step(brains, cost)
 end
 
+local function onState()
+	local state = Round.state()
+	if state == "Playing" then
+		for _, brain in brains do brain:adapt() end
+	elseif state == "Ended" then
+		local results = {}
+		for _, player in Players:GetPlayers() do
+			table.insert(results, { kills = player:GetAttribute("RoundKills") or 0, deaths = player:GetAttribute("RoundDeaths") or 0 })
+		end
+		Difficulty.value = Difficulty.after(Difficulty.value, results)
+	elseif state == "Lobby" then
+		for _, bot in Participants.bots() do -- like players, some leave after a match
+			if random:NextNumber() < BotPeople.LeaveChance then BotService.remove(bot) end
+		end
+	end
+	local folder = Round.folder()
+	Chat.onState(state, folder and folder:GetAttribute("Winner") :: string?)
+end
+
 function BotService.start()
+	Chat.start()
+	task.spawn(function()
+		ReplicatedStorage:WaitForChild(Round.FOLDER_NAME):GetAttributeChangedSignal("State"):Connect(onState)
+	end)
 	RunService.Heartbeat:Connect(step)
 	Remotes.get("SetBots").OnServerEvent:Connect(onSetBots)
 	Players.PlayerRemoving:Connect(function(player) lastSetAt[player] = nil end)

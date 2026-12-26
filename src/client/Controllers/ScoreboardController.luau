@@ -23,7 +23,7 @@ local PHONE_LIST_Y = 0.17 -- the list opens below its button there
 local WIDTH, HEIGHT = 232, 640 -- of the List frame everything is placed in
 local EDGE, HEADER, ROW, ROW_GAP, PANEL_GAP = 15, 40, 29, 5, 13
 local LEVEL_ROW, LEVEL_GAP = 34, 3 -- rows with a level badge
-local NAME_WIDTH = 0.76 -- of a row, next to a badge
+local NAME_WIDTH = 0.64 -- of a row, next to a badge
 
 local ScoreboardController = {}
 

@@ -61,7 +61,7 @@ return table.freeze({
 	HearError = 0.18, -- how wrong that is, per stud of distance
 	FightMemory = 15, -- seconds the place of the last shots attracts them
 
-	-- How good they are: each bot gets one number from every pair and keeps it. Milestone 6 will adjust these between rounds.
+	-- How good they are: each bot gets one number from every pair and keeps it. Bots/Difficulty shifts them a little.
 	Skill = table.freeze({
 		Reaction = table.freeze({ 0.34, 0.68 }), -- from seeing someone to starting to aim (longer when far away)
 		AimError = table.freeze({ 1.5, 3.1 }), -- degrees, once settled
@@ -73,6 +73,13 @@ return table.freeze({
 		Trigger = table.freeze({ 0.08, 0.48 }), -- hesitation before each shot, picked anew every time
 		Memory = table.freeze({ 2.5, 6 }), -- how long they remember someone they lost
 	}),
+	-- Difficulty: after each match one step up if the players won most of their fights, one down if they lost most.
+	AdaptStrength = 0.2, -- at the most, reactions and mistakes get this much smaller or bigger
+	AdaptStep = 0.2, -- of the way from normal to that, per match
+	AdaptFights = 4, -- kills + deaths a player needs to count
+	AdaptAbove = 0.62, -- share of fights won
+	AdaptBelow = 0.42,
+
 	OnTarget = 1.3, -- degrees between the gun and where they mean to shoot before they pull the trigger, or
 	BodyWidth = 1.2, -- this many studs beside it if that is more, and
 	Impatience = 6, -- so many degrees more for every second they have been ready to shoot
