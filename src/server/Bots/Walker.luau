@@ -2,6 +2,7 @@
 -- Moves one bot: picks a place, follows the route to it, jumps, climbs, rolls and gets itself unstuck.
 -- It only does what a player's device can: a walking direction, Jump, and the bot's own InputActions. Speeds, cooldowns and
 -- distances are decided by the same Simulation as for players.
+-- Bots/Brain steers it in a fight: `steer` replaces the route, `face` turns the body somewhere else than where it walks.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -38,6 +39,10 @@ function Walker.new(bot: Participants.Participant)
 		character = nil :: Model?,
 		startY = 0,
 		route = nil :: { PathWaypoint }?,
+		next = nil :: { route: { PathWaypoint }, goal: Vector3 }?, -- worked out before arriving, so it never stops to think
+		steer = nil :: Vector3?,
+		face = nil :: Vector3?,
+		prefer = nil :: ((Vector3) -> number)?, -- higher = a better place to go
 		index = 1,
 		goal = nil :: Vector3?,
 		asking = false, -- a route is being worked out
@@ -67,7 +72,7 @@ end
 
 -- Forget the route; the next one starts after `rest` seconds.
 function Walker.stop(self: Walker, rest: number)
-	self.route, self.goal, self.tries, self.secondJumpAt = nil, nil, 0, nil
+	self.route, self.next, self.goal, self.tries, self.secondJumpAt = nil, nil, nil, 0, nil
 	self.restUntil = os.clock() + rest
 end
 
@@ -79,33 +84,54 @@ local function area(armed: boolean): (Model?, string)
 	return Workspace:FindFirstChild("Lobby") :: Model?, "Lobby"
 end
 
+-- Somewhere to go from here: the best of a few random places, and rather onward than back.
+function Walker.choose(self: Walker, from: Vector3): Vector3?
+	local armed = (self.character :: Model):GetAttribute("Armed") == true
+	local model, name = area(armed)
+	if model == nil then return nil end
+	local places = Navigation.places(model, name)
+	local best, bestScore = nil, -math.huge
+	for _ = 1, math.min(Bots.GoalChoices, #places) do
+		local place = places[random:NextInteger(1, #places)]
+		local away = flat(place - from)
+		local score = if away.Magnitude > 1 then away.Unit:Dot(self.direction) * Bots.OnwardBonus else -200
+		if armed and away.Magnitude < Bots.NearestGoal then score -= 100 end
+		if armed and self.prefer then score += self.prefer(place) end
+		if score > bestScore then best, bestScore = place, score end
+	end
+	return best
+end
+
 -- Goes to a place, or to anywhere if none is given.
 function Walker.go(self: Walker, root: BasePart, to: Vector3?)
 	if self.asking then return end
 	local character = self.character :: Model
-	local armed = character:GetAttribute("Armed") == true
-	local goal = to
-	if goal == nil then
-		local model, name = area(armed)
-		if model == nil then return end
-		local places = Navigation.places(model, name)
-		if #places == 0 then return end
-		for _ = 1, 8 do -- a far one if there is one
-			goal = places[random:NextInteger(1, #places)]
-			if not armed or ((goal :: Vector3) - root.Position).Magnitude >= Bots.NearestGoal then break end
-		end
-	end
+	local goal = to or self:choose(root.Position)
+	if goal == nil then return end
 	self.asking = true
 	task.spawn(function()
-		local route = Navigation.route(root.Position, goal :: Vector3)
+		local route = Navigation.route(root.Position, goal)
 		self.asking = false
 		if self.character ~= character then return end -- respawned meanwhile
 		if route == nil then
-			self:stop(random:NextNumber(0.2, 0.6))
+			self:stop(random:NextNumber(0, 0.3))
 			return
 		end
-		self.route, self.index, self.goal = route, 2, goal
+		self.route, self.next, self.index, self.goal = route, nil, 2, goal
 		self.checkedAt, self.checkedPosition = os.clock(), root.Position
+	end)
+end
+
+-- Works out the route after this one.
+function Walker.planNext(self: Walker)
+	local character, from = self.character, self.goal :: Vector3
+	local goal = self:choose(from)
+	if goal == nil then return end
+	self.asking = true
+	task.spawn(function()
+		local route = Navigation.route(from, goal)
+		self.asking = false
+		if route and self.character == character and self.goal == from then self.next = { route = route, goal = goal } end
 	end)
 end
 
@@ -186,9 +212,17 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 			self.secondJumpAt = now + Bots.SecondJumpAfter
 		end
 	end
+	local armed = (self.character :: Model):GetAttribute("Armed") == true
+	if armed and #route - self.index < Bots.PlanAhead and self.next == nil and not self.asking then self:planNext() end
 	if self.index > #route then
-		self:stop(between(if (self.character :: Model):GetAttribute("Armed") then Bots.Rest else Bots.LobbyRest))
-		return
+		local after = self.next
+		if after and random:NextNumber() > Bots.RestChance then
+			self.route, self.goal, self.next, self.index = after.route, after.goal, nil, 2
+			route = after.route
+		else
+			self:stop(between(if armed then Bots.Rest else Bots.LobbyRest))
+			return
+		end
 	end
 
 	local wanted = flat(route[self.index].Position - feet)
@@ -221,6 +255,7 @@ end
 function Walker.stand(self: Walker, humanoid: Humanoid, root: BasePart, dt: number)
 	local now = os.clock()
 	humanoid:Move(Vector3.zero)
+	if self.face then return end
 	if self.look == nil then
 		self.looking = root.CFrame.LookVector
 		self.look = self.looking
@@ -265,18 +300,37 @@ function Walker.step(self: Walker, dt: number)
 		self:press("JumpAction")
 	end
 
-	if self.route and Round.state() ~= "Ended" then
+	if self.face then
+		self.look, self.looking = self.face, self.face :: Vector3
+		self:set("LookAction", self.face)
+		self:set("FaceCameraAction", true)
+	elseif self.look and (self.route or self.steer) then
+		self.look = nil
+		self:set("FaceCameraAction", false)
+	end
+	if Round.state() == "Ended" then
+		self:stand(humanoid, root, dt)
+		return
+	end
+	if self.steer then
+		local turned = self.direction:Lerp(self.steer, 1 - math.exp(-Bots.StrafeTurnSpeed * dt))
+		self.direction = if turned.Magnitude > 0.1 then turned.Unit else self.steer
+		humanoid:Move(if self.steer == Vector3.zero then Vector3.zero else self.direction)
+		self.checkedAt = now
+		return
+	elseif self.route then
 		self.state = "Walking"
-		if self.look then
-			self.look = nil
-			self:set("FaceCameraAction", false)
-		end
 		self:follow(humanoid, root, dt)
 		return
 	end
+	local rested = now >= self.restUntil
 	self.state = if self.asking then "Thinking" else "Standing"
-	self:stand(humanoid, root, dt)
-	if now >= self.restUntil and Round.state() ~= "Ended" and humanoid.FloorMaterial ~= Enum.Material.Air then self:go(root) end
+	if rested and (character:GetAttribute("Armed") == true) and self.asking then
+		humanoid:Move(self.direction) -- keeps running while the route is worked out (about 0.1 s)
+	else
+		self:stand(humanoid, root, dt)
+	end
+	if rested and humanoid.FloorMaterial ~= Enum.Material.Air then self:go(root) end
 end
 
 return Walker

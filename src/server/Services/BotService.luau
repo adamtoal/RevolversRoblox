@@ -1,6 +1,6 @@
 --!strict
 -- Makes and removes bots. A bot is a record in ReplicatedStorage.Bots (Shared/Participants); teams, spawning, guns, shots
--- and scores are done by the same services as for players. Bots/Walker moves them; they don't fight yet.
+-- and scores are done by the same services as for players. Bots/Brain fights, Bots/Walker walks.
 -- Only developers can add them (Config/Bots.DevControls); filling matches by itself comes later.
 
 local Players = game:GetService("Players")
@@ -17,11 +17,11 @@ local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
 local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
 local Debug = require(script.Parent.Parent:WaitForChild("Bots"):WaitForChild("Debug") :: ModuleScript)
-local Walker = require(script.Parent.Parent.Bots:WaitForChild("Walker") :: ModuleScript)
+local Brain = require(script.Parent.Parent.Bots:WaitForChild("Brain") :: ModuleScript)
 
 local BotService = {}
 
-local walkers: { [Participants.Participant]: Walker.Walker } = {} -- cleared when a bot goes
+local brains: { [Participants.Participant]: Brain.Brain } = {} -- cleared when a bot goes
 local cost = 0 -- seconds one frame of all bots takes, smoothed
 local made = 0 -- never reused, so an old shot can't be mistaken for a new bot's
 local lastSetAt: { [Player]: number } = {} -- cleared on leave
@@ -37,12 +37,12 @@ function BotService.add(): Participants.Participant
 	character.Parent = bot
 	bot.Parent = Participants.folder
 	SpawnService.enter(bot)
-	walkers[bot] = Walker.new(bot)
+	brains[bot] = Brain.new(bot)
 	return bot
 end
 
 function BotService.remove(bot: Participants.Participant)
-	walkers[bot] = nil
+	brains[bot] = nil
 	local character = Participants.character(bot)
 	bot:Destroy()
 	if character then character:Destroy() end
@@ -72,9 +72,9 @@ end
 
 local function step(dt: number)
 	local started = os.clock()
-	for _, walker in walkers do walker:step(dt) end
+	for _, brain in brains do brain:step(dt) end
 	cost += (os.clock() - started - cost) * 0.05
-	Debug.step(walkers, cost)
+	Debug.step(brains, cost)
 end
 
 function BotService.start()
