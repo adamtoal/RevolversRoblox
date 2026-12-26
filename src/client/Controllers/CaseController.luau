@@ -680,7 +680,7 @@ local function buildTestButtons()
 	local bar = Instance.new("ScreenGui")
 	bar.Name, bar.DisplayOrder, bar.ResetOnSpawn = "CaseTestButtons", 40, false
 	local turn: { [string]: number } = {}
-	for i, name in { "Give", "Rare", "Epic", "Legendary", "Cases", "Forget", "Bots 7", "No bots" } do
+	for i, name in { "Give", "Rare", "Epic", "Legendary", "Cases", "Forget", "Bots 7", "No bots", "Paths" } do
 		local button = Instance.new("TextButton")
 		button.Text, button.Name, button.TextScaled, button.Font = name, name, true, Enum.Font.FredokaOne
 		button.Position, button.Size = UDim2.new(0, 12, 0.3, (i - 1) * 30), UDim2.fromOffset(92, 26) -- left side, clear of the player list and kill feed
@@ -692,8 +692,8 @@ local function buildTestButtons()
 				Remotes.get("GiveCases"):FireServer()
 			elseif name == "Forget" then
 				Remotes.get("ResetCases"):FireServer()
-			elseif name == "Bots 7" or name == "No bots" then
-				Remotes.get("SetBots"):FireServer(if name == "Bots 7" then 7 else 0)
+			elseif name == "Bots 7" or name == "No bots" or name == "Paths" then
+				Remotes.get("SetBots"):FireServer(if name == "Bots 7" then 7 elseif name == "No bots" then 0 else name)
 			elseif name == "Cases" then
 				local looks = (ReplicatedStorage :: any).Assets.Cases:GetChildren()
 				table.sort(looks, function(a, b) return a.Name < b.Name end)

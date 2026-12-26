@@ -193,3 +193,9 @@ Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `
   `Glow`, `Why`, `Stars`, `Coin`, `Bar` (`Fill`, `Flash`, `Label`). Reads your attributes `XP`, `RoundKills`, `RoundBonus` and `RoundQuestStars`.
   Hidden when the round paid nothing or your data isn't loaded. Everything shrinks together when it would not fit the screen.
 - The best four of the winning team pose with their equipped revolver (two of each team in a draw). They are client-only copies.
+
+## Bots on a map
+Nothing is needed: bots find their own places and routes from the map's `Spawns`, `Bounds` and floors (`Server/Bots/Navigation`). Optional help, all inside the map model:
+- `Nav` (Folder): invisible parts, not collidable, lying where bots should go besides what they find.
+- A `PathfindingLink` labelled `DoubleJump` between two attachments: a jump only a double jump can make, at most about 12 studs up.
+- `PathfindingModifier`: Roblox's own way to make a region cheaper, dearer or passable.
