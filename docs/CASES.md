@@ -70,7 +70,7 @@ second one is shown as a duplicate). `Cases` plays the next case model with a ma
 
 ## Decided 2026-12-24 (user)
 The menu stays as it is: cases are owned and can pile up, and both buy buttons stay. Each case has one price, Robux or the in-game currency.
-What goes in each case is decided once there are more skins.
+What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-25. There is no Common skin yet, so Outlaw's Common share goes to the others.
 
 ## Still undecided
 Prices, what is in each case, final odds, Stars for duplicates, the cases' names, Common skins (none exist, so 67.5 / 25 / 7.5 now).

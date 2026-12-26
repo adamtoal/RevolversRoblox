@@ -18,36 +18,36 @@ return table.freeze({
 	-- Odds: chance of each rarity. Any total works; a rarity without a skin left to win is skipped and the others
 	--   share its part. Skins of the same rarity are equally likely.
 	-- Price: buys one case. Product: the developer product that charges the Robux price (0 = not made yet, see Shared/Products).
-	-- PLACEHOLDERS: every name, odd and price, and the contents of all but Outlaw.
+	-- PLACEHOLDERS: every name, odd and price. Contents: approved by adamtoal 2026-12-25.
 	Cases = table.freeze({
 		Outlaw = table.freeze({
 			DisplayName = "Outlaw", Order = 1, Model = "Outlaw",
 			Odds = table.freeze({ Common = 60, Rare = 27, Epic = 10, Legendary = 3 }) :: { [string]: number },
-			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller" }),
+			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "PricklyPear", "ShortFuse", "IronHorse" }),
 			Price = table.freeze({ Stars = 1200, Robux = 79, Product = 3752483403 }),
 		}),
 		HighRoller = table.freeze({
 			DisplayName = "High Roller", Order = 2, Model = "HighRoller",
 			Odds = table.freeze({ Rare = 55, Epic = 30, Legendary = 15 }) :: { [string]: number },
-			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller" }),
+			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "ShortFuse", "IronHorse", "Sidewinder" }),
 			Price = table.freeze({ Stars = 2500, Robux = 149, Product = 3752483565 }),
 		}),
 		Hellfire = table.freeze({
 			DisplayName = "Hellfire", Order = 3, Model = "Hellfire",
 			Odds = table.freeze({ Rare = 60, Epic = 30, Legendary = 9, Mythic = 1 }) :: { [string]: number },
-			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "Hellmouth" }),
+			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "Hellmouth", "ShortFuse", "Boneyard" }),
 			Price = table.freeze({ Stars = 4000, Robux = 249, Product = 3752483570 }),
 		}),
 		Frostbite = table.freeze({
 			DisplayName = "Frostbite", Order = 4, Model = "Frostbite",
 			Odds = table.freeze({ Rare = 65, Epic = 35 }) :: { [string]: number },
-			Skins = table.freeze({ "Overcharge", "Singularity" }),
+			Skins = table.freeze({ "Overcharge", "Singularity", "ColdSnap" }),
 			Price = table.freeze({ Stars = 2500, Robux = 149, Product = 3752483569 }),
 		}),
 		Mirage = table.freeze({
 			DisplayName = "Mirage", Order = 5, Model = "Mirage",
 			Odds = table.freeze({ Rare = 60, Epic = 30, Legendary = 9, Mythic = 1 }) :: { [string]: number },
-			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "Hellmouth" }),
+			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "Hellmouth", "PricklyPear", "Sidewinder" }),
 			Price = table.freeze({ Stars = 4000, Robux = 249, Product = 3752483575 }),
 		}),
 	}) :: { [string]: { DisplayName: string, Order: number, Model: string, Odds: { [string]: number }, Skins: { string }, Price: { Stars: number, Robux: number, Product: number } } },

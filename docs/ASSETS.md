@@ -22,13 +22,14 @@ Each skin is a Model. The first one is `Base`.
   with `Grip` and `Muzzle` in the same place as on `Base`, so every skin plays the same.
 
 ### Skins with effects
-`Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`. Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
+`Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`, `IronHorse`, `ShortFuse`, `Sidewinder`, `ColdSnap`, `Boneyard`, `PricklyPear`. Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
 - Their moving parts, firing reactions and tracers run by themselves (`Assets.Effects.SkinFx`), in third person and on the first-person `Viewmodel`.
   Code keeps calling `ShotEffects.play` as before; it picks the skin's shot.
 - This relies on: the held gun being named `Revolver` in the character, the viewmodel being `CurrentCamera.Viewmodel` with a part named `Frame`,
   and the viewmodel being updated before `RenderPriority.Camera + 4`. Tell adamtoal before changing any of these.
 - Some parts of these guns have `Transparency = 1` on purpose. Do not reset it.
 - Card pictures (Loadout, cases, roulette) come from the `Icon` attribute on the skin. New look for a gun = new picture too.
+- Keep `Description` under 50 characters: Roblox dropped longer ones when the game started.
 - Reload animations fit themselves to `Config.Combat.FireCooldown`, so that module and name must stay where they are.
 - Visual only: same muzzle, fire rate and hit checks as `Base`.
 
