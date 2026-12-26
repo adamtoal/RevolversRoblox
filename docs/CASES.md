@@ -73,7 +73,7 @@ The menu stays as it is: cases are owned and can pile up, and both buy buttons s
 What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-25. Each Mythic is in one case only: Hellmouth in Hellfire, High Noon in Mirage.
 
 ## Still undecided
-Prices, what is in each case, final odds, Stars for duplicates, the cases' names, Common skins (none exist, so 67.5 / 25 / 7.5 now).
+Prices, what is in each case, final odds, Stars for duplicates, the cases' names.
 
 ## Before real purchases (Roblox rules, checked 2026-12-25)
 Built: chances before every Robux purchase, the PolicyService check, saved receipts, the 8 developer products (ids in `Product` in `Config/Cases` and

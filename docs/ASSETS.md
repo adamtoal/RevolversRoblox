@@ -22,7 +22,7 @@ Each skin is a Model. The first one is `Base`.
   with `Grip` and `Muzzle` in the same place as on `Base`, so every skin plays the same.
 
 ### Skins with effects
-`Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`, `IronHorse`, `ShortFuse`, `Sidewinder`, `ColdSnap`, `Boneyard`, `PricklyPear`, `Longhorn`, `Prospector`, `QueenBee`, `Ragtime`, `Twister`, `HighNoon`. Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
+`Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`, `IronHorse`, `ShortFuse`, `Sidewinder`, `ColdSnap`, `Boneyard`, `PricklyPear`, `Longhorn`, `Prospector`, `QueenBee`, `Ragtime`, `Twister`, `HighNoon`, `TinStar`, `Barbwire`, `SnowGlobe`, `Timberwolf`, `Sideshow`, `Timekeeper`. Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
 - Their moving parts, firing reactions and tracers run by themselves (`Assets.Effects.SkinFx`), in third person and on the first-person `Viewmodel`.
   Code keeps calling `ShotEffects.play` as before; it picks the skin's shot.
 - This relies on: the held gun being named `Revolver` in the character, the viewmodel being `CurrentCamera.Viewmodel` with a part named `Frame`,
