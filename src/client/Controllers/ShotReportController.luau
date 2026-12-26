@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 
@@ -31,9 +32,9 @@ local function views(): { { target: Model, root: Vector3 } }
 			table.insert(list, { target = model, root = root.Position })
 		end
 	end
-	for _, other in Players:GetPlayers() do
+	for _, other in Participants.all() do
 		if other ~= player then
-			add(other.Character)
+			add(Participants.character(other))
 		end
 	end
 	for _, dummy in CollectionService:GetTagged(DUMMY_TAG) do

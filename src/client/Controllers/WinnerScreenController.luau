@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("RoundRewards") :: ModuleScript) :: any
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
 
 local LAST_KILL_TIME = 1.2 -- seconds the last elimination stays on screen before the camera cuts away
@@ -55,7 +56,7 @@ local WinnerScreenController = {}
 
 local me = Players.LocalPlayer
 local round: any, gui: any, board: any, playerGui: any, loadoutMenu: any
-local counted: { [Player]: Stats } = {}
+local counted: { [Participants.Participant]: Stats } = {}
 local made: { Instance } = {} -- everything to remove when the screen closes
 local joints: { { joint: any, pose: Vector3, phase: number } } = {}
 local shown = false
@@ -64,7 +65,7 @@ local stopRewards: (() -> ())? = nil
 local due = 0 -- goes up whenever the round changes state, so an old delay knows to stop
 local spot: CFrame? = nil
 
-local function count(player: Player): Stats
+local function count(player: Participants.Participant): Stats
 	local stats = counted[player]
 	if stats == nil then
 		stats = { kills = 0, deaths = 0, streak = 0, run = 0 }
@@ -73,7 +74,7 @@ local function count(player: Player): Stats
 	return stats
 end
 
-local function read(player: Player): Stats
+local function read(player: Participants.Participant): Stats
 	local own = count(player)
 	return {
 		kills = (player:GetAttribute("RoundKills") :: number?) or own.kills,
@@ -83,17 +84,17 @@ local function read(player: Player): Stats
 	}
 end
 
--- A team's players, most kills first, then fewest deaths.
-local function ranked(team: string): { Player }
+-- A team's players and bots, most kills first, then fewest deaths.
+local function ranked(team: string): { Participants.Participant }
 	local list = {}
-	for _, player in Players:GetPlayers() do
-		if player.Team and player.Team.Name == team then table.insert(list, player) end
+	for _, who in Participants.all() do
+		if Participants.team(who) == team then table.insert(list, who) end
 	end
 	table.sort(list, function(a, b)
 		local x, y = read(a), read(b)
 		if x.kills ~= y.kills then return x.kills > y.kills end
 		if x.deaths ~= y.deaths then return x.deaths < y.deaths end
-		return a.DisplayName < b.DisplayName
+		return Participants.displayName(a) < Participants.displayName(b)
 	end)
 	return list
 end
@@ -104,13 +105,13 @@ end
 
 ---------------------------------------------------------------- winners on the map
 
-local function pose(player: Player, index: number, at: CFrame)
+local function pose(player: Participants.Participant, index: number, at: CFrame)
 	local assets = ReplicatedStorage.Assets :: any
 	local place = PLACES[index]
 	local feet = at * Vector3.new(-place.X, HIP_HEIGHT, -place.Z)
 	local eye = at * Vector3.new(-CAMERA_FROM.X, HIP_HEIGHT, -CAMERA_FROM.Z)
 
-	local character = assets.Characters[(CHARACTERS :: any)[(player.Team :: Team).Name]]:Clone()
+	local character = assets.Characters[(CHARACTERS :: any)[Participants.team(player)]]:Clone()
 	character.Name = "Winner"
 	for _, d in character:GetDescendants() do
 		if d:IsA("LuaSourceContainer") then
@@ -143,7 +144,7 @@ local function pose(player: Player, index: number, at: CFrame)
 	motor.Parent = hand
 
 	local tag = gui.Templates.NameTag:Clone()
-	tag.Label.Text = player.DisplayName
+	tag.Label.Text = Participants.displayName(player)
 	tag.Adornee = character.HumanoidRootPart
 	-- Seen just under the boots, but close enough to the camera to stay clear of the ground.
 	local camera = at * Vector3.new(-CAMERA_FROM.X, CAMERA_FROM.Y, -CAMERA_FROM.Z)
@@ -172,8 +173,8 @@ end
 
 -- The players themselves are still standing around the map: keep them out of the shot.
 local function hidePlayers(hidden: boolean)
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
+	for _, who in Participants.all() do
+		local character = Participants.character(who)
 		if character == nil then continue end
 		for _, d in character:GetDescendants() do
 			if d:IsA("BasePart") or d:IsA("Decal") then
@@ -237,7 +238,7 @@ local function drawBoard(order: { string }, mine: number): number
 		for i, player in members do
 			local stats = read(player)
 			local row = add(if player == me then "OwnRow" else "Row")
-			row.Player.Text = player.DisplayName
+			row.Player.Text = Participants.displayName(player)
 			row.Kills.Text, row.Deaths.Text, row.Streak.Text = tostring(stats.kills), tostring(stats.deaths), tostring(stats.streak)
 			place(row, EDGE + 6, y + HEADER + 6 + (i - 1) * ROW + 1, width - 12, ROW - 2)
 			row.Visible = false
@@ -347,6 +348,7 @@ function WinnerScreenController.start()
 		-- The winning elimination can arrive just after the state says Ended. Nobody can fire by then, so counting it is safe.
 		local state = round:GetAttribute("State")
 		if state ~= "Playing" and state ~= "Ended" then return end
+		if killer == nil or victim == nil then return end -- one of them just left
 		local lost = count(victim)
 		lost.deaths += 1
 		lost.run = 0
@@ -357,7 +359,7 @@ function WinnerScreenController.start()
 			won.streak = math.max(won.streak, won.run)
 		end
 	end)
-	Players.PlayerRemoving:Connect(function(player) counted[player] = nil end)
+	Participants.onRemoved(function(who) counted[who] = nil end)
 
 	round:GetAttributeChangedSignal("State"):Connect(onState)
 	-- Someone still in the Loadout menu when the round ends sees the result once they close it.

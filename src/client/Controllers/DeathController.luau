@@ -12,6 +12,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
 
 local DeathController = {}
@@ -33,15 +34,16 @@ function DeathController.start()
 	local DeathEffects = require(effects:WaitForChild("DeathEffects") :: ModuleScript) :: any
 
 	Remotes.get("Eliminated").OnClientEvent:Connect(function(killer: unknown, victim: unknown, deathName: unknown)
-		if typeof(victim) ~= "Instance" or not victim:IsA("Player") then return end
-		local character = victim.Character
+		if typeof(victim) ~= "Instance" then return end
+		local character = Participants.character(victim)
 		-- Not drawn on this screen (streamed out, or already replaced): nothing to animate.
 		if character == nil or character.Parent == nil or deadBodies[character] then return end
 		deadBodies[character] = true
 
 		local killerPosition: Vector3? = nil
-		if typeof(killer) == "Instance" and killer:IsA("Player") then
-			local killerRoot = killer.Character and killer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if typeof(killer) == "Instance" then
+			local killerCharacter = Participants.character(killer)
+			local killerRoot = killerCharacter and killerCharacter:FindFirstChild("HumanoidRootPart") :: BasePart?
 			killerPosition = killerRoot and killerRoot.Position
 		end
 		local name = if type(deathName) == "string" then deathName else nil

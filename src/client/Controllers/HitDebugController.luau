@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
 local HitDebug = require(Shared:WaitForChild("Config"):WaitForChild("HitDebug") :: ModuleScript)
 local HitBoxes = require(Shared:WaitForChild("HitBoxes") :: ModuleScript)
+local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
@@ -36,8 +37,8 @@ end
 -- Every other character that can be shot, as drawn on this screen.
 local function targets(): { Model }
 	local list = {}
-	for _, other in Players:GetPlayers() do
-		local character = other.Character
+	for _, other in Participants.all() do
+		local character = Participants.character(other)
 		if other ~= player and character and character.Parent then
 			table.insert(list, character)
 		end

@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
 
 local MAX_LINES, HOLD = 4, 5 -- lines at once, and seconds each one stays
@@ -43,9 +44,9 @@ end
 local function add(killer: any, victim: any)
 	local line = gui.Line:Clone()
 	for label, player in { [line.Killer] = killer, [line.Victim] = victim } :: { [any]: any } do
-		label.Text = player.DisplayName
+		label.Text = Participants.displayName(player)
 		label.TextSize = feed.AbsoluteSize.Y / MAX_LINES * TEXT_HEIGHT
-		label.TextColor3 = if player == Players.LocalPlayer then OWN else player.Team and COLORS[player.Team.Name] or NO_TEAM
+		label.TextColor3 = if player == Players.LocalPlayer then OWN else COLORS[Participants.team(player) or ""] or NO_TEAM
 	end
 	line.Visible = true
 	line.Parent = feed

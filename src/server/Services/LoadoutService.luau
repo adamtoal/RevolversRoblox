@@ -8,7 +8,7 @@
 --   RevolverService gives the equipped skin at each spawn, so a change during a match shows on the next
 --   spawn. ShotService sends the killer's elimination with Eliminated.
 -- Skins that are in a case and deaths that are in the shop must be won or bought first (data.owned[tab][itemName]); everything else
---   is free. The menus read what a player owns from the attributes Owns_<tab>_<itemName>.
+--   is free. The menus read what a player owns from Shared/Owned.
 -- Attributes are set to the defaults on join, then to the saved choices once they've loaded; a saved item
 -- that no longer exists is replaced by the default.
 
@@ -20,6 +20,7 @@ local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: Modul
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Shop = require(Shared:WaitForChild("Config"):WaitForChild("Shop") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 
 local TABS = { "Revolvers", "Eliminations" }
@@ -63,8 +64,8 @@ function LoadoutService.owns(player: Player, tab: string, itemName: string): boo
 	return type(owned) == "table" and type(owned[tab]) == "table" and owned[tab][itemName] == true
 end
 
--- The item the player has equipped in a tab (always one that exists, else the default).
-function LoadoutService.equipped(player: Player, tab: string): string
+-- The item the player (or bot, Shared/Participants) has equipped in a tab (always one that exists, else the default).
+function LoadoutService.equipped(player: Instance, tab: string): string
 	local name = player:GetAttribute("Equipped" .. tab)
 	if type(name) == "string" and exists(tab, name) then
 		return name
@@ -91,9 +92,10 @@ function LoadoutService.refresh(player: Player)
 		local items = itemsFor(tab)
 		if items == nil then continue end
 		for _, item in items:GetChildren() do
-			player:SetAttribute(`Owns_{tab}_{item.Name}`, LoadoutService.owns(player, tab, item.Name))
+			Owned.set(player, tab, item.Name, LoadoutService.owns(player, tab, item.Name))
 		end
 	end
+	player:SetAttribute("OwnedVersion", ((player:GetAttribute("OwnedVersion") or 0) :: number) + 1)
 	if type(profile.data.equipped) ~= "table" then profile.data.equipped = {} end
 	apply(player, profile.data.equipped)
 end

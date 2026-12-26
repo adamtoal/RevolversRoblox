@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
 
 local WAIT, STAMP_WAIT = 0.35, 0.37 -- seconds from dying to the poster, and from the poster to the seal
@@ -45,11 +46,11 @@ end
 local function show(killer: any)
 	hide()
 	local mine = showing
-	local team = killer.Team and TEAMS[killer.Team.Name]
+	local team = TEAMS[Participants.team(killer) or ""]
 	local revolvers = (ReplicatedStorage :: any).Assets.Revolvers
 	local gun = revolvers:FindFirstChild(killer:GetAttribute("EquippedRevolvers") or "Base") or revolvers.Base
 
-	poster.PlayerName.Text = killer.DisplayName
+	poster.PlayerName.Text = Participants.displayName(killer)
 	poster.Gun.Image = gun:GetAttribute("Icon")
 	poster.GunName.Text = gun:GetAttribute("DisplayName")
 	poster.Photo.Visible = team ~= nil

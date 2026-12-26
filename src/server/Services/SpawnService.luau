@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
 local Workspace = game:GetService("Workspace")
 
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Match = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
@@ -25,8 +26,7 @@ local SPAWN_CHOICES = 3
 
 local SpawnService = {}
 
-local teams: { [string]: Team } = {}
-local spawnCounts: { [Player]: number } = {} -- cleared on leave (not weak: Roblox can drop Instance keys early)
+local spawnCounts: { [Participants.Participant]: number } = {} -- cleared on leave (not weak: Roblox can drop Instance keys early)
 local lastPlayAt: { [Player]: number } = {} -- cleared on leave
 local random = Random.new()
 
@@ -42,38 +42,43 @@ local function ensureTeams()
 		assert(team)
 		team.TeamColor = info.color
 		team.AutoAssignable = false
-		teams[name] = team
 	end
+end
+
+-- Everyone on a team, players before bots.
+local function members(team: string): { Participants.Participant }
+	local list = {}
+	for _, who in Participants.all() do
+		if Participants.team(who) == team then table.insert(list, who) end
+	end
+	return list
 end
 
 -- Join the smaller team; a coin flip if they're even.
-local function assignTeam(player: Player)
-	local cowboys, sheriffs = #teams.Cowboys:GetPlayers(), #teams.Sheriffs:GetPlayers()
-	if cowboys < sheriffs then
-		player.Team = teams.Cowboys
-	elseif sheriffs < cowboys then
-		player.Team = teams.Sheriffs
-	else
-		player.Team = if random:NextInteger(1, 2) == 1 then teams.Cowboys else teams.Sheriffs
-	end
+local function assignTeam(player: Participants.Participant)
+	local cowboys, sheriffs = #members("Cowboys"), #members("Sheriffs")
+	local coin = if random:NextInteger(1, 2) == 1 then "Cowboys" else "Sheriffs"
+	Participants.setTeam(player, if cowboys < sheriffs then "Cowboys" elseif sheriffs < cowboys then "Sheriffs" else coin)
 end
 
--- Before a match (RoundService): a team for everyone who has loaded, and even teams after players left.
+-- Before a match (RoundService): a team for everyone who has loaded, and even teams after players left (bots change sides first).
 function SpawnService.fillTeams()
-	for _, player in Players:GetPlayers() do
-		if player.Team == nil and player.Character then assignTeam(player) end
+	for _, who in Participants.all() do
+		if Participants.team(who) == nil and Participants.character(who) then assignTeam(who) end
 	end
-	local cowboys, sheriffs = teams.Cowboys:GetPlayers(), teams.Sheriffs:GetPlayers()
-	local more, fewer = cowboys, teams.Sheriffs
-	if #sheriffs > #cowboys then more, fewer = sheriffs, teams.Cowboys end
-	for i = 1, math.abs(#cowboys - #sheriffs) // 2 do more[#more + 1 - i].Team = fewer end
+	local cowboys, sheriffs = members("Cowboys"), members("Sheriffs")
+	local more, fewer = cowboys, "Sheriffs"
+	if #sheriffs > #cowboys then more, fewer = sheriffs, "Cowboys" end
+	for i = 1, math.abs(#cowboys - #sheriffs) // 2 do Participants.setTeam(more[#more + 1 - i], fewer) end
 end
 
-local function livingEnemyPositions(player: Player): { Vector3 }
+local function livingEnemyPositions(player: Participants.Participant): { Vector3 }
 	local positions = {}
-	for _, other in Players:GetPlayers() do
-		if other ~= player and other.Team and other.Team ~= player.Team then
-			local character = other.Character
+	local own = Participants.team(player)
+	for _, other in Participants.all() do
+		local team = Participants.team(other)
+		if other ~= player and team and team ~= own then
+			local character = Participants.character(other)
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 			if root and humanoid and humanoid.Health > 0 then
@@ -85,11 +90,11 @@ local function livingEnemyPositions(player: Player): { Vector3 }
 end
 
 -- A spawn part. In a match: the player's team (or "Any"), away from living enemies. In the lobby: any.
-local function chooseSpawn(player: Player, spawns: Instance, inLobby: boolean): BasePart?
+local function chooseSpawn(player: Participants.Participant, spawns: Instance, inLobby: boolean): BasePart?
 	local candidates: { BasePart } = {}
 	for _, part in spawns:GetChildren() do
 		local team = part:GetAttribute("Team")
-		if part:IsA("BasePart") and (inLobby or team == (player.Team :: Team).Name or team == "Any") then
+		if part:IsA("BasePart") and (inLobby or team == Participants.team(player) or team == "Any") then
 			table.insert(candidates, part)
 		end
 	end
@@ -115,10 +120,10 @@ end
 
 -- Spawns (or respawns) the player: at the map's spawns with a revolver while they are in a match,
 -- otherwise in the lobby without one. The `Armed` attribute tells RevolverService which.
-function SpawnService.spawn(player: Player)
+function SpawnService.spawn(player: Participants.Participant)
 	if player.Parent == nil then return end
-	local team = player.Team
-	local info = TEAMS[if team then team.Name elseif random:NextInteger(1, 2) == 1 then "Cowboys" else "Sheriffs"]
+	local team = Participants.team(player)
+	local info = TEAMS[if team then team elseif random:NextInteger(1, 2) == 1 then "Cowboys" else "Sheriffs"]
 	local characters = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Characters")
 	local template = info and characters:FindFirstChild(info.character) :: Model?
 	local armed = team ~= nil and Round.state() == "Playing"
@@ -130,13 +135,14 @@ function SpawnService.spawn(player: Player)
 	end
 	-- A freshly loaded map may not have reached this player yet: stream it in around the spawn first
 	-- so they don't land on nothing. Gives up after Match.SpawnStreamTimeout and spawns anyway.
-	if Workspace.StreamingEnabled then
+	if Workspace.StreamingEnabled and not Participants.isBot(player) then
 		pcall(player.RequestStreamAroundAsync, player, spawnPart.Position, Match.SpawnStreamTimeout)
 		if player.Parent == nil then return end
 	end
 
 	local character = template:Clone()
 	character.Name = player.Name
+	if Participants.isBot(player) then (character:FindFirstChildOfClass("Humanoid") :: Humanoid).DisplayName = Participants.displayName(player) end
 	character:SetAttribute("Armed", armed)
 	-- Counts this player's spawns, so a shot ID (player, spawn, ShotCount) never repeats after a respawn.
 	spawnCounts[player] = (spawnCounts[player] or 0) + 1
@@ -165,18 +171,24 @@ function SpawnService.spawn(player: Player)
 
 	humanoid.Died:Once(function()
 		task.delay(Match.RespawnDelay, function()
-			if player.Parent and player.Character == character then
+			if player.Parent and Participants.character(player) == character then
 				SpawnService.spawn(player)
 			end
 		end)
 	end)
 
-	local old = player.Character
-	player.Character = character
+	local old = Participants.character(player)
+	Participants.setCharacter(player, character)
 	character.Parent = Workspace
 	if old and old ~= character then
 		old:Destroy()
 	end
+end
+
+-- Puts someone in the match that is running, or in the lobby.
+function SpawnService.enter(who: Participants.Participant)
+	if Round.state() == "Playing" then assignTeam(who) end
+	SpawnService.spawn(who)
 end
 
 -- Start gameplay only once the player's device has loaded the game (and any pre-roll ad has ended).
@@ -200,8 +212,7 @@ local function onPlay(player: Player)
 	lastPlayAt[player] = now
 	-- Between matches there is nothing to press: fillTeams takes everyone.
 	if player.Character == nil or player.Team or Round.state() ~= "Playing" then return end
-	assignTeam(player)
-	SpawnService.spawn(player)
+	SpawnService.enter(player)
 end
 
 local function onPlayer(player: Player)
@@ -215,9 +226,9 @@ function SpawnService.start()
 	ensureTeams()
 	Remotes.get("Play").OnServerEvent:Connect(onPlay)
 	Players.PlayerAdded:Connect(onPlayer)
-	Players.PlayerRemoving:Connect(function(player)
-		spawnCounts[player] = nil
-		lastPlayAt[player] = nil
+	Participants.onRemoved(function(who)
+		spawnCounts[who] = nil
+		lastPlayAt[who] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)

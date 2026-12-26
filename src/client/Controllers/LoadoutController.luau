@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
+local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
 local OPEN_KEY = Enum.KeyCode.L
@@ -243,7 +244,7 @@ end
 
 -- Not won or bought yet (LoadoutService). It can be looked at, not worn.
 local function locked(item: Instance): boolean
-	return player:GetAttribute(`Owns_{tab}_{item.Name}`) == false
+	return Owned.get(player, tab, item.Name) == false
 end
 
 local function refresh()
@@ -484,7 +485,7 @@ function LoadoutController.start()
 	buttonFx(canvas.Equip, equip)
 	for name in equipped do player:GetAttributeChangedSignal("Equipped" .. name):Connect(readEquipped) end
 	readEquipped()
-	player.AttributeChanged:Connect(function(name: string) if isOpen and name:sub(1, 5) == "Owns_" then refresh() end end)
+	player.AttributeChanged:Connect(function(name: string) if isOpen and name == "OwnedVersion" then refresh() end end)
 	local function showStars()
 		canvas.Coins.Label.Text = tostring(player:GetAttribute("Stars") or 0):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
 	end

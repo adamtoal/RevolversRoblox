@@ -38,7 +38,7 @@ same requestId). Requests that come too fast or are malformed get no answer.
 - `Owned`: uses up cases the player has. What the menu does. Can give a skin the player owns; `opening.duplicate` and `opening.stars` say so, and the Stars are paid in the same save.
 
 Saved in the player's record: `data.cases[caseId]` = how many, `data.owned.Revolvers[skin] = true` and `data.openings`. A skin that is in a case can only be equipped once
-won (`LoadoutService.owns`; the menus read the attributes `Owns_Revolvers_<skin>`).
+won (`LoadoutService.owns`; the menus read `Shared/Owned`).
 
 ## Getting cases
 - `ClaimDailyCase()`: one free `Progress.DailyCase` each UTC day. The HUD's Daily Case button sends it and then opens the menu on that case.

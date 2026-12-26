@@ -5,7 +5,6 @@
 -- Nothing is ever moved: lookups return plain boxes (Shared/HitBoxes).
 
 local CollectionService = game:GetService("CollectionService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -13,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
 local HitBoxes = require(Shared:WaitForChild("HitBoxes") :: ModuleScript)
+local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 
 -- Studio-only target dummies (HitDebugService) are tracked like players.
 local DUMMY_TAG = "HitDebugDummy"
@@ -59,8 +59,8 @@ end
 -- Characters that can be shot, right now.
 function HitHistory.targets(): { Model }
 	local list = {}
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
+	for _, who in Participants.all() do
+		local character = Participants.character(who)
 		if character and character.Parent then
 			table.insert(list, character)
 		end

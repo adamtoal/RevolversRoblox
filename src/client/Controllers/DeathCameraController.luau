@@ -5,9 +5,11 @@
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local QuietShots = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("QuietShots") :: ModuleScript) :: any
 
 local TURN_TIME = 1.1 -- seconds to turn down to the body and move over it
@@ -48,8 +50,9 @@ local function die(character: Model, camera: Camera)
 	dead, body, since, back, roof = character, nil, 0, BACK, HIGH
 	from, focus = camera.CFrame, chest(character) or camera.Focus.Position
 	local ignore: { Instance } = {}
-	for _, other in Players:GetPlayers() do
-		if other.Character then table.insert(ignore, other.Character) end
+	for _, other in Participants.all() do
+		local model = Participants.character(other)
+		if model then table.insert(ignore, model) end
 	end
 	rays.FilterDescendantsInstances = ignore
 	thump:Play()

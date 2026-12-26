@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Match = require(Config:WaitForChild("Match") :: ModuleScript) :: any
 local Progress = require(Config:WaitForChild("Progress") :: ModuleScript) :: any
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local inLobby = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
@@ -44,7 +45,7 @@ local function place(frame: any, x: number, y: number, width: number, height: nu
 	frame.UIStroke.Thickness = frame:GetAttribute("Outline") / side
 end
 
-local function showLevel(row: any, player: Player)
+local function showLevel(row: any, player: Participants.Participant)
 	local level, tier = player:GetAttribute("Level") or 1, 1
 	for i, from in Progress.LevelTiers do if level >= from then tier = i end end
 	row.Level.Image, row.Level.Label.Text, row.Level.Visible = gui.Templates:GetAttribute(`Level{tier}`) or "", tostring(level), true
@@ -55,11 +56,11 @@ local function drawList()
 	for _, item in made do item:Destroy() end
 	table.clear(made)
 
-	local groups: { [string]: { Player } } = { Cowboys = {}, Sheriffs = {}, Players = {} }
+	local groups: { [string]: { Participants.Participant } } = { Cowboys = {}, Sheriffs = {}, Players = {} }
 	local split = inRound()
-	for _, player in Players:GetPlayers() do
-		local team = player.Team
-		table.insert(split and team and groups[team.Name] or groups.Players, player)
+	for _, who in Participants.all() do
+		local team = Participants.team(who)
+		table.insert(split and team and groups[team] or groups.Players, who)
 	end
 
 	local y, width = EDGE, WIDTH - 2 * EDGE
@@ -73,7 +74,7 @@ local function drawList()
 	for _, name in if split then { "Cowboys", "Sheriffs", "Players" } else { "Players" } do
 		local members = groups[name]
 		if name == "Players" and #members == 0 then continue end
-		table.sort(members, function(a, b) return a.DisplayName:lower() < b.DisplayName:lower() end)
+		table.sort(members, function(a, b) return Participants.displayName(a):lower() < Participants.displayName(b):lower() end)
 		local panel, header = add(gui.Templates.Panel), add(gui.Templates[name])
 		local height = HEADER + ROW_GAP + 3 + #members * (ROW + ROW_GAP)
 		place(panel, EDGE, y, width, height)
@@ -81,7 +82,7 @@ local function drawList()
 		panel.Parent, header.Parent = list, list
 		for i, player in members do
 			local row = add(if player == Players.LocalPlayer then gui.Templates.OwnRow else gui.Templates.Row)
-			row.Label.Text = player.DisplayName
+			row.Label.Text = Participants.displayName(player)
 			if not split then showLevel(row, player) end
 			place(row, EDGE + 7, y + HEADER + ROW_GAP + 2 + (i - 1) * (ROW + ROW_GAP), width - 14, ROW)
 			row.Parent = list
@@ -134,18 +135,14 @@ function ScoreboardController.start()
 	menu:GetPropertyChangedSignal("Visible"):Connect(cover)
 	cover()
 
-	local function watch(player: Player)
-		player:GetPropertyChangedSignal("Team"):Connect(drawList)
-		player:GetAttributeChangedSignal("Level"):Connect(drawList)
-	end
-	for _, player in Players:GetPlayers() do watch(player) end
-	Players.PlayerAdded:Connect(function(player)
-		watch(player)
+	Participants.onAdded(function(who)
+		Participants.teamChanged(who):Connect(drawList)
+		who:GetAttributeChangedSignal("Level"):Connect(drawList)
 		drawList()
 	end)
-	Players.ChildRemoved:Connect(drawList)
+	Players.ChildRemoved:Connect(drawList) -- PlayerRemoving is too early: they are still listed then
+	Participants.folder.ChildRemoved:Connect(drawList)
 	local split = inRound()
-	drawList()
 
 	while true do
 		if inRound() ~= split then

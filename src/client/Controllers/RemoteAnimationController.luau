@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Animations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
 
 local RUN_ANIMATION_SPEED = 16 -- studs/s at which the run animation plays at normal speed
@@ -133,9 +134,9 @@ local function watch(character: Model)
 end
 
 local function update(deltaTime: number)
-	-- Find other players' characters (they may stream in and out).
-	for _, other in Players:GetPlayers() do
-		local character = other.Character
+	-- Find other players' and bots' characters (they may stream in and out).
+	for _, other in Participants.all() do
+		local character = Participants.character(other)
 		if other ~= player and character and character.Parent and watched[character] == nil then
 			watch(character)
 		end

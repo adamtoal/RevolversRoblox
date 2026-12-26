@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local CrosshairController = require(script.Parent:WaitForChild("CrosshairController") :: ModuleScript) :: any
 local QuietShots = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("QuietShots") :: ModuleScript) :: any
@@ -78,8 +79,8 @@ end
 
 local function setWords(word: string, other: any)
 	content.Word.Text = word
-	content.Player.Text = other.DisplayName
-	local team = other.Team and TEAMS[other.Team.Name]
+	content.Player.Text = Participants.displayName(other)
+	local team = TEAMS[Participants.team(other) or ""]
 	content.Icon.Visible = team ~= nil
 	if team then content.Icon.Image, content.Icon.ImageColor3 = team.icon, team.color end
 	gui.Words.Visible = true
@@ -196,12 +197,13 @@ local function showKill(victim: any)
 	gui.Reward.Visible = pays()
 	gui.Aim.Visible, flash.Enabled = true, true
 
-	if typeof(victim.Character) == "Instance" then
+	local body = Participants.character(victim)
+	if body then
 		local shine = Instance.new("Highlight")
 		shine.FillColor, shine.OutlineColor = GOLD, INK_CREAM
 		shine.FillTransparency = 0.25
 		shine.DepthMode = Enum.HighlightDepthMode.Occluded
-		shine.Adornee = victim.Character
+		shine.Adornee = body
 		shine.Parent = gui
 		Debris:AddItem(shine, 0.5)
 	end
@@ -278,7 +280,7 @@ function KillEffectsController.start()
 	-- A new life starts an empty cylinder.
 	player.CharacterAdded:Connect(function() streak = 0 end)
 	Remotes.get("Eliminated").OnClientEvent:Connect(function(killer: any, victim: any)
-		if killer == player then
+		if killer == player and victim then -- nil when they just left
 			showKill(victim)
 		elseif victim == player then
 			hide()

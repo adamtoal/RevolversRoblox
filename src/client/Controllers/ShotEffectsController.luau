@@ -12,6 +12,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
+local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local ShotEffects = require(ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects"):WaitForChild("ShotEffects") :: ModuleScript)
@@ -38,8 +39,9 @@ local function playOwnShot(character: Model, root: BasePart)
 	if typeof(direction) ~= "Vector3" or gunMuzzle == nil then return end
 	-- Same cast as the server (Revolver.cast, ignoring the shooter and every HumanoidRootPart), for visuals only.
 	local exclude: { Instance } = { character, Workspace.CurrentCamera }
-	for _, other in Players:GetPlayers() do
-		local otherRoot = other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+	for _, other in Participants.all() do
+		local model = Participants.character(other)
+		local otherRoot = model and model:FindFirstChild("HumanoidRootPart")
 		if otherRoot then
 			table.insert(exclude, otherRoot)
 		end
@@ -73,10 +75,10 @@ local function watchOwnShots()
 	end
 end
 
-local function onShotFired(shooter: Player, hitPosition: Vector3, hitNormal: Vector3?, hitPart: BasePart?)
-	if shooter == player then return end -- already played from our own prediction
+local function onShotFired(shooter: Participants.Participant?, hitPosition: Vector3, hitNormal: Vector3?, hitPart: BasePart?)
+	if shooter == nil or shooter == player then return end -- already played from our own prediction
 	-- The shooter may be streamed out or respawning; then there's no gun to start from.
-	local muzzle = Revolver.muzzle(shooter.Character)
+	local muzzle = Revolver.muzzle(Participants.character(shooter))
 	if muzzle then
 		ShotEffects.play(muzzle, hitPosition, hitNormal, hitPart)
 	end

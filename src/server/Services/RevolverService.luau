@@ -3,14 +3,15 @@
 -- clone the skin into the character, then a Motor6D named "Frame" in RightHand.
 -- Server only, outside the simulation: the gun is attached once per spawn and never changes during play.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
 
 local RevolverService = {}
 
-local function attach(character: Model)
+local function attach(character: Model?)
+	if character == nil then return end
 	-- Only characters spawned into a match get a gun (SpawnService sets Armed); the lobby is unarmed.
 	if character:GetAttribute("Armed") ~= true then return end
 	local hand = character:WaitForChild("RightHand", 10) :: BasePart?
@@ -22,7 +23,7 @@ local function attach(character: Model)
 	if character:FindFirstChild("Revolver") then return end
 
 	-- The skin the player has equipped (LoadoutService), read at spawn: a change shows from the next spawn.
-	local player = Players:GetPlayerFromCharacter(character)
+	local player = Participants.fromCharacter(character)
 	local skin = if player then LoadoutService.equipped(player, "Revolvers") else "Base"
 	local skins = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Revolvers")
 	local template = skins:FindFirstChild(skin) :: Model?
@@ -50,18 +51,13 @@ local function attach(character: Model)
 	motor.Parent = hand
 end
 
-local function onPlayer(player: Player)
-	player.CharacterAdded:Connect(attach)
-	if player.Character then
-		task.spawn(attach, player.Character)
-	end
+local function onAdded(who: Participants.Participant)
+	Participants.characterAdded(who):Connect(attach)
+	attach(Participants.character(who))
 end
 
 function RevolverService.start()
-	Players.PlayerAdded:Connect(onPlayer)
-	for _, player in Players:GetPlayers() do
-		onPlayer(player)
-	end
+	Participants.onAdded(onAdded)
 end
 
 return RevolverService

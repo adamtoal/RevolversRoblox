@@ -67,7 +67,7 @@ local function simulateFire(humanoid: Humanoid, root: BasePart, context: Instanc
 	root:SetAttribute("ShotCount", shots)
 end
 
-function group.SimulatePlayer(_player: Player, humanoid: Humanoid, root: BasePart, context: Instance, _deltaTime: number)
+function group.SimulatePlayer(_player: any, humanoid: Humanoid, root: BasePart, context: Instance, _deltaTime: number)
 	local character = root.Parent
 	-- RevolverService attaches the revolver on spawn; nothing to hold or fire until it's there.
 	if character == nil or character:FindFirstChild("Revolver") == nil then return end

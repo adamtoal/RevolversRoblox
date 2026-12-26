@@ -82,7 +82,7 @@ local function flat(v: Vector3): Vector3?
 end
 
 -- Double jump and roll. Roll state lives in attributes (AbilityEndsAt, RollDirection) so rollbacks restore it.
-local function simulateAbilities(player: Player, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
+local function simulateAbilities(player: any, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	local now = time()
 	local alive = humanoid.Health > 0
 	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
@@ -180,7 +180,7 @@ local function simulateFacing(humanoid: Humanoid, root: BasePart, context: Insta
 	root.CFrame = CFrame.lookAlong(root.Position, forward)
 end
 
-function group.SimulatePlayer(player: Player, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
+function group.SimulatePlayer(player: any, humanoid: Humanoid, root: BasePart, context: Instance, deltaTime: number)
 	simulateAbilities(player, humanoid, root, context, deltaTime)
 	-- WalkSpeed is a predicted Humanoid property, so no attribute is needed. Set every step so nothing
 	-- (a client exploit, another script) can keep a different speed. Unchanged mid-roll: the roll adds on top.

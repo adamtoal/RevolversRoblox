@@ -20,6 +20,7 @@ local Shop = require(Config:WaitForChild("Shop") :: ModuleScript) :: any
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Ui = script.Parent.Parent:WaitForChild("Ui")
 local CaseOdds = require(ReplicatedStorage.Shared:WaitForChild("CaseOdds") :: ModuleScript) :: any
+local Owned = require(ReplicatedStorage.Shared:WaitForChild("Owned") :: ModuleScript)
 local Products = require(ReplicatedStorage.Shared:WaitForChild("Products") :: ModuleScript) :: any
 local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local CaseCards = require(Ui:WaitForChild("CaseCards") :: ModuleScript) :: any
@@ -325,7 +326,7 @@ end
 
 local function setDeath(button: any, id: string, top: any)
 	local price = Products.items[id].stars
-	local function owned(): boolean return player:GetAttribute("Owns_Eliminations_" .. id) == true end
+	local function owned(): boolean return Owned.get(player, "Eliminations", id) == true end
 	local function worn(): boolean return player:GetAttribute("EquippedEliminations") == id end
 	setBuy(button, function()
 		if owned() then return if worn() then "Equipped" else "Equip", false, worn() end
@@ -588,7 +589,7 @@ function ShopController.start()
 	dressAll()
 	RobuxPrice.changed:Connect(dressAll)
 	player.AttributeChanged:Connect(function(name: string)
-		if name == "PaidRandom" or name == "EquippedEliminations" or name:sub(1, 5) == "Owns_" then dressAll() end
+		if name == "PaidRandom" or name == "EquippedEliminations" or name == "OwnedVersion" then dressAll() end
 	end)
 	Remotes.get("Bought").OnClientEvent:Connect(onBought)
 

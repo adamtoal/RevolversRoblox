@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Match = require(Shared:WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
+local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
 local MapService = require(script.Parent:WaitForChild("MapService") :: ModuleScript)
@@ -29,7 +30,7 @@ local RoundService = {}
 
 local folder: Folder
 -- Kills in a row without dying, this round. Plain table, cleared on leave. The best of it is RoundStreak.
-local currentStreak: { [Player]: number } = {}
+local currentStreak: { [Participants.Participant]: number } = {}
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -43,16 +44,22 @@ end
 
 local function teamCounts(): { [string]: number }
 	local counts = { Cowboys = 0, Sheriffs = 0 }
-	for _, player in Players:GetPlayers() do
-		local team = player.Team
-		if team and counts[team.Name] then
-			counts[team.Name] += 1
+	for _, who in Participants.all() do
+		local team = Participants.team(who)
+		if team and counts[team] then
+			counts[team] += 1
 		end
 	end
 	return counts
 end
 
+-- Bots count, but there is never a match without a real player in it.
 local function enoughPlayers(): boolean
+	local anyone = false
+	for _, player in Players:GetPlayers() do
+		if player.Team then anyone = true end
+	end
+	if not anyone then return false end
 	local counts = teamCounts()
 	return counts.Cowboys + counts.Sheriffs >= Match.LobbyMinPlayers and counts.Cowboys > 0 and counts.Sheriffs > 0
 end
@@ -105,7 +112,7 @@ end
 -- Match.SpawnStreamTimeout for its spot to stream in), so the map is never removed under anyone.
 -- Round stats on each player, for the winner screen: RoundKills, RoundDeaths and RoundStreak (best kills in
 -- a row without dying). Zero at each round start and on joining; they stay until the next round starts.
-local function resetStats(player: Player)
+local function resetStats(player: Participants.Participant)
 	player:SetAttribute("RoundKills", 0)
 	player:SetAttribute("RoundDeaths", 0)
 	player:SetAttribute("RoundStreak", 0)
@@ -125,9 +132,9 @@ end
 
 local function respawnEveryone()
 	local pending = 0
-	for _, player in Players:GetPlayers() do
+	for _, player in Participants.all() do
 		-- Players still loading are spawned by SpawnService once they've loaded.
-		if player.Team and player.Presence == Enum.PlayerPresence.Connected then
+		if Participants.team(player) and (Participants.isBot(player) or player.Presence == Enum.PlayerPresence.Connected) then
 			pending += 1
 			task.spawn(function()
 				local ok, problem = pcall(SpawnService.spawn, player)
@@ -162,8 +169,8 @@ local function runRound()
 	for _, team in TEAM_NAMES do
 		folder:SetAttribute(`{team}Score`, 0)
 	end
-	for _, player in Players:GetPlayers() do
-		resetStats(player)
+	for _, who in Participants.all() do
+		resetStats(who)
 	end
 	folder:SetAttribute("Winner", "")
 	MapService.loadWinner()
@@ -195,10 +202,10 @@ end
 -- Called by ShotService for every elimination: one point to the killer's team, and the round stats of
 -- both players (for the winner screen), only while Playing.
 -- Reaching the cap ends the round on the next frame (runRound is watching capReached).
-function RoundService.addKill(killer: Player, victim: Player)
-	local team = killer.Team
-	if not RoundService.isPlaying() or team == nil or not table.find(TEAM_NAMES, team.Name) then return end
-	folder:SetAttribute(`{team.Name}Score`, score(team.Name) + 1)
+function RoundService.addKill(killer: Participants.Participant, victim: Participants.Participant)
+	local team = Participants.team(killer)
+	if not RoundService.isPlaying() or team == nil or not table.find(TEAM_NAMES, team) then return end
+	folder:SetAttribute(`{team}Score`, score(team) + 1)
 
 	local kills = (killer:GetAttribute("RoundKills") or 0) :: number
 	killer:SetAttribute("RoundKills", kills + 1)
@@ -221,12 +228,9 @@ function RoundService.start()
 	newFolder.Parent = ReplicatedStorage
 	folder = newFolder
 
-	Players.PlayerAdded:Connect(resetStats)
-	for _, player in Players:GetPlayers() do
-		resetStats(player)
-	end
-	Players.PlayerRemoving:Connect(function(player)
-		currentStreak[player] = nil
+	Participants.onAdded(resetStats)
+	Participants.onRemoved(function(who)
+		currentStreak[who] = nil
 	end)
 
 	while true do

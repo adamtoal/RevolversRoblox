@@ -13,6 +13,7 @@
 -- Then: the ray against those rewound hitboxes (Config/Combat.HitboxParts, hat included), the
 -- nearest box wins, and walls (at their live positions) in front of it block the shot.
 -- With no report within ShotReportTimeout, the server's gun and a ping estimate are used.
+-- A bot has no screen and no delay: its shots are decided at once, with everyone where they are now.
 -- Finally it eliminates a living, unprotected enemy and tells every client (effects, kill feedback).
 
 local Players = game:GetService("Players")
@@ -23,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
 local HitBoxes = require(Shared:WaitForChild("HitBoxes") :: ModuleScript)
+local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
@@ -36,7 +38,7 @@ local MAX_REPORTS_WAITING = 4 -- per player
 local MAX_VIEWS = 16
 
 type Shot = {
-	player: Player,
+	player: Participants.Participant,
 	character: Model,
 	key: string,
 	direction: Vector3,
@@ -67,13 +69,14 @@ local reportCounts: { [Player]: number } = {}
 local worldParams = RaycastParams.new()
 worldParams.FilterType = Enum.RaycastFilterType.Exclude
 
-local function isEnemy(a: Player, b: Player): boolean
+local function isEnemy(a: Participants.Participant, b: Participants.Participant): boolean
 	-- No team yet = no kills (players are always on a team in matches).
-	return a.Team ~= nil and b.Team ~= nil and a.Team ~= b.Team
+	local own, other = Participants.team(a), Participants.team(b)
+	return own ~= nil and other ~= nil and own ~= other
 end
 
-local function shotKey(player: Player, spawnIndex: number, count: number): string
-	return `{player.UserId}:{spawnIndex}:{count}`
+local function shotKey(player: Participants.Participant, spawnIndex: number, count: number): string
+	return `{Participants.id(player)}:{spawnIndex}:{count}`
 end
 
 local function alive(model: Model): boolean
@@ -85,6 +88,7 @@ local function resolve(shot: Shot, report: Report?)
 	local now = Workspace:GetServerTimeNow()
 	local character = shot.character
 	local notes = {}
+	local bot = Participants.isBot(shot.player)
 
 	-- Where the shot starts.
 	local origin = shot.muzzle
@@ -102,6 +106,7 @@ local function resolve(shot: Shot, report: Report?)
 	-- When the shooter fired, on the server clock.
 	local fireTime = if report
 		then math.clamp(report.fireTime, shot.detectedAt - Combat.MaxRewind, shot.detectedAt)
+		elseif bot then now
 		else shot.detectedAt - shot.player:GetNetworkPing() - Combat.FallbackFireDelay
 
 	-- Every other living character, rewound to when the shooter saw it.
@@ -112,7 +117,7 @@ local function resolve(shot: Shot, report: Report?)
 	for _, target in targets do
 		table.insert(exclude, target)
 		if target == character or not alive(target) then continue end
-		local seenAt = fireTime - Combat.DefaultViewDelay
+		local seenAt = if bot then fireTime else fireTime - Combat.DefaultViewDelay
 		local view = report and report.views[target]
 		if view then
 			local t, distance = HitHistory.matchTime(target, view, fireTime - Combat.MaxViewDelay, fireTime + 0.05)
@@ -164,9 +169,9 @@ local function resolve(shot: Shot, report: Report?)
 
 	-- Elimination: any hit on a living enemy, wherever it lands (no headshot bonus), unless they have
 	-- spawn protection (a ForceField from SpawnService). The shot still stops on them.
-	local victim: Player? = nil
+	local victim: Participants.Participant? = nil
 	if victimModel then
-		local target = Players:GetPlayerFromCharacter(victimModel)
+		local target = Participants.fromCharacter(victimModel)
 		local humanoid = victimModel:FindFirstChildOfClass("Humanoid")
 		local protected = victimModel:FindFirstChildOfClass("ForceField") ~= nil
 		if target and humanoid and humanoid.Health > 0 and isEnemy(shot.player, target) and not protected then
@@ -186,6 +191,7 @@ local function resolve(shot: Shot, report: Report?)
 	end
 
 	table.insert(notes, 1, string.format("rewind %d ms, gun from %s", math.round(longestRewind * 1000), if origin == shot.muzzle then "server" else "report"))
+	if bot then return end
 	HitDebugService.onServerShot({
 		shooter = shot.player,
 		character = character,
@@ -201,7 +207,7 @@ local function resolve(shot: Shot, report: Report?)
 end
 
 -- A new ShotCount on a root: note the shot, then decide it now (report already here) or once it comes.
-local function onShot(player: Player, character: Model, root: BasePart, count: number)
+local function onShot(player: Participants.Participant, character: Model, root: BasePart, count: number)
 	local direction = root:GetAttribute("ShotDirection")
 	if not Validate.direction(direction) then return end
 	local muzzle = Revolver.muzzle(character)
@@ -219,7 +225,9 @@ local function onShot(player: Player, character: Model, root: BasePart, count: n
 		torso = torso.Position,
 	}
 	local report = waitingReports[key]
-	if report then
+	if Participants.isBot(player) then
+		resolve(shot, nil)
+	elseif report then
 		waitingReports[key] = nil
 		reportCounts[player] = math.max(0, (reportCounts[player] or 1) - 1)
 		resolve(shot, report)
@@ -267,8 +275,8 @@ function ShotService.start()
 	end)
 
 	RunService.PostSimulation:Connect(function()
-		for _, player in Players:GetPlayers() do
-			local character = player.Character
+		for _, player in Participants.all() do
+			local character = Participants.character(player)
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if character == nil or root == nil then continue end
 			local count = root:GetAttribute("ShotCount") or 0

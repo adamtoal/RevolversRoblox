@@ -6,8 +6,9 @@
 -- no task.wait/WaitForChild, no Health writes, no Destroy, no Sound:Play, no RemoteEvents.
 -- Changing state lives in attributes on the HumanoidRootPart. Read input only from InputActions.
 
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+
+local Participants = require(script.Parent:WaitForChild("Participants") :: ModuleScript)
 
 local CONTEXT_NAME = "GameplayContext"
 
@@ -20,7 +21,9 @@ local GROUPS: { any } = {
 local module = {}
 
 -- One shared InputContext per player, holding every group's actions. Server only, outside the simulation.
-local function ensureInputContext(player: Player)
+-- A bot has the same one, with script-driven bindings instead of keys (server scripts Fire them) and its own JumpAction.
+local function ensureInputContext(player: Participants.Participant)
+	local bot = Participants.isBot(player)
 	local context = player:FindFirstChild(CONTEXT_NAME)
 	local isNew = context == nil
 	if context == nil then
@@ -34,13 +37,13 @@ local function ensureInputContext(player: Player)
 				local action = Instance.new("InputAction")
 				action.Name = spec.Name
 				action.Type = spec.Type
-				for _, key in spec.Keys or {} do
+				for _, key in if bot then {} else spec.Keys or {} do
 					local binding = Instance.new("InputBinding")
 					binding.KeyCode = key
 					binding.Parent = action
 				end
 				-- Computed input (e.g. aim direction): one binding a client script drives with binding:Fire(value).
-				if spec.Scriptable then
+				if spec.Scriptable or bot then
 					local binding = Instance.new("InputBinding")
 					binding.Name = "Scriptable"
 					binding.Type = Enum.InputBindingType.Scriptable
@@ -49,6 +52,13 @@ local function ensureInputContext(player: Player)
 				action.Parent = context
 			end
 		end
+	end
+	if bot and context:FindFirstChild("JumpAction") == nil then
+		local jump = Instance.new("InputAction")
+		jump.Name, jump.Type = "JumpAction", Enum.InputActionType.Bool
+		local binding = Instance.new("InputBinding")
+		binding.Name, binding.Type, binding.Parent = "Scriptable", Enum.InputBindingType.Scriptable, jump
+		jump.Parent = context
 	end
 	if isNew then
 		context.Parent = player
@@ -68,8 +78,8 @@ end
 
 -- Runs on client and server, and again on every resimulation.
 function module.Simulate(deltaTime: number)
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
+	for _, player in Participants.all() do
+		local character = Participants.character(player)
 		if character == nil then continue end
 		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -99,10 +109,7 @@ function module.Start()
 		end
 	end
 	if RunService:IsServer() then
-		Players.PlayerAdded:Connect(ensureInputContext)
-		for _, player in Players:GetPlayers() do
-			ensureInputContext(player)
-		end
+		Participants.onAdded(ensureInputContext)
 	end
 	RunService:BindToSimulation(module.Simulate)
 end

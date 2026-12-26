@@ -25,6 +25,7 @@ Both Rojo servers push into one place, and the last sync wins with no warning.
 - `--!strict` in every Luau file.
 - Server-authoritative gameplay: validate every RemoteEvent/RemoteFunction argument on the server.
 - Shared code goes in ModuleScripts in `src/shared`. No `_G`.
+- Match code loops over `Shared/Participants` (players and bots), never `Players`; anything that saves or pays loops over `Players`.
 - Entry points: `src/server/Main.server.luau` and `src/client/Main.client.luau`. They start every
   ModuleScript in `src/server/Services` and `src/client/Controllers` (calling `start()` if present).
   New systems go there, one module each; don't add more top-level scripts.
