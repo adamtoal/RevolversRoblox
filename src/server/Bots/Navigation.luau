@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Bots = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Bots") :: ModuleScript)
+local Participants = require(ReplicatedStorage.Shared:WaitForChild("Participants") :: ModuleScript)
 
 local HEADROOM = 6 -- free height a place needs
 local LANDS = 5 -- a route that ends farther than this from its goal didn't reach it
@@ -23,6 +24,24 @@ local random = Random.new()
 
 Navigation.routes, Navigation.failed = 0, 0 -- counted for the tests
 Navigation.current = {} :: { Vector3 } -- the places last asked for, for Debug
+
+local rays = RaycastParams.new()
+rays.RespectCanCollide = true
+local raysAt = 0
+
+-- Nothing solid between two spots; people don't count.
+function Navigation.clear(from: Vector3, to: Vector3): boolean
+	if os.clock() - raysAt > 0.5 then
+		raysAt = os.clock()
+		local bodies = {}
+		for _, who in Participants.all() do
+			local body = Participants.character(who)
+			if body then table.insert(bodies, body) end
+		end
+		rays.FilterDescendantsInstances = bodies
+	end
+	return Workspace:Raycast(from, to - from, rays) == nil
+end
 
 -- Yields. The waypoints from one place to another, or nil if there is no way.
 function Navigation.route(from: Vector3, to: Vector3): { PathWaypoint }?

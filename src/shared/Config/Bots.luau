@@ -12,6 +12,11 @@ return table.freeze({
 	PlaceTries = 200, -- random spots looked at to find them
 	PlaceSpacing = 14, -- between two places
 	Agent = table.freeze({ AgentRadius = 2, AgentHeight = 5, AgentCanJump = true, AgentCanClimb = true, WaypointSpacing = 4 }),
+	-- Filling matches (BotService): bots take every place up to Match.MaxPlayers that no real player has. Casual matches only.
+	Fill = true,
+	ArriveEvery = table.freeze({ 0.15, 0.6 }), -- between two bots coming into the saloon
+	ReplaceAfter = table.freeze({ 1, 3 }), -- after a player left a running match
+
 	PathsAtOnce = 2, -- routes being worked out at the same time, for all bots together
 
 	-- Walking (Bots/Walker).
@@ -23,6 +28,11 @@ return table.freeze({
 	StrafeTurnSpeed = 14, -- TurnSpeed in a fight
 	TurnSpeed = 9, -- how fast a bot changes direction; higher = sharper
 	WaypointReach = 1.8,
+	Weave = 3, -- studs a run drifts to the sides of its route
+	WeavePace = 0.35, -- how quickly it drifts
+	GlanceEvery = table.freeze({ 1.5, 5 }), -- between looks to the side while running
+	GlanceTime = table.freeze({ 0.4, 1.1 }),
+	HopEvery = table.freeze({ 5, 16 }), -- a jump for no reason
 	PersonalSpace = 5, -- steers around others closer than this
 	Rest = table.freeze({ 0.3, 1.5 }), -- how long then
 	LobbyRest = table.freeze({ 2, 10 }), -- and in the saloon
@@ -34,6 +44,8 @@ return table.freeze({
 	-- Getting unstuck: moving less than StuckDistance in StuckTime.
 	StuckTime = 0.7,
 	StuckDistance = 1.5,
+	Patience = 1.5, -- running but not getting to the next waypoint: another route, then another place
+	ClimbPatience = 5, -- the same on a ladder
 	StuckTries = 4, -- jump, double jump, another route, then another place
 
 	-- Seeing and hearing (Bots/Brain). Bots know nothing else about where others are.

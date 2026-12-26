@@ -1,7 +1,10 @@
 --!strict
 -- Makes and removes bots. A bot is a record in ReplicatedStorage.Bots (Shared/Participants); teams, spawning, guns, shots
 -- and scores are done by the same services as for players. Bots/Brain fights, Bots/Walker walks.
--- Only developers can add them (Config/Bots.DevControls); filling matches by itself comes later.
+-- Fills every casual match up to Match.MaxPlayers by itself (Config/Bots.Fill): bots arrive while anyone is here, one goes
+-- when a player needs its place, and one comes when a player leaves. Someone who joined during a match only waits in the
+-- saloon, so a bot keeps that place until they press Play. Nothing is handed over: scores belong to the team, stats start at 0.
+-- Developers can limit the number with the test buttons (Config/Bots.DevControls).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +17,7 @@ local Data = require(Config:WaitForChild("Data") :: ModuleScript) :: any
 local Match = require(Config:WaitForChild("Match") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
 local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
 local Debug = require(script.Parent.Parent:WaitForChild("Bots"):WaitForChild("Debug") :: ModuleScript)
@@ -23,6 +27,9 @@ local BotService = {}
 
 local brains: { [Participants.Participant]: Brain.Brain } = {} -- cleared when a bot goes
 local cost = 0 -- seconds one frame of all bots takes, smoothed
+local limit = if Bots.Fill then Match.MaxPlayers else 0
+local nextAt: number? = nil -- when the next bot comes
+local random = Random.new()
 local made = 0 -- never reused, so an old shot can't be mistaken for a new bot's
 local lastSetAt: { [Player]: number } = {} -- cleared on leave
 
@@ -48,13 +55,63 @@ function BotService.remove(bot: Participants.Participant)
 	if character then character:Destroy() end
 end
 
--- Adds or removes bots until there are `count`, never more than the match has room for.
+-- How many bots there should be now; nil = leave it as it is.
+local function wanted(): number?
+	local state, players = Round.state(), Players:GetPlayers()
+	if #players == 0 then return 0 end
+	if state == "Ended" then return nil end
+	local real = 0
+	for _, player in players do
+		if state ~= "Playing" or player.Team then real += 1 end
+	end
+	return math.min(math.max(Match.MaxPlayers - real, 0), limit)
+end
+
+-- The bot nobody misses: from the bigger team, the farthest from every real player.
+local function leastSeen(): Participants.Participant?
+	local sizes: { [string]: number } = {}
+	for _, who in Participants.all() do
+		local team = Participants.team(who) or ""
+		sizes[team] = (sizes[team] or 0) + 1
+	end
+	local best, bestScore = nil, -math.huge
+	for _, bot in Participants.bots() do
+		local character = Participants.character(bot)
+		local nearest = 1000
+		for _, player in Players:GetPlayers() do
+			if character and player.Character then nearest = math.min(nearest, (character:GetPivot().Position - player.Character:GetPivot().Position).Magnitude) end
+		end
+		local score = sizes[Participants.team(bot) or ""] * 10000 + nearest
+		if score > bestScore then best, bestScore = bot, score end
+	end
+	return best
+end
+
+-- Every frame: too many go at once, missing ones come one by one.
+local function fill()
+	local want, have = wanted(), #Participants.bots()
+	if want == nil then return end
+	while have > want do
+		BotService.remove(leastSeen() :: Participants.Participant)
+		have -= 1
+	end
+	if have == want then
+		nextAt = nil
+		return
+	end
+	if nextAt == nil then
+		local range = if Round.state() == "Playing" then Bots.ReplaceAfter else Bots.ArriveEvery
+		nextAt = os.clock() + random:NextNumber(range[1], range[2])
+	elseif os.clock() >= nextAt then
+		nextAt = nil
+		BotService.add()
+	end
+end
+
+-- At most this many bots (developers).
 function BotService.setCount(count: number)
-	count = math.clamp(count, 0, math.max(Match.MaxPlayers - #Players:GetPlayers(), 0))
-	local bots = Participants.bots()
-	for i = #bots, count + 1, -1 do BotService.remove(bots[i]) end
-	for _ = #bots + 1, count do BotService.add() end
-	print(`[BotService] {count} bots`)
+	limit = math.clamp(count, 0, Match.MaxPlayers)
+	print(`[BotService] at most {limit} bots`)
 end
 
 local function onSetBots(player: Player, count: unknown)
@@ -71,6 +128,7 @@ local function onSetBots(player: Player, count: unknown)
 end
 
 local function step(dt: number)
+	fill()
 	local started = os.clock()
 	for _, brain in brains do brain:step(dt) end
 	cost += (os.clock() - started - cost) * 0.05

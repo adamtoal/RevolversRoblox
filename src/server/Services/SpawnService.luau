@@ -54,9 +54,22 @@ local function members(team: string): { Participants.Participant }
 	return list
 end
 
--- Join the smaller team; a coin flip if they're even.
+local function realPlayers(team: string): number
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		if player.Team and player.Team.Name == team then count += 1 end
+	end
+	return count
+end
+
+-- Join the smaller team; a coin flip if they're even. A player joins the team with fewer players, where BotService then
+-- takes out a bot.
 local function assignTeam(player: Participants.Participant)
 	local cowboys, sheriffs = #members("Cowboys"), #members("Sheriffs")
+	if not Participants.isBot(player) then
+		local a, b = realPlayers("Cowboys"), realPlayers("Sheriffs")
+		if a ~= b then cowboys, sheriffs = a, b end
+	end
 	local coin = if random:NextInteger(1, 2) == 1 then "Cowboys" else "Sheriffs"
 	Participants.setTeam(player, if cowboys < sheriffs then "Cowboys" elseif sheriffs < cowboys then "Sheriffs" else coin)
 end

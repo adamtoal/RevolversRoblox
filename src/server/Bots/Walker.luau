@@ -56,6 +56,15 @@ function Walker.new(bot: Participants.Participant)
 		checkedAt = 0,
 		checkedPosition = Vector3.zero,
 		tries = 0,
+		progressAt = 0, -- when it last got to a next waypoint
+		detourGoal = nil :: Vector3?, -- already tried another route to this one
+		strayed = false, -- a fight led it away from its route
+		seed = random:NextNumber(0, 1000),
+		target = nil :: Vector3?, -- the current waypoint, a little to one side
+		glance = nil :: Vector3?, -- looking there while running
+		glanceEnds = 0,
+		nextGlance = 0,
+		hopAt = 0,
 	}, Walker)
 end
 
@@ -118,6 +127,7 @@ function Walker.go(self: Walker, root: BasePart, to: Vector3?)
 			return
 		end
 		self.route, self.next, self.index, self.goal = route, nil, 2, goal
+		self.target, self.progressAt, self.strayed = nil, os.clock(), false
 		self.checkedAt, self.checkedPosition = os.clock(), root.Position
 	end)
 end
@@ -168,6 +178,54 @@ function Walker.avoid(self: Walker, position: Vector3): Vector3
 	return push
 end
 
+-- Works out a new route to the same place; if that was tried already, it picks another place.
+function Walker.detour(self: Walker, root: BasePart)
+	local goal = self.goal
+	self.stuckCount += 1
+	if goal == nil or goal == self.detourGoal then
+		self:stop(0)
+		return
+	end
+	self:stop(0)
+	self.detourGoal = goal
+	self:go(root, goal)
+end
+
+-- Nobody runs exactly through the middle: a spot up to Weave studs beside the waypoint, if that is open floor.
+function Walker.aside(self: Walker, position: Vector3): Vector3
+	local route = self.route :: { PathWaypoint }
+	local point, after = route[self.index], route[self.index + 1]
+	local along = flat(point.Position - position)
+	if after == nil or along.Magnitude < 0.5 or point.Action ~= Enum.PathWaypointAction.Walk or after.Action ~= Enum.PathWaypointAction.Walk or point.Label == "Climb" or after.Label == "Climb" then return point.Position end
+	local side = along.Unit:Cross(Vector3.yAxis) * math.clamp(math.noise(os.clock() * Bots.WeavePace, self.seed) * 2, -1, 1) * Bots.Weave
+	local spot = point.Position + side
+	local over = Vector3.new(spot.X, position.Y, spot.Z)
+	local room = over + side * 0.7 -- as wide as a body
+	if Navigation.clear(position, room) and not Navigation.clear(over, spot - Vector3.yAxis) then return spot end
+	return point.Position
+end
+
+-- Looks around while running and hops now and then, like people do.
+function Walker.fidget(self: Walker, humanoid: Humanoid, dt: number)
+	local now = os.clock()
+	if now >= self.nextGlance then
+		self.glance = self.direction
+		self.glanceEnds = now + between(Bots.GlanceTime)
+		self.nextGlance = self.glanceEnds + between(Bots.GlanceEvery)
+		self.looking = CFrame.Angles(0, math.rad(random:NextNumber(25, 75)) * (if random:NextNumber() < 0.5 then 1 else -1), 0) * self.direction
+	elseif now >= self.glanceEnds then
+		self.glance = nil
+	end
+	if self.glance then
+		local turned = self.glance:Lerp(self.looking, 1 - math.exp(-7 * dt))
+		if turned.Magnitude > 0.1 then self.glance = turned.Unit end
+	end
+	if now >= self.hopAt then
+		if self.hopAt > 0 and humanoid.FloorMaterial ~= Enum.Material.Air then humanoid.Jump = true end
+		self.hopAt = now + between(Bots.HopEvery)
+	end
+end
+
 -- Not getting anywhere: try something else each time.
 function Walker.unstick(self: Walker, humanoid: Humanoid, root: BasePart)
 	self.tries += 1
@@ -175,10 +233,8 @@ function Walker.unstick(self: Walker, humanoid: Humanoid, root: BasePart)
 	if self.tries >= Bots.StuckTries then
 		self:stop(0)
 	elseif self.tries == Bots.StuckTries - 1 then
-		local goal = self.goal
-		self.route = nil
 		self.direction = -self.direction -- a step back while the new route is worked out
-		self:go(root, goal)
+		self:detour(root)
 	else
 		humanoid.Jump = true
 		if self.tries > 1 then self.secondJumpAt = os.clock() + Bots.SecondJumpAfter end
@@ -203,7 +259,7 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 		end
 		if not reached then break end
 		self.index += 1
-		self.tries = 0
+		self.tries, self.target, self.progressAt = 0, nil, now
 		local following = route[self.index]
 		if following and following.Action == Enum.PathWaypointAction.Jump then
 			humanoid.Jump = true
@@ -217,7 +273,7 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 	if self.index > #route then
 		local after = self.next
 		if after and random:NextNumber() > Bots.RestChance then
-			self.route, self.goal, self.next, self.index = after.route, after.goal, nil, 2
+			self.route, self.goal, self.next, self.index, self.target = after.route, after.goal, nil, 2, nil
 			route = after.route
 		else
 			self:stop(between(if armed then Bots.Rest else Bots.LobbyRest))
@@ -225,17 +281,28 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 		end
 	end
 
-	local wanted = flat(route[self.index].Position - feet)
+	-- Still running, but not getting any further along the route (it fell off, or circles around something).
+	local climb = climbing or route[self.index].Label == "Climb"
+	if now - self.progressAt > (if climb then Bots.ClimbPatience else Bots.Patience) then
+		self:detour(root)
+		return
+	end
+
+	self.target = self.target or self:aside(position)
+	local wanted = flat(self.target :: Vector3 - feet)
+	-- Sharper turns close to the waypoint, or it would run in circles around it.
+	local turnSpeed = Bots.TurnSpeed * math.max(1, 6 / math.max(wanted.Magnitude, 0.5))
 	if wanted.Magnitude > 0.3 then
 		wanted = wanted.Unit
 		if not climbing then
 			local pushed = wanted + self:avoid(position)
 			if pushed.Magnitude > 0.1 then wanted = pushed.Unit end
 		end
-		local turned = self.direction:Lerp(wanted, 1 - math.exp(-Bots.TurnSpeed * dt))
+		local turned = self.direction:Lerp(wanted, 1 - math.exp(-turnSpeed * dt))
 		self.direction = if turned.Magnitude > 0.1 then turned.Unit else wanted
 	end
 	humanoid:Move(self.direction)
+	if armed and not climb then self:fidget(humanoid, dt) else self.glance = nil end
 
 	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
 	if now >= self.rollAt and grounded and not Round.frozen() and self:clearAhead(feet) then
@@ -300,9 +367,12 @@ function Walker.step(self: Walker, dt: number)
 		self:press("JumpAction")
 	end
 
-	if self.face then
-		self.look, self.looking = self.face, self.face :: Vector3
-		self:set("LookAction", self.face)
+	if self.steer or self.route == nil then self.glance = nil end
+	local face = self.face or self.glance
+	if face then
+		self.look = face
+		if self.face then self.looking = face end
+		self:set("LookAction", face)
 		self:set("FaceCameraAction", true)
 	elseif self.look and (self.route or self.steer) then
 		self.look = nil
@@ -316,7 +386,14 @@ function Walker.step(self: Walker, dt: number)
 		local turned = self.direction:Lerp(self.steer, 1 - math.exp(-Bots.StrafeTurnSpeed * dt))
 		self.direction = if turned.Magnitude > 0.1 then turned.Unit else self.steer
 		humanoid:Move(if self.steer == Vector3.zero then Vector3.zero else self.direction)
-		self.checkedAt = now
+		self.checkedAt, self.strayed = now, true
+		return
+	elseif self.route and self.strayed then
+		local goal = self.goal -- the old route starts somewhere else
+		self:stop(0)
+		self.strayed = false
+		self:go(root, goal)
+		humanoid:Move(self.direction)
 		return
 	elseif self.route then
 		self.state = "Walking"
