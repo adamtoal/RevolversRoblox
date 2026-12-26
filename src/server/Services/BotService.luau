@@ -4,7 +4,7 @@
 -- Fills every casual match up to Match.MaxPlayers by itself (Config/Bots.Fill): bots arrive while anyone is here, one goes
 -- when a player needs its place, and one comes when a player leaves. Someone who joined during a match only waits in the
 -- saloon, so a bot keeps that place until they press Play. Nothing is handed over: scores belong to the team, stats start at 0.
--- Developers can limit the number with the test buttons (Config/Bots.DevControls).
+-- The owner can limit the number in the admin menu.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,7 +18,7 @@ local Match = require(Config:WaitForChild("Match") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
-local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
+local isAdmin = require(Shared:WaitForChild("Admin") :: ModuleScript)
 local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
 local Debug = require(script.Parent.Parent:WaitForChild("Bots"):WaitForChild("Debug") :: ModuleScript)
 local Chat = require(script.Parent.Parent.Bots:WaitForChild("Chat") :: ModuleScript)
@@ -111,18 +111,19 @@ local function fill()
 	end
 end
 
--- At most this many bots (developers).
+-- At most this many bots (admin menu).
 function BotService.setCount(count: number)
 	limit = math.clamp(count, 0, Match.MaxPlayers)
 	print(`[BotService] at most {limit} bots`)
 end
 
 local function onSetBots(player: Player, count: unknown)
-	if not Bots.DevControls or not HitDebugService.activeFor(player) then return end
-	if count == "Paths" then
-		Debug.toggle()
+	if not isAdmin(player) then return end
+	if count == "ShowPaths" or count == "HidePaths" then
+		Debug.show(if count == "ShowPaths" then player else nil)
 		return
 	end
+	if count == "Fill" then count = Match.MaxPlayers end
 	if type(count) ~= "number" or count ~= count or count % 1 ~= 0 then return end
 	local now = os.clock()
 	if now - (lastSetAt[player] or -math.huge) < Bots.SetCooldown then return end
@@ -164,7 +165,10 @@ function BotService.start()
 	end)
 	RunService.Heartbeat:Connect(step)
 	Remotes.get("SetBots").OnServerEvent:Connect(onSetBots)
-	Players.PlayerRemoving:Connect(function(player) lastSetAt[player] = nil end)
+	Players.PlayerRemoving:Connect(function(player)
+		lastSetAt[player] = nil
+		if Debug.viewer == player then Debug.show(nil) end
+	end)
 end
 
 return BotService

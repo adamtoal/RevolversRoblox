@@ -7,10 +7,6 @@
 --   openings for its rarity (Ui/CaseOpenings) -> the real gun to turn and fire (Ui/CaseStage), Equip and Done.
 -- The wheel only shows the server's answer. The other cards on it are drawn with the case's real odds, so rare skins
 -- never roll past more often than they should.
--- STUDIO ONLY for now: there is no shop yet. Small test buttons at the bottom left:
---   Give = the server gives a few of every case. Rare / Epic / Legendary = look at that tier's openings in turn; nothing is won or saved.
---   Cases = the next case model with a made-up reward; nothing is won or saved.
---   Forget = the server forgets every case and every skin won from cases.
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
@@ -36,7 +32,7 @@ local CaseReels = require(Ui:WaitForChild("CaseReels") :: ModuleScript) :: any
 local Stage = require(Ui:WaitForChild("CaseStage") :: ModuleScript) :: any
 local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 
-local CASE = "Outlaw" -- for the test buttons
+local CASE = "Outlaw" -- for the admin menu's previews
 local OPEN_KEY = Enum.KeyCode.K
 local SPIN = 6.5 -- seconds the wheel turns
 local ROLL = 44 -- cards that go past
@@ -61,7 +57,6 @@ local player = Players.LocalPlayer
 local random = Random.new()
 local gui: any, menu: any, canvas: any, wheel: any, result: any, strip: any
 local menuInput: InputContext
-local testBar: ScreenGui? = nil -- Studio only
 local mode = "" -- see enter
 local fromMenu = false -- where Done goes back to
 local asking = false -- waiting for the server
@@ -646,7 +641,6 @@ local function buildDragging()
 end
 
 local function render(dt: number)
-	if testBar then testBar.Enabled = mode ~= "Menu" and mode ~= "Reels" end
 	if mode == "" then return end
 	for _, name in HIDE do
 		local other = player.PlayerGui:FindFirstChild(name)
@@ -676,38 +670,18 @@ local function render(dt: number)
 	UserInputService.MouseIconEnabled = true
 end
 
-local function buildTestButtons()
-	local bar = Instance.new("ScreenGui")
-	bar.Name, bar.DisplayOrder, bar.ResetOnSpawn = "CaseTestButtons", 40, false
-	local turn: { [string]: number } = {}
-	for i, name in { "Give", "Rare", "Epic", "Legendary", "Cases", "Forget", "Bots 7", "No bots", "Paths" } do
-		local button = Instance.new("TextButton")
-		button.Text, button.Name, button.TextScaled, button.Font = name, name, true, Enum.Font.FredokaOne
-		button.Position, button.Size = UDim2.new(0, 12, 0.3, (i - 1) * 30), UDim2.fromOffset(92, 26) -- left side, clear of the player list and kill feed
-		button.BackgroundColor3, button.TextColor3 = Color3.fromHex("6b3716"), Color3.new(1, 1, 1)
-		local round = Instance.new("UICorner")
-		round.Parent = button
-		button.Activated:Connect(function()
-			if name == "Give" then
-				Remotes.get("GiveCases"):FireServer()
-			elseif name == "Forget" then
-				Remotes.get("ResetCases"):FireServer()
-			elseif name == "Bots 7" or name == "No bots" or name == "Paths" then
-				Remotes.get("SetBots"):FireServer(if name == "Bots 7" then 7 elseif name == "No bots" then 0 else name)
-			elseif name == "Cases" then
-				local looks = (ReplicatedStorage :: any).Assets.Cases:GetChildren()
-				table.sort(looks, function(a, b) return a.Name < b.Name end)
-				turn[name] = (turn[name] or 0) % #looks + 1
-				previewCase(looks[turn[name]].Name)
-			else
-				turn[name] = (turn[name] or 0) % #Openings.tiers[name] + 1
-				preview(name, turn[name])
-			end
-		end)
-		button.Parent = bar
+-- For the admin menu: the next opening of that rarity, or with "Models" the next case model. Nothing is won or saved.
+local turn: { [string]: number } = {}
+function CaseController.previewNext(what: string)
+	if what == "Models" then
+		local looks = (ReplicatedStorage :: any).Assets.Cases:GetChildren()
+		table.sort(looks, function(x, y) return x.Name < y.Name end)
+		turn[what] = (turn[what] or 0) % #looks + 1
+		previewCase(looks[turn[what]].Name)
+	else
+		turn[what] = (turn[what] or 0) % #Openings.tiers[what] + 1
+		preview(what, turn[what])
 	end
-	bar.Parent = player.PlayerGui
-	testBar = bar
 end
 
 function CaseController.start()
@@ -738,7 +712,6 @@ function CaseController.start()
 	end)
 	buttonFx(result.Equip, function() Remotes.get("Equip"):FireServer("Revolvers", shownSkin) end)
 	player:GetAttributeChangedSignal("EquippedRevolvers"):Connect(refreshEquip)
-	if RunService:IsStudio() then buildTestButtons() end
 	-- After CameraController (+1), before the skins' moving parts (+4).
 	RunService:BindToRenderStep("Cases", Enum.RenderPriority.Camera.Value + 3, render)
 

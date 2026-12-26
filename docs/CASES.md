@@ -12,7 +12,7 @@ reward reveal, final testing) passed solo on 2026-12-23; a real controller, a re
 | The menu: list of cases, what's inside, how many to open | `src/client/Ui/CaseMenu.luau` |
 | Several at once: the reels side by side | `src/client/Ui/CaseReels.luau` |
 | A skin's card: name, picture, rarity colours | `src/client/Ui/CaseCards.luau` |
-| Opening and closing, wheel, result screen, input, Studio test buttons | `src/client/Controllers/CaseController.luau` |
+| Opening and closing, wheel, result screen, input, previews for the admin menu | `src/client/Controllers/CaseController.luau` |
 | The openings, grouped by rarity | `src/client/Ui/CaseOpenings.luau` |
 | The case itself: lid, clasps, effects, the screen inside it | `src/client/Ui/CaseBox.luau` |
 | The case models | `ReplicatedStorage.Assets.Cases` (Studio only) |
@@ -64,9 +64,10 @@ A random one for the reward's rarity, never the same twice in a row. To add one,
 
 Then the gun shoots a pop-up target three times with the skin's own shot and impact; the star button fires it again.
 
-## Studio test buttons (right side)
-`Give` gives 5 of every case and 5,000 Stars. `Rare`, `Epic`, `Legendary` show that tier's openings in turn and save nothing (the
-second one is shown as a duplicate). `Cases` plays the next case model with a made-up reward and saves nothing. `Forget` forgets every case and skin won, level, Stars, quests and the daily case.
+## Admin menu (the game's owner only, `Shared/Admin`)
+The `Admin` button in the top bar, or P (the mouse is locked in first person). `Give cases & Stars`: 5 of every case and 5,000 Stars. `Reset my progress` (press twice): forgets cases, skins and deaths won or
+bought, level, Stars, quests and the daily case. `Rare`, `Epic`, `Legendary`: that tier's openings in turn; `Case models`: the next case; nothing is won or saved.
+The owner can also equip every gun; that is not saved as owned, so a case still counts a new skin as new.
 
 ## Decided 2026-12-24 (user)
 The menu stays as it is: cases are owned and can pile up, and both buy buttons stay. Each case has one price, Robux or the in-game currency.

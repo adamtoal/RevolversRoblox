@@ -12,7 +12,7 @@ return table.freeze({
 	}),
 
 	PlayCooldown = 0.5, -- seconds between one player's presses of Play (server rate limit)
-	Countdown = 10, -- seconds between enough players joining and the round starting; the map vote is open during it
+	Countdown = 25, -- seconds between enough players joining and the round starting; the map vote is open during it
 	MapVoteOptions = 3, -- maps offered in each vote (fewer if fewer exist); the map just played can be offered again
 	MapVoteCooldown = 0.25, -- seconds between one player's votes (server rate limit)
 	SpawnStreamTimeout = 2, -- seconds a spawn waits for the map to stream in around the spawn point

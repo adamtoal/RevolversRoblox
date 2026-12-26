@@ -157,6 +157,13 @@ The kill sound (a "da-ding" of a bullet on metal and an anvil) is made in `KillE
 Built by adamtoal, driven by `EliminatedByController`. Shows to the victim of `Eliminated` until they respawn. Reads the killer's `Team` and `EquippedRevolvers`,
 and `Icon` and `DisplayName` on the skin in `Assets.Revolvers`.
 
+## Nameplates: `StarterGui.Nameplates`
+`Templates.Plate` (Frame with `Title` and `Icon`) is cloned for everyone by `NameplateController` and follows their head. The team icons are the attributes `Cowboys` and `Sheriffs` on `Templates`. Teammates: name and icon, also through walls. Enemies: only the name, only while in sight.
+
+## Admin menu: `ServerStorage.AdminMenu`
+Hand-built. `AdminService` puts a copy in the owner's PlayerGui; it never goes to anyone else, so don't move it to StarterGui. `AdminController` uses the buttons by name:
+`Board.Close`, `Board.Cases` (`Give`, `Forget`), `Board.Openings` (`Rare`, `Epic`, `Legendary`, `Models`), `Board.Bots` (`Fill`, `None`, `Paths`), each with `Top.Label` and `Top.Shade`.
+
 ## Death camera
 `DeathCameraController` finds your falling body by the attribute `DeathOf` (UserId), which `DeathEffects.play` puts on the copy it animates. Nothing to call.
 

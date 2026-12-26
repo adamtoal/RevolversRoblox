@@ -20,8 +20,8 @@ local CaseOdds = require(Shared:WaitForChild("CaseOdds") :: ModuleScript)
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local isAdmin = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Admin") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
-local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
 local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local ProgressService = require(script.Parent:WaitForChild("ProgressService") :: ModuleScript)
@@ -45,11 +45,6 @@ local busy: { [Player]: boolean } = {} -- plain tables, cleared on leave
 local lastRequestAt: { [Player]: number } = {}
 local lastBuyAt: { [Player]: number } = {}
 local unsaved: { [string]: boolean } = {} -- requests (by their first opening) recorded here but not confirmed in the DataStore yet
-
--- The same people as the hit diagnostics: Studio, the game's owner, and the IDs listed in ServerStorage.
-local function isDeveloper(player: Player): boolean
-	return HitDebugService.activeFor(player)
-end
 
 local function validId(value: unknown): boolean
 	return type(value) == "string" and #value > 0 and #value <= Cases.MaxIdLength and utf8.len(value) ~= nil
@@ -183,10 +178,10 @@ local function onBuyCase(player: Player, caseId: unknown)
 	CaseService.give(player, profile.data, caseId :: string, 1)
 end
 
--- Developers: some of every case and Stars, to test with.
+-- The owner: some of every case and Stars, to test with.
 local function onGiveCases(player: Player)
 	local profile = PlayerDataService.get(player)
-	if not isDeveloper(player) or profile == nil then return end
+	if not isAdmin(player) or profile == nil then return end
 	local cases = ownedCases(profile.data)
 	for caseId in Cases.Cases do cases[caseId] = (cases[caseId] or 0) + Cases.GiveAmount end
 	ProgressService.of(profile.data).stars += Progress.GiveStars
@@ -195,10 +190,10 @@ local function onGiveCases(player: Player)
 	ProgressService.publish(player)
 end
 
--- Developers: forget every case, skin and death won or bought, level, Stars, quests and the daily case, to test again from nothing.
+-- The owner: forget every case, skin and death won or bought, level, Stars, quests and the daily case, to test again from nothing.
 local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
-	if not isDeveloper(player) or profile == nil or busy[player] then return end
+	if not isAdmin(player) or profile == nil or busy[player] then return end
 	profile.data.owned, profile.data.openings, profile.data.cases = {}, {}, {}
 	profile.data.progress = nil
 	PlayerDataService.markDirty(player)

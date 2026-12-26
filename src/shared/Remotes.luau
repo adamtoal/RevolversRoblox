@@ -22,9 +22,9 @@ local NAMES: { string } = {
 	"BuyItem", -- client -> server: (id) something of Shared/Products for Robux, or a death for Stars; checked by ShopService.
 	"Bought", -- server -> one client: (id, problem?, test?) it is yours now, or why not. test = a pretend purchase in Studio.
 	"BotChat", -- server -> clients who may chat: (bot, text) one of the fixed lines in Config/BotPeople.
-	"SetBots", -- client -> server, developers only: (count) have this many bots, or ("Paths") show or hide what they are doing (BotService).
-	"GiveCases", -- client -> server, developers only: () a few of every case and some Stars, to test.
-	"ResetCases", -- client -> server, developers only: () forget cases, skins won from them, level, Stars, quests and the daily case, to test again.
+	"SetBots", -- client -> server, the owner only (Shared/Admin): (count) at most this many bots, "Fill", or "ShowPaths" / "HidePaths" for what they are doing (BotService).
+	"GiveCases", -- client -> server, the owner only: () a few of every case and some Stars, to test.
+	"ResetCases", -- client -> server, the owner only: () forget cases, skins won from them, level, Stars, quests and the daily case, to test again.
 }
 
 local folder: Folder

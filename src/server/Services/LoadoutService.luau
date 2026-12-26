@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Shop = require(Shared:WaitForChild("Config"):WaitForChild("Shop") :: ModuleScript) :: any
+local isAdmin = require(Shared:WaitForChild("Admin") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
@@ -59,6 +60,7 @@ end
 -- Whether the player may equip this item. Every check of ownership goes through here.
 function LoadoutService.owns(player: Player, tab: string, itemName: string): boolean
 	if itemName == Data.DefaultEquipped[tab] or not forSale(tab, itemName) then return true end
+	if tab == "Revolvers" and isAdmin(player) then return true end -- the game's owner has every gun; nothing is saved for it
 	local profile = PlayerDataService.get(player)
 	local owned = profile and profile.data.owned
 	return type(owned) == "table" and type(owned[tab]) == "table" and owned[tab][itemName] == true

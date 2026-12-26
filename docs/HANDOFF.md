@@ -39,6 +39,8 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Bots, milestone 4: matches fill themselves to 8; bots make room and step in | `BotService`, `SpawnService`, `Config/Bots` | tested with 2-3 real clients in Studio; server size still has to be set to 8 |
 | Bots, milestone 5: they vote for maps; match rewards need a kill | `Bots/Voter`, `MapService`, `ProgressService`, `Config/Progress` | tested with 2 real clients and 3 test maps in Studio |
 | Bots, milestone 6: names, levels, guns, chat, difficulty that follows the players | `Bots/Identity`, `Chat`, `Difficulty`, `Config/BotPeople`, `BotChatController` | tested solo in Studio |
+| Nameplates, a red glow on dying bodies, 25 s in the saloon between matches | `NameplateController`, `StarterGui.Nameplates`, `DeathController`, `Config/Match` | seen in Studio; not on a phone |
+| Admin menu for the owner alone: cases, Stars, reset, opening previews, bots; the owner can equip every gun | `Shared/Admin`, `AdminService`, `AdminController`, `ServerStorage.AdminMenu` | tested in Studio; two made-up players were refused everything |
 | Fix: XP, Level and quests stopped reaching the screen once there were 28 items to own (Roblox's 1024-byte limit on a player's attributes) | `Shared/Owned`, `LoadoutService`, `LoadoutController`, `ShopController` | tested solo |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |

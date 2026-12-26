@@ -1,5 +1,6 @@
 --!strict
--- What the bots are doing, drawn in the world for developers (the "Paths" test button; off by default):
+-- What the bots are doing, drawn for the owner alone ("Show paths" in the admin menu; it lives in their PlayerGui, so nobody
+-- else gets it):
 -- each bot's route (yellow; blue = climb, red = jump), its goal, a label with its state, a line of sight to its target, and all places on the map (green).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,27 +12,27 @@ local Navigation = require(script.Parent:WaitForChild("Navigation") :: ModuleScr
 
 local EVERY = 0.25 -- seconds between drawings
 
-local Debug = { on = false }
+local Debug = { viewer = nil :: Player? }
 
 local folder: Folder? = nil
 local drawnAt = 0
 
 local function ball(at: Vector3, size: number, color: Color3)
-	local part = Instance.new("Part")
-	part.Shape, part.Size, part.Position, part.Color = Enum.PartType.Ball, Vector3.one * size, at, color
-	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
-	part.Material = Enum.Material.Neon
-	part.Parent = folder
+	local dot = Instance.new("SphereHandleAdornment")
+	dot.Radius, dot.CFrame, dot.Color3, dot.Adornee = size / 2, CFrame.new(at), color, Workspace.Terrain
+	dot.AlwaysOnTop, dot.ZIndex, dot.Transparency = true, 1, 0.2
+	dot.Parent = folder
 end
 
-function Debug.toggle()
-	Debug.on = not Debug.on
+function Debug.show(viewer: Player?)
+	Debug.viewer = viewer
 	if folder then folder:Destroy() end
 	folder = nil
 end
 
 function Debug.step(brains: { [any]: any }, cost: number)
-	if not Debug.on or os.clock() - drawnAt < EVERY then return end
+	local viewer = Debug.viewer
+	if viewer == nil or os.clock() - drawnAt < EVERY then return end
 	drawnAt = os.clock()
 	if folder then folder:Destroy() end
 	local new = Instance.new("Folder")
@@ -58,7 +59,7 @@ function Debug.step(brains: { [any]: any }, cost: number)
 		end
 	end
 	for _, place in Navigation.current do ball(place, 0.8, Color3.new(0.2, 1, 0.3)) end
-	new.Parent = Workspace
+	new.Parent = viewer:FindFirstChild("PlayerGui")
 end
 
 return Debug

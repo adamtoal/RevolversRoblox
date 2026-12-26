@@ -112,7 +112,7 @@ local function fit()
 	put(bar.Money, right - 174 * unit, 1)
 	local from, to = left + 80 * unit, right - 194 * unit
 	local k = math.min(1, (to - from) / (964 * unit))
-	put(bar.Tabs, math.clamp(size.X / 2 - 482 * unit * k, from, to - 964 * unit * k), k)
+	put(bar.Tabs, math.max(from, math.min(size.X / 2 - 482 * unit * k, to - 964 * unit * k)), k)
 	local panel = menu.Confirm.Panel
 	panel.Size = UDim2.fromOffset(panel:GetAttribute("Design").X * unit, panel:GetAttribute("Design").Y * unit)
 end

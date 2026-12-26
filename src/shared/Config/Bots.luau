@@ -3,9 +3,7 @@
 -- Times in seconds, distances in studs. A pair { a, b } is a random pick between the two.
 
 return table.freeze({
-	-- Developers only (the same people as Config/HitDebug): the bot buttons in Studio's test panel, the SetBots remote.
-	DevControls = true,
-	SetCooldown = 0.25, -- between one developer's requests
+	SetCooldown = 0.25, -- between two requests from the admin menu
 
 	-- Places to go, found by themselves on every map (Bots/Navigation).
 	Places = 45, -- per map, besides its spawns
@@ -18,7 +16,7 @@ return table.freeze({
 	ReplaceAfter = table.freeze({ 1, 3 }), -- after a player left a running match
 
 	-- The map vote (Bots/Voter).
-	VoteAfter = table.freeze({ 1, 8 }), -- seconds after it opens
+	VoteAfter = table.freeze({ 2, 18 }), -- seconds after it opens
 	VoteAgain = table.freeze({ 0.5, 2 }), -- between second thoughts, when players voted for something else
 
 	PathsAtOnce = 2, -- routes being worked out at the same time, for all bots together
