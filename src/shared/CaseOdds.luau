@@ -18,15 +18,14 @@ function CaseOdds.rarity(skin: string): string?
 	return if type(rarity) == "string" then rarity else nil
 end
 
--- What this case can give, adding up to 1. Skins in `without` are left out and the rest share their part.
--- Empty when nothing is left.
-function CaseOdds.chances(caseId: string, without: { [string]: any }?): { Chance }
+-- What this case can give, adding up to 1.
+function CaseOdds.chances(caseId: string): { Chance }
 	local case = Cases.Cases[caseId]
 	local list: { Chance } = {}
 	local count: { [string]: number } = {}
 	for _, skin in case.Skins do
 		local rarity = CaseOdds.rarity(skin)
-		if rarity and (case.Odds[rarity] or 0) > 0 and not (without and without[skin]) then
+		if rarity and (case.Odds[rarity] or 0) > 0 then
 			table.insert(list, { skin = skin, rarity = rarity, chance = 0 })
 			count[rarity] = (count[rarity] or 0) + 1
 		end

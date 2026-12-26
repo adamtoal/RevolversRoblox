@@ -1,7 +1,7 @@
 # Cases
 
 Owned by adamtoal, server code included. Milestones 1 to 5 (backend, roulette, the 3D case,
-reward reveal, final testing) passed solo on 2026-12-23; a real controller, a real phone and the synced version are still to be checked. Milestone 6, the cases menu (built 2026-12-24), waits for the user's test. Since 2026-12-24 everyone can open cases they own; the Robux method is still for developers only.
+reward reveal, final testing) passed solo on 2026-12-23; a real controller, a real phone and the synced version are still to be checked. Milestone 6, the cases menu (built 2026-12-24), waits for the user's test. Everyone can open cases they own.
 
 ## Where things are
 | What | File |
@@ -24,8 +24,8 @@ To add a case, add an entry to `Config/Cases`; `Model` names its look. Models ma
 (names, odds, prices and the contents of all but Outlaw are stand-ins). A new model also needs its colours in `LIGHT` and its effects in `dress`, both in `CaseBox`, and the attributes `Icon`, `CardLight` and `CardDark` on it for the menu. A skin's rarity is the `Rarity` attribute on its model.
 
 ## How an opening works
-1. The client sends `OpenCase(caseId, method, requestId, count?)`: method `Owned` or `Robux`, requestId new for every request,
-   count 1, 3 or 5 (more than 1 only with `Owned`).
+1. The client sends `OpenCase(caseId, method, requestId, count?)`: method `Owned`, requestId new for every request,
+   count 1, 3 or 5.
 2. The server takes the cases, picks the skins and writes it all into the player's data in one step, saves, then answers
    `CaseOpened(requestId, openings?, problem?)`, openings being a list. The animation only shows this answer.
 3. The same requestId always gives the same result back, never a second reward (the last 20 are remembered).
@@ -33,23 +33,23 @@ To add a case, add an entry to `Config/Cases`; `Model` names its look. Models ma
 `CaseState(cases, skins)` tells a player how many of each case they own and which skins they won: on join and after every change.
 
 Problems: `NoCase` (not enough of that case), `Busy`, `NotLoaded` (the player's data isn't saving, so a reward would be lost), `NotSaved` (recorded; ask again with the
-same requestId), `OwnsEverything` (Robux method). Requests that come too fast or are malformed get no answer.
+same requestId). Requests that come too fast or are malformed get no answer.
 
 - `Owned`: uses up cases the player has. What the menu does. Can give a skin the player owns; `opening.duplicate` and `opening.stars` say so, and the Stars are paid in the same save.
-- `Robux`: skins the player owns, and Classic, are taken out first and the others share their odds. No charge exists yet.
 
-Saved in the player's record: `data.cases[caseId]` = how many, `data.owned.Revolvers[skin] = true` and `data.openings`. The Loadout still allows every skin
-(`LoadoutService.owns`).
+Saved in the player's record: `data.cases[caseId]` = how many, `data.owned.Revolvers[skin] = true` and `data.openings`. A skin that is in a case can only be equipped once
+won (`LoadoutService.owns`; the menus read the attributes `Owns_Revolvers_<skin>`).
 
 ## Getting cases
 - `ClaimDailyCase()`: one free `Progress.DailyCase` each UTC day. The HUD's Daily Case button sends it and then opens the menu on that case.
 - `BuyCase(caseId)`: one case for its price in Stars. Refused without an answer when the player has too few; the menu says how many are missing.
+- Robux (`BuyItem(id)`, `ShopService`): gives the case itself, like the other ways, so it opens and pays duplicates the same. Bundles give several.
 - Stars come from `ProgressService` (kills, matches, wins and quests; amounts in `Config/Progress`) and from duplicates.
 - Stars must stay earn-only. Selling Stars for Robux would make every case a paid random item (rules below).
 
 ## The menu
 The Cases button under Loadout, or K. One case plays the whole opening; ×3 and ×5 play quick reels side by side, with Skip and
-"Open again". The count buttons show from two cases up. The Robux button only shows its price until there is a shop.
+"Open again". The count buttons show from two cases up. The Robux button buys one case; it is hidden for players whose country restricts paid random items.
 
 ## The case on screen
 It drops in while the server answers, then the clasps flip, the front falls open and the camera pushes into the screen inside, where
@@ -73,10 +73,12 @@ The menu stays as it is: cases are owned and can pile up, and both buy buttons s
 What goes in each case is decided once there are more skins.
 
 ## Still undecided
-Prices, what is in each case, final odds, Stars for duplicates, the cases' names, Common skins (none exist, so 67.5 / 25 / 7.5 now), and what a Robux case does when
-everything is owned.
+Prices, what is in each case, final odds, Stars for duplicates, the cases' names, Common skins (none exist, so 67.5 / 25 / 7.5 now).
 
-## Before real purchases (Roblox rules, checked 2026-12-23)
+## Before real purchases (Roblox rules, checked 2026-12-25)
+Built: chances before every Robux purchase, the PolicyService check, saved receipts, the 8 developer products (ids in `Product` in `Config/Cases` and
+`Config/Shop`; on sale at the placeholder prices, default icon; a price change must be made both there and on Roblox). Roblox's purchase window opens for the
+right product and price; in Studio it is a free test purchase, but pressing Buy in it hasn't been tested. Left: that, the maturity questionnaire, one real purchase.
 - Show every outcome's exact % before buying, for the skins that player can still win. Counts for Stars too if Stars can be bought with Robux.
 - `PolicyService:GetPolicyInfoForPlayerAsync`: no paid random items when `ArePaidRandomItemsRestricted`; no trading them unless `IsPaidItemTradingAllowed`.
 - Declare paid random items in the maturity questionnaire.

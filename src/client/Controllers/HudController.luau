@@ -1,6 +1,6 @@
 --!strict
 -- The lobby HUD (UI: adamtoal): money, daily quests, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
--- Hidden during a match. Settings and Shop are also in the top bar (Packages/TopbarPlus, not our code), which only the winner screen hides.
+-- Hidden during a match. Settings and Shop are also in the top bar (Packages/TopbarPlus, not our code), which the winner screen and the menus hide.
 -- Reads the player attributes in Config/Progress (set by ProgressService and CaseService) and State, EndsAt on ReplicatedStorage.Round.
 
 local GuiService = game:GetService("GuiService")
@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Cases = require(Shared.Config:WaitForChild("Cases") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
@@ -20,6 +21,7 @@ local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: an
 local CaseMenu = require(Client.Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
+local ShopController = require(script.Parent:WaitForChild("ShopController") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, and the quests start folded
 local ALONE_SHIFT = 0.385 -- of the Play row: how far the two round buttons move left without Play
@@ -59,6 +61,28 @@ end
 
 local function soon(what: string): () -> ()
 	return function() say(`{what}: coming soon!`) end
+end
+
+local function openShop()
+	if root.Visible then ShopController.setOpen(true) else say("The shop is open in the lobby") end
+end
+
+-- From the Loadout, for something the player doesn't own yet: a death is in the shop, a skin in the first case that holds it.
+local function getLocked(tab: string, itemName: string)
+	if not inLobby() then
+		say("You can get this in the lobby")
+		return
+	end
+	LoadoutController.closeMenu()
+	if tab == "Eliminations" then
+		ShopController.setOpen(true, "Deaths")
+		return
+	end
+	local found: string? = nil
+	for caseId, case in Cases.Cases do
+		if table.find(case.Skins, itemName) and (found == nil or case.Order < Cases.Cases[found].Order) then found = caseId end
+	end
+	CaseController.openMenu(found)
 end
 
 -- Only for someone who joined while a match runs; the server answers by giving a team (SpawnService).
@@ -160,8 +184,9 @@ local function refresh()
 	local menus = player.PlayerGui :: any
 	local voting = menus.MapVote.Root.Sign.Visible
 	local result = menus.WinnerScreen.Enabled
-	if Icon.topbarEnabled == result then Icon.setTopbarEnabled(not result) end
-	root.Visible = not result and inLobby() and not menus.Loadout.Menu.Visible
+	local bare = result or not gui.Enabled or menus.Loadout.Menu.Visible -- a menu is open (the shop and Cases switch this gui off)
+	if Icon.topbarEnabled == bare then Icon.setTopbarEnabled(not bare) end
+	root.Visible = not bare and inLobby()
 	if not root.Visible then
 		local selected = GuiService.SelectedObject
 		if selected and selected:IsDescendantOf(root) then GuiService.SelectedObject = nil end
@@ -209,7 +234,7 @@ local function buildTopBar()
 	})
 	for i, name in { "Settings", "Shop" } do
 		local icon = Icon.new():setName(name):setLabel(name):setImage(root.Bar[name].Icon.Image):setOrder(i):align("Left"):oneClick()
-		icon:bindEvent("selected", soon(name))
+		icon:bindEvent("selected", if name == "Shop" then openShop else soon(name))
 		topIcons[name] = icon
 	end
 end
@@ -243,18 +268,21 @@ function HudController.start()
 	player.PlayerGui:WaitForChild("WinnerScreen")
 	player.PlayerGui:WaitForChild("MapVote"):WaitForChild("Root"):WaitForChild("Sign")
 
+	ShopController.say = say
+	LoadoutController.getLocked = getLocked
 	buildQuests()
 	buildTopBar()
 	buildKeys()
 	root.PlayRow.Face.Picture.Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=150&h=150`
 	buttonFx(root.PlayRow.Play, pressPlay)
-	buttonFx(root.Money.More, soon("Shop"))
+	buttonFx(root.Money.More, openShop)
 	buttonFx(root.Daily, pressDaily)
 	root.PlayRow.Invite.Activated:Connect(invite)
 	menuButton(root.Bar.Loadout, LoadoutController.openMenu)
 	menuButton(root.Bar.Cases, function() CaseController.openMenu() end)
 	menuButton(root.Bar.Quests, function() questsOpen = not root.Quests.Visible end)
-	for _, name in { "Ranked", "Shop", "Settings" } do menuButton(root.Bar[name], soon(name)) end
+	menuButton(root.Bar.Shop, openShop)
+	for _, name in { "Ranked", "Settings" } do menuButton(root.Bar[name], soon(name)) end
 
 	gui.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()

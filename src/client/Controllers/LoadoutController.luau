@@ -47,6 +47,7 @@ local TABS: { [string]: any } = {
 }
 
 local LoadoutController = {}
+LoadoutController.getLocked = function(_tab: string, _itemName: string) end -- goes to where a locked item can be had; set by HudController
 
 local player = Players.LocalPlayer
 local assets: any, effects: any, gui: any, menu: any, canvas: any
@@ -240,8 +241,14 @@ local function items(name: string): { Instance }
 	return list
 end
 
+-- Not won or bought yet (LoadoutService). It can be looked at, not worn.
+local function locked(item: Instance): boolean
+	return player:GetAttribute(`Owns_{tab}_{item.Name}`) == false
+end
+
 local function refresh()
 	for item, card in cards do
+		card.Lock.Visible = locked(item)
 		local on = item == selected
 		card.Ring.Visible = on
 		card.Check.Visible = equipped[tab] == item.Name
@@ -249,7 +256,7 @@ local function refresh()
 	end
 	local worn = selected ~= nil and equipped[tab] == selected.Name
 	local label = canvas.Equip.Top.Label :: TextLabel
-	label.Text = if worn then "Equipped" else "Equip"
+	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif tab == "Revolvers" then "Win in Cases" else "Get in Shop"
 	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
 	canvas.Equip.Visible = tab ~= "Characters" -- your team decides your character
 	canvas.Fire.Visible = tab == "Revolvers"
@@ -314,6 +321,10 @@ end
 
 local function equip()
 	if selected == nil or equipped[tab] == nil or equipped[tab] == selected.Name then return end
+	if locked(selected) then
+		LoadoutController.getLocked(tab, selected.Name)
+		return
+	end
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local remote = remotes and remotes:FindFirstChild("Equip")
 	if remote and remote:IsA("RemoteEvent") then
@@ -392,6 +403,7 @@ local function setOpen(open: boolean)
 end
 
 function LoadoutController.openMenu() setOpen(true) end -- from the HUD
+function LoadoutController.closeMenu() setOpen(false) end
 
 local function newAction(context: InputContext, name: string, kind: Enum.InputActionType, keys: { Enum.KeyCode }): InputAction
 	local action = Instance.new("InputAction")
@@ -472,6 +484,7 @@ function LoadoutController.start()
 	buttonFx(canvas.Equip, equip)
 	for name in equipped do player:GetAttributeChangedSignal("Equipped" .. name):Connect(readEquipped) end
 	readEquipped()
+	player.AttributeChanged:Connect(function(name: string) if isOpen and name:sub(1, 5) == "Owns_" then refresh() end end)
 	local function showStars()
 		canvas.Coins.Label.Text = tostring(player:GetAttribute("Stars") or 0):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
 	end

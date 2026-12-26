@@ -109,6 +109,13 @@ and optionally `PhonePosition`. `Templates.Quest` is one quest row; attributes o
 `HudMessage.Pill`: short messages, above every menu. Settings and Shop in the top bar use the pictures of the same buttons in `Bar`.
 Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, Ranked 125750249660284, Shop 107328765909458, Settings 134833050363778, Wins 124221285914035, Stars coin 99275480082336.
 
+## Shop: `StarterGui.Shop`
+Driven by `ShopController` (page, tabs, buying), `Ui/ShopArt` (scenery, what each case does, bundles) and `Ui/ShopDeaths` (the real deaths, live in a ViewportFrame).
+Everything is a card in `Menu.Page.List` with the attributes `Section`, `Kind` (Case, Bundle, Death), `Theme` and `Column`; its name is the id in `Config/Cases` or `Config/Shop`.
+The attributes `Design` (size, or for `Prize` the place and size, in pixels of a 1600 x 900 screen) and `Page.Tall` are what the code uses: update them when resizing.
+Pictures: attributes `Sprites` (4 x 3 small ones) and `Swirl` on the ScreenGui; `Land_<Theme>`, `Curtain`, `Frame` (9-slice), `Ice`, `Coffin` in the images themselves. Sources: `Assets/UI/pieces/Shop_*.png` (PC), ids in `ids.json` next to them.
+`Menu.Confirm` is the bundles' window (`Panel`, and `Row`, the template of one skin's chance). In the Loadout, `Templates.Card.Lock` shows on what isn't owned.
+
 ## Scoreboard: `StarterGui.Scoreboard`
 In the lobby each row shows `Level`; the badge pictures are the attributes `Level1`, `Level2`, `Level3` on `Templates` (green from 1, blue from 25, purple from 50: `Config/Progress`).
 Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/ScoreboardController`. Replaces Roblox's player list.

@@ -2,12 +2,11 @@
 -- Gives, sells and opens cases (all case code, server included: adamtoal). The server decides everything; the client only plays the result.
 --   OpenCase(caseId, method, requestId, count?) -> the server picks, records, SAVES, and only then answers with
 --   CaseOpened(requestId, openings?, problem?). The roulette is just a show of that answer.
--- Methods: "Owned" uses up cases the player has, one or several at once (Cases.OpenCounts), and can give duplicates, paid
---   back in Stars. "Robux" never gives a skin the player owns.
--- Cases come from ClaimDailyCase (one free each UTC day) and BuyCase (for Stars, which can only be earned). Both change the
---   player's data in one step without yielding, so what is paid and what is given are always saved together.
--- "Robux" is for DEVELOPERS ONLY for now, and nothing is charged. Before real purchases: decide what a Robux case does when
---   everything is owned, show CaseOdds before buying, and check PolicyService (docs/CASES.md).
+-- Method "Owned", the only one, uses up cases the player has, one or several at once (Cases.OpenCounts), and can give
+--   duplicates, paid back in Stars.
+-- Cases come from ClaimDailyCase (one free each UTC day), BuyCase (for Stars, which can only be earned) and Robux (ShopService,
+--   through CaseService.give). All change the player's data in one step without yielding, so what is paid and what is given
+--   are always saved together.
 -- requestId is made by the client, new for every opening. Sending the same one again gives the same result back, never a
 --   second reward. The case used up, the rewards and their record are in one save, so there is never one without the others.
 -- Saved: data.cases[caseId] = how many, data.owned.Revolvers[skin] = true, and data.openings, the latest Cases.History openings.
@@ -23,6 +22,7 @@ local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: Modul
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
+local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local ProgressService = require(script.Parent:WaitForChild("ProgressService") :: ModuleScript)
 
@@ -37,8 +37,6 @@ export type Opening = {
 	stars: number, -- for a duplicate; 0 otherwise
 	at: number, -- os.time()
 }
-
-local METHODS = { "Owned", "Robux" }
 
 local CaseService = {}
 
@@ -73,6 +71,7 @@ local function sendState(player: Player)
 	local profile = PlayerDataService.get(player)
 	if profile and player.Parent then
 		Remotes.get("CaseState"):FireClient(player, ownedCases(profile.data), ownedSkins(profile.data))
+		LoadoutService.refresh(player) -- a skin won can be equipped from now on
 	end
 end
 
@@ -86,19 +85,10 @@ local function record(data: any, caseId: string, method: string, requestId: stri
 	if #openings > 0 then return openings, nil end
 
 	local owned, cases = ownedSkins(data), ownedCases(data)
-	if method == "Owned" and (cases[caseId] or 0) < count then return nil, "NoCase" end
-	local without = nil
-	if method == "Robux" then
-		without = table.clone(owned)
-		without[Data.DefaultEquipped.Revolvers] = true
-	end
-	local chances = CaseOdds.chances(caseId, without)
-	if #chances == 0 then return nil, "OwnsEverything" end
-
-	if method == "Owned" then
-		local left = cases[caseId] - count
-		cases[caseId] = if left > 0 then left else nil
-	end
+	if (cases[caseId] or 0) < count then return nil, "NoCase" end
+	local chances = CaseOdds.chances(caseId)
+	local left = cases[caseId] - count
+	cases[caseId] = if left > 0 then left else nil
 	for _ = 1, count do
 		local won = CaseOdds.pick(chances, random:NextNumber()) :: any
 		local duplicate = owned[won.skin] == true or won.skin == Data.DefaultEquipped.Revolvers
@@ -145,15 +135,14 @@ end
 
 local function onOpenCase(player: Player, caseId: unknown, method: unknown, requestId: unknown, count: unknown)
 	if not validId(caseId) or not validId(requestId) or Cases.Cases[caseId] == nil then return end
-	if type(method) ~= "string" or not table.find(METHODS, method) then return end
-	if method == "Robux" and not isDeveloper(player) then return end
+	if method ~= "Owned" then return end
 	local many = if count == nil then 1 else count
-	if type(many) ~= "number" or not table.find(Cases.OpenCounts, many) or (many > 1 and method ~= "Owned") then return end
+	if type(many) ~= "number" or not table.find(Cases.OpenCounts, many) then return end
 	local now = os.clock()
 	if now - (lastRequestAt[player] or -math.huge) < Cases.RequestCooldown then return end
 	lastRequestAt[player] = now
 
-	local openings, problem = CaseService.open(player, caseId :: string, method, requestId :: string, many)
+	local openings, problem = CaseService.open(player, caseId :: string, method :: string, requestId :: string, many)
 	if player.Parent then
 		sendState(player)
 		ProgressService.publish(player)
@@ -161,10 +150,10 @@ local function onOpenCase(player: Player, caseId: unknown, method: unknown, requ
 	end
 end
 
--- One more of a case, once whatever it costs has been taken from the same data.
-local function giveCase(player: Player, data: any, caseId: string)
+-- More of a case, once whatever it costs has been taken from the same data. Never yields.
+function CaseService.give(player: Player, data: any, caseId: string, count: number)
 	local cases = ownedCases(data)
-	cases[caseId] = (cases[caseId] or 0) + 1
+	cases[caseId] = (cases[caseId] or 0) + count
 	PlayerDataService.markDirty(player)
 	sendState(player)
 	ProgressService.publish(player)
@@ -177,7 +166,7 @@ local function onClaimDailyCase(player: Player)
 	local progress, today = ProgressService.of(profile.data), ProgressService.today()
 	if progress.dailyCase >= today then return end
 	progress.dailyCase = today
-	giveCase(player, profile.data, Progress.DailyCase)
+	CaseService.give(player, profile.data, Progress.DailyCase, 1)
 end
 
 -- One case for its price in Stars. The menu sees the answer in CaseState and the Stars attribute.
@@ -191,7 +180,7 @@ local function onBuyCase(player: Player, caseId: unknown)
 	local progress, price = ProgressService.of(profile.data), Cases.Cases[caseId].Price.Stars
 	if progress.stars < price then return end
 	progress.stars -= price
-	giveCase(player, profile.data, caseId :: string)
+	CaseService.give(player, profile.data, caseId :: string, 1)
 end
 
 -- Developers: some of every case and Stars, to test with.
@@ -206,7 +195,7 @@ local function onGiveCases(player: Player)
 	ProgressService.publish(player)
 end
 
--- Developers: forget every case and skin won, level, Stars, quests and the daily case, to test again from nothing.
+-- Developers: forget every case, skin and death won or bought, level, Stars, quests and the daily case, to test again from nothing.
 local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isDeveloper(player) or profile == nil or busy[player] then return end

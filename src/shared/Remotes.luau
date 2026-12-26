@@ -14,11 +14,13 @@ local NAMES: { string } = {
 	"Play", -- client -> server: () join the match that is running, for someone who joined the game during it. Checked by SpawnService, answered through player.Team.
 	"MapVote", -- client -> server: (mapName) a vote for one of the maps offered in ReplicatedStorage.Round (MapService).
 	"Equip", -- client -> server: (tab, itemName) tab "Revolvers" or "Eliminations"; checked by LoadoutService. Answered through the player attributes EquippedRevolvers / EquippedEliminations.
-	"OpenCase", -- client -> server: (caseId, method, requestId, count?) method "Owned", or "Robux" (developers only for now); checked by CaseService.
+	"OpenCase", -- client -> server: (caseId, method, requestId, count?) method "Owned"; checked by CaseService.
 	"CaseOpened", -- server -> one client: (requestId, openings?, problem?) the saved results of OpenCase (a list), or why there are none.
 	"CaseState", -- server -> one client: (cases, skins) how many of each case the player owns, and the skins won. On join and after every change.
 	"ClaimDailyCase", -- client -> server: () the free case of today. Answered through CaseState and the player attribute DailyCase.
 	"BuyCase", -- client -> server: (caseId) one case for Stars; checked by CaseService. Answered through CaseState and the player attribute Stars.
+	"BuyItem", -- client -> server: (id) something of Shared/Products for Robux, or a death for Stars; checked by ShopService.
+	"Bought", -- server -> one client: (id, problem?, test?) it is yours now, or why not. test = a pretend purchase in Studio.
 	"GiveCases", -- client -> server, developers only: () a few of every case and some Stars, to test.
 	"ResetCases", -- client -> server, developers only: () forget cases, skins won from them, level, Stars, quests and the daily case, to test again.
 }

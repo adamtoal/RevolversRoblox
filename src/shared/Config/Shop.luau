@@ -1,0 +1,25 @@
+--!strict
+-- What the shop sells besides single cases (a case's own price is in Config/Cases). The cards are hand-built in StarterGui.Shop;
+-- a card's name is its id here. PLACEHOLDERS: every price and the bundles' names.
+-- Product: the developer product that charges the Robux price (0 = not made yet, see Shared/Products). Its price is set on Roblox: keep both the same.
+
+return table.freeze({
+	SlideTime = 9, -- seconds before Featured moves on by itself
+	AnswerWait = 5, -- seconds to wait for a purchase
+	BuyCooldown = 0.5, -- seconds between one player's requests (server rate limit)
+	ReceiptHistory = 200, -- Robux purchases remembered per player, so none is given twice
+	PolicyAttempts = 5, -- tries to ask Roblox whether a player may buy cases with Robux
+
+	Bundles = table.freeze({
+		DevilsDeal = table.freeze({ Case = "Hellfire", Count = 5, Robux = 1199, Product = 3752483659 }),
+		FrontierPack = table.freeze({ Case = "Outlaw", Count = 5, Robux = 499, Product = 3752483580 }),
+	}) :: { [string]: { Case: string, Count: number, Robux: number, Product: number } },
+
+	-- Names of modules in Assets.Effects.DeathEffects. Each has one price: Robux or Stars.
+	Deaths = table.freeze({
+		Undertaker = table.freeze({ Robux = 399, Product = 3752483664 }),
+		Timber = table.freeze({ Stars = 3000 }),
+		Spinout = table.freeze({ Stars = 1500 }),
+		Blowback = table.freeze({ Stars = 1500 }),
+	}) :: { [string]: { Robux: number?, Stars: number?, Product: number? } },
+})

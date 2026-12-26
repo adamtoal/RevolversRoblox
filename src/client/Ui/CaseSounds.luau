@@ -1,5 +1,5 @@
 --!strict
--- Every sound of a case opening except the gunshots. All real recordings (Pro Sound Effects, Creator Store).
+-- Every sound of a case opening except the gunshots, and the shop's two. All real recordings (Pro Sound Effects, Creator Store).
 -- One Sound per name, so a sound cuts itself off instead of piling up.
 --   from = where in the recording it starts, hold = seconds at full volume, fade = seconds to silence after that
 
@@ -26,6 +26,9 @@ local CLIPS: { [string]: Clip } = {
 	Lights = clip(9114543969, 0.07, 0.4, 0.2, 0.6, 0.7), -- a fuse box switch
 	Noon = clip(9113804175, 0, 2, 1.2, 0.35, 0.75), -- a single church bell
 	Fuse = clip(9118881160, 0.6, 2.4, 0.2, 0.18, 1),
+	-- the shop
+	Tab = clip(9120880067, 0, 0.12, 0.1, 0.7, 1.1), -- muffled wood
+	Swish = clip(9113842150, 0.85, 0.35, 0.35, 0.7, 1.1), -- cloth
 }
 
 local CaseSounds = {}

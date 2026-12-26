@@ -12,6 +12,7 @@ local CaseOdds = require(Shared:WaitForChild("CaseOdds") :: ModuleScript) :: any
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(script.Parent:WaitForChild("ButtonFx") :: ModuleScript) :: any
+local RobuxPrice = require(script.Parent:WaitForChild("RobuxPrice") :: ModuleScript) :: any
 local CaseCards = require(script.Parent:WaitForChild("CaseCards") :: ModuleScript) :: any
 
 -- Sizes in the pixels of a 1600 x 900 screen; the window is what can be seen of a list.
@@ -36,7 +37,7 @@ local function commas(n: number): string
 	return (tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
 end
 
-local function percent(chance: number): string
+function CaseMenu.percent(chance: number): string
 	return string.format("%.4g%%", chance * 100)
 end
 
@@ -98,14 +99,14 @@ local function buildInside()
 		for _, entry in group do chance += entry.chance end
 		local colors = CaseCards.colors(rarity)
 		head.UIGradient.Color = ColorSequence.new(colors[1], colors[2])
-		head.Label.Text, head.Chance.Text = rarity, percent(chance)
+		head.Label.Text, head.Chance.Text = rarity, CaseMenu.percent(chance)
 		place(head, EDGE, y, wide, HEAD_TALL)
 		y += HEAD_TALL + 10
 		for i, entry in group do
 			local card = templates.SkinCard:Clone()
 			CaseCards.dress(card, entry.skin)
 			card.Check.Visible = skins[entry.skin] == true
-			card.Chance.Visible, card.Chance.Text = #group > 1, percent(entry.chance)
+			card.Chance.Visible, card.Chance.Text = #group > 1, CaseMenu.percent(entry.chance)
 			local alone = i == #group and i % 2 == 1 -- the last of an odd number fills its row
 			local half = (wide - GAP) / 2
 			place(card, EDGE + (if i % 2 == 0 then half + GAP else 0), y + math.floor((i - 1) / 2) * (SKIN_TALL + GAP), if alone then wide else half, SKIN_TALL)
@@ -143,7 +144,8 @@ local function refresh()
 	canvas.Open.Position = UDim2.fromScale((if several then 767 else 635) / 1600, canvas.Open.Position.Y.Scale)
 	canvas.Open.Top.Label.Text = if CaseMenu.count > 1 then "Open ×" .. CaseMenu.count else "Open"
 	setButton(canvas.Open, have > 0)
-	canvas.BuyStars.Top.Label.Text, canvas.BuyRobux.Top.Label.Text = commas(case.Price.Stars), utf8.char(0xE002) .. " " .. commas(case.Price.Robux)
+	canvas.BuyStars.Top.Label.Text, canvas.BuyRobux.Top.Label.Text = commas(case.Price.Stars), RobuxPrice.text(CaseMenu.case)
+	canvas.BuyRobux.Visible = Players.LocalPlayer:GetAttribute("PaidRandom") == true -- some countries don't allow it
 end
 
 function CaseMenu.choose(caseId: string)
@@ -203,7 +205,9 @@ function CaseMenu.build(gui: any, whenPressed: Pressed)
 		local missing = Cases.Cases[CaseMenu.case].Price.Stars - ((Players.LocalPlayer:GetAttribute("Stars") or 0) :: number)
 		if missing > 0 then CaseMenu.say(`You need {commas(missing)} more Stars`) else Remotes.get("BuyCase"):FireServer(CaseMenu.case) end
 	end)
-	buttonFx(canvas.BuyRobux, function() CaseMenu.say("The shop isn't open yet") end) -- until Robux purchases exist
+	buttonFx(canvas.BuyRobux, function() Remotes.get("BuyItem"):FireServer(CaseMenu.case) end) -- the exact chances are on screen next to it
+	Players.LocalPlayer:GetAttributeChangedSignal("PaidRandom"):Connect(refresh)
+	RobuxPrice.changed:Connect(refresh)
 end
 
 return CaseMenu

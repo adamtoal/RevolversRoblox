@@ -7,6 +7,8 @@
 --   shows whatever these say, so a refused request gets no reply) and are saved (PlayerDataService).
 --   RevolverService gives the equipped skin at each spawn, so a change during a match shows on the next
 --   spawn. ShotService sends the killer's elimination with Eliminated.
+-- Skins that are in a case and deaths that are in the shop must be won or bought first (data.owned[tab][itemName]); everything else
+--   is free. The menus read what a player owns from the attributes Owns_<tab>_<itemName>.
 -- Attributes are set to the defaults on join, then to the saved choices once they've loaded; a saved item
 -- that no longer exists is replaced by the default.
 
@@ -15,6 +17,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
+local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
+local Shop = require(Shared:WaitForChild("Config"):WaitForChild("Shop") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 
@@ -42,10 +46,21 @@ local function exists(tab: string, itemName: string): boolean
 	return if tab == "Revolvers" then item:IsA("Model") else item:IsA("ModuleScript")
 end
 
+-- Whether an item has to be won or bought. One that can't be had anywhere is free, so nothing is ever out of reach.
+local function forSale(tab: string, itemName: string): boolean
+	if tab == "Eliminations" then return Shop.Deaths[itemName] ~= nil end
+	for _, case in Cases.Cases do
+		if table.find(case.Skins, itemName) then return true end
+	end
+	return false
+end
+
 -- Whether the player may equip this item. Every check of ownership goes through here.
--- shortcut: everything is allowed until adamtoal decides what's free and what's paid (docs/HANDOFF.md).
-function LoadoutService.owns(_player: Player, _tab: string, _itemName: string): boolean
-	return true
+function LoadoutService.owns(player: Player, tab: string, itemName: string): boolean
+	if itemName == Data.DefaultEquipped[tab] or not forSale(tab, itemName) then return true end
+	local profile = PlayerDataService.get(player)
+	local owned = profile and profile.data.owned
+	return type(owned) == "table" and type(owned[tab]) == "table" and owned[tab][itemName] == true
 end
 
 -- The item the player has equipped in a tab (always one that exists, else the default).
@@ -66,6 +81,33 @@ local function apply(player: Player, equipped: { [string]: any })
 		end
 		player:SetAttribute("Equipped" .. tab, name)
 	end
+end
+
+-- Shows the player what they own, and takes off what they don't. Call it whenever data.owned changed.
+function LoadoutService.refresh(player: Player)
+	local profile = PlayerDataService.get(player)
+	if profile == nil then return end
+	for _, tab in TABS do
+		local items = itemsFor(tab)
+		if items == nil then continue end
+		for _, item in items:GetChildren() do
+			player:SetAttribute(`Owns_{tab}_{item.Name}`, LoadoutService.owns(player, tab, item.Name))
+		end
+	end
+	if type(profile.data.equipped) ~= "table" then profile.data.equipped = {} end
+	apply(player, profile.data.equipped)
+end
+
+-- Gives an item for good. Never yields.
+function LoadoutService.unlock(player: Player, tab: string, itemName: string)
+	local profile = PlayerDataService.get(player)
+	if profile == nil then return end
+	local data = profile.data
+	if type(data.owned) ~= "table" then data.owned = {} end
+	if type(data.owned[tab]) ~= "table" then data.owned[tab] = {} end
+	data.owned[tab][itemName] = true
+	PlayerDataService.markDirty(player)
+	LoadoutService.refresh(player)
 end
 
 local function onEquip(player: Player, tab: unknown, itemName: unknown)
@@ -108,12 +150,7 @@ function LoadoutService.start()
 		lastRequestAt[player] = nil
 	end)
 
-	PlayerDataService.onLoaded(function(player, profile)
-		if type(profile.data.equipped) ~= "table" then
-			profile.data.equipped = {}
-		end
-		apply(player, profile.data.equipped)
-	end)
+	PlayerDataService.onLoaded(LoadoutService.refresh)
 	Remotes.get("Equip").OnServerEvent:Connect(onEquip)
 end
 
