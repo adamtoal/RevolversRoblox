@@ -20,6 +20,8 @@ local COLORS: { [string]: Color3 } = { Cowboys = Color3.fromRGB(255, 143, 118), 
 
 local inLobby = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 
+local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
+
 local KillFeedController = {}
 
 local gui: any, feed: any
@@ -84,13 +86,13 @@ function KillFeedController.start()
 	list:GetPropertyChangedSignal("Visible"):Connect(fit)
 	fit()
 
-	-- Hidden whenever the scoreboard is: behind the Loadout menu and the winner screen.
+	-- Hidden whenever the scoreboard is: behind the Loadout menu and the winner screen. Players can also switch it off.
 	local function cover() gui.Enabled = scoreboard.Enabled end
 	scoreboard:GetPropertyChangedSignal("Enabled"):Connect(cover)
 	cover()
 
 	Remotes.get("Eliminated").OnClientEvent:Connect(function(killer: any, victim: any)
-		if killer and victim and not inLobby() then add(killer, victim) end -- nil when one of them just left
+		if killer and victim and not inLobby() and PlayerSettings.get("KillFeed") then add(killer, victim) end -- nil when one of them just left
 	end)
 end
 

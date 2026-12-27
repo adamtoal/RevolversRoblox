@@ -28,6 +28,7 @@ local SpawnService = {}
 
 local spawnCounts: { [Participants.Participant]: number } = {} -- cleared on leave (not weak: Roblox can drop Instance keys early)
 local lastPlayAt: { [Player]: number } = {} -- cleared on leave
+local leftTeam: { [Player]: string } = {} -- of a match someone walked out of: they can only come back on that side. Until the next match
 local random = Random.new()
 
 local function ensureTeams()
@@ -76,6 +77,7 @@ end
 
 -- Before a match (RoundService): a team for everyone who has loaded, and even teams after players left (bots change sides first).
 function SpawnService.fillTeams()
+	table.clear(leftTeam)
 	for _, who in Participants.all() do
 		if Participants.team(who) == nil and Participants.character(who) then assignTeam(who) end
 	end
@@ -206,7 +208,9 @@ end
 
 -- Puts someone in the match that is running, or in the lobby.
 function SpawnService.enter(who: Participants.Participant)
-	if Round.state() == "Playing" then assignTeam(who) end
+	if Round.state() == "Playing" then
+		if leftTeam[who] then Participants.setTeam(who, leftTeam[who]) else assignTeam(who) end
+	end
 	SpawnService.spawn(who)
 end
 
@@ -234,6 +238,17 @@ local function onPlay(player: Player)
 	SpawnService.enter(player)
 end
 
+-- Back to the saloon in the middle of a match; BotService sends a bot in. Play brings them back.
+local function onLeave(player: Player)
+	local now = os.clock()
+	if now - (lastPlayAt[player] or -math.huge) < Match.PlayCooldown then return end
+	lastPlayAt[player] = now
+	if player.Character == nil or player.Team == nil or Round.state() ~= "Playing" then return end
+	leftTeam[player] = player.Team.Name
+	player.Team = nil
+	SpawnService.spawn(player)
+end
+
 local function onPlayer(player: Player)
 	whenLoaded(player, function()
 		SpawnService.spawn(player)
@@ -244,10 +259,11 @@ function SpawnService.start()
 	Players.CharacterAutoLoads = false
 	ensureTeams()
 	Remotes.get("Play").OnServerEvent:Connect(onPlay)
+	Remotes.get("LeaveMatch").OnServerEvent:Connect(onLeave)
 	Players.PlayerAdded:Connect(onPlayer)
 	Participants.onRemoved(function(who)
 		spawnCounts[who] = nil
-		lastPlayAt[who] = nil
+		lastPlayAt[who], leftTeam[who] = nil, nil
 	end)
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)

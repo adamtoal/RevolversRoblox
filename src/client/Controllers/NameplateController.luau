@@ -16,6 +16,8 @@ local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 
+local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
+
 local LOBBY_RANGE, ENEMY_RANGE, NAME_RANGE = 45, 110, 70 -- studs; NAME_RANGE: farther teammates show only their icon
 local FADE_BAND = 12 -- studs before the end of a range in which it fades
 local LOOK_EVERY = 0.1 -- seconds between checks if an enemy is in sight
@@ -56,6 +58,7 @@ function NameplateController.start()
 	local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("Nameplates") :: any
 	local templates = gui:WaitForChild("Templates")
 
+	PlayerSettings.follow("Names", function(on: boolean) gui.Enabled = on end)
 	Participants.onRemoved(function(who)
 		local plate = plates[who]
 		if plate then plate.gui:Destroy() end
@@ -64,7 +67,7 @@ function NameplateController.start()
 
 	RunService:BindToRenderStep("Nameplates", Enum.RenderPriority.Last.Value, function(dt) -- after every camera change
 		local camera = Workspace.CurrentCamera
-		if camera == nil then return end
+		if camera == nil or not gui.Enabled then return end
 		local now, lobby, state = os.clock(), inLobby(), Round.state()
 		for _, who in Participants.all() do
 			if who == Players.LocalPlayer then continue end

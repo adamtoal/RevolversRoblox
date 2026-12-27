@@ -16,6 +16,8 @@ local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 local Movement = require(Config:WaitForChild("Movement") :: ModuleScript)
+local Settings = require(Config:WaitForChild("Settings") :: ModuleScript) :: any
+local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
 
 local CrosshairController = {}
@@ -117,6 +119,13 @@ function CrosshairController.start()
 		dot.Position = UDim2.fromOffset(math.sin(angle) * RING_RADIUS, -math.cos(angle) * RING_RADIUS)
 		ring[i] = dot
 	end
+
+	PlayerSettings.follow("Crosshair", function(picked: number)
+		local color = Color3.fromHex(Settings.CrosshairColors[picked])
+		for _, parts in { crosshair, ring } do
+			for _, part in parts do part.BackgroundColor3 = color end
+		end
+	end)
 
 	-- A CanvasGroup, so the whole horseshoe fades as one.
 	local shoe = Instance.new("CanvasGroup")

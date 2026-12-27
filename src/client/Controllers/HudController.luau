@@ -21,6 +21,7 @@ local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: an
 local CaseMenu = require(Client.Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
+local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript) :: any
 local ShopController = require(script.Parent:WaitForChild("ShopController") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, and the quests start folded
@@ -234,7 +235,7 @@ local function buildTopBar()
 	})
 	for i, name in { "Settings", "Shop" } do
 		local icon = Icon.new():setName(name):setLabel(name):setImage(root.Bar[name].Icon.Image):setOrder(i):align("Left"):oneClick()
-		icon:bindEvent("selected", if name == "Shop" then openShop else soon(name))
+		icon:bindEvent("selected", if name == "Shop" then openShop else SettingsController.toggle)
 		topIcons[name] = icon
 	end
 end
@@ -282,7 +283,8 @@ function HudController.start()
 	menuButton(root.Bar.Cases, function() CaseController.openMenu() end)
 	menuButton(root.Bar.Quests, function() questsOpen = not root.Quests.Visible end)
 	menuButton(root.Bar.Shop, openShop)
-	for _, name in { "Ranked", "Settings" } do menuButton(root.Bar[name], soon(name)) end
+	menuButton(root.Bar.Settings, SettingsController.toggle)
+	menuButton(root.Bar.Ranked, soon("Ranked"))
 
 	gui.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()

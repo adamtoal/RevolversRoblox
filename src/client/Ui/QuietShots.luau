@@ -10,7 +10,7 @@ local DOWN, UP = 0.06, 0.4 -- seconds to turn down, and to come back
 local quietUntil = 0
 
 return function(seconds: number)
-	local group = SoundService:FindFirstChild("Shots")
+	local group = SoundService:FindFirstChild("Shots", true)
 	if not group then return end
 	quietUntil = math.max(quietUntil, os.clock() + seconds)
 	TweenService:Create(group, TweenInfo.new(DOWN), { Volume = QUIET }):Play()

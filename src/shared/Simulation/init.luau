@@ -39,7 +39,7 @@ local function ensureInputContext(player: Participants.Participant)
 				action.Type = spec.Type
 				for _, key in if bot then {} else spec.Keys or {} do
 					local binding = Instance.new("InputBinding")
-					binding.KeyCode = key
+					binding.Name, binding.KeyCode = key.Name, key -- SettingsService finds the roll key by this name
 					binding.Parent = action
 				end
 				-- Computed input (e.g. aim direction): one binding a client script drives with binding:Fire(value).

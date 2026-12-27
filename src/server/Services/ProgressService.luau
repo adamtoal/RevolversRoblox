@@ -82,7 +82,8 @@ end
 local function onMatchEnd(winner: string)
 	for _, player in Players:GetPlayers() do
 		-- Bots fill every match, so anyone could stand around in one: finishing or winning only pays someone who fought.
-		if ((player:GetAttribute("RoundKills") or 0) :: number) < Progress.MatchKills then continue end
+		-- No team: they left the match.
+		if player.Team == nil or ((player:GetAttribute("RoundKills") or 0) :: number) < Progress.MatchKills then continue end
 		local won = player.Team ~= nil and (player.Team :: Team).Name == winner
 		local xp, stars = if won then Progress.WinXP else 0, if won then Progress.WinStars else 0
 		if Round.mode() == "FreeForAll" and player.Team then

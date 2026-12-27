@@ -1,0 +1,242 @@
+--!strict
+-- The Settings menu (UI: adamtoal): sliders, switches, the roll key, and the way out of a match. Drives the hand-built
+-- StarterGui.Settings; the look lives there. What the settings do is up to the screens that follow them (Ui/PlayerSettings).
+-- Opens from the lobby HUD, the top bar and the O key (in first person the mouse can't reach the top bar). A match goes on behind it.
+
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Settings = require(Shared:WaitForChild("Config"):WaitForChild("Settings") :: ModuleScript) :: any
+local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local Ui = (script.Parent :: any).Parent:WaitForChild("Ui")
+local PlayerSettings = require(Ui:WaitForChild("PlayerSettings") :: ModuleScript) :: any
+local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
+
+local OPEN_KEY = Enum.KeyCode.O
+local TAKEN_TIME = 1.3 -- seconds the roll key says a key can't be used
+local ON, OFF = ColorSequence.new(Color3.fromHex("3fae2a"), Color3.fromHex("74dc4c")), ColorSequence.new(Color3.fromHex("56606e"), Color3.fromHex("8a94a3"))
+local KNOB_IN = 18 / 74 -- of a switch: from its edge to the middle of its knob
+local FADED = 0.55 -- see-through part of a slider whose switch is off
+local PICKED, UNPICKED = Color3.fromHex("ffc23a"), Color3.fromHex("2a1409") -- ring around a crosshair colour
+
+local SettingsController = {}
+
+local player = Players.LocalPlayer
+local gui: any, board: any, confirm: any
+local menuInput: InputContext
+local listening = false -- waiting for a new roll key
+
+local function percent(value: number): string return `{math.round(value * 100)}%` end
+local SLIDERS: { [string]: (number) -> string } = {
+	Sensitivity = function(value) return string.format("%.2f", value) end,
+	FieldOfView = function(value) return tostring(value) end,
+	Music = percent,
+	Effects = percent,
+}
+
+-- Something else fills the screen: no menu on top of it.
+local function blocked(): boolean
+	local menus = player.PlayerGui :: any
+	return menus.WinnerScreen.Enabled or menus.Loadout.Menu.Visible or not menus.Hud.Enabled
+end
+
+local function inMatch(): boolean
+	return player.Team ~= nil and Round.state() == "Playing"
+end
+
+local function row(name: string): any
+	return board:FindFirstChild(name, true)
+end
+
+-- The number next to a slider, or "Off".
+local function showValue(name: string)
+	row(name).Value.Text = if PlayerSettings.get(name .. "On") == false then "Off" else SLIDERS[name](PlayerSettings.get(name))
+end
+
+local function showKey(text: string?)
+	row("RollKey").Key.Top.Label.Text = text or Settings.RollKeys[PlayerSettings.get("RollKey")]
+end
+
+local function setOpen(open: boolean)
+	if open == gui.Enabled or (open and blocked()) then return end
+	gui.Enabled, menuInput.Enabled = open, open
+	board.Visible, confirm.Visible, listening = true, false, false
+	board.Leave.Visible = inMatch()
+	showKey()
+	GuiService.TouchControlsEnabled = not open
+	GuiService.SelectedObject = if open and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then row("Sensitivity").Hit else nil
+end
+
+function SettingsController.toggle() setOpen(not gui.Enabled) end
+
+local function buildSlider(name: string)
+	local range, line = Settings.Ranges[name], row(name)
+	local track, hit = line.Track, line.Hit
+	local dragging: InputObject? = nil
+	local function drag(x: number)
+		local k = math.clamp((x - track.AbsolutePosition.X) / track.AbsoluteSize.X, 0, 1)
+		PlayerSettings.set(name, range.Min + k * (range.Max - range.Min))
+	end
+	hit.InputBegan:Connect(function(input: InputObject)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = input
+			drag(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input == dragging or input.UserInputType == Enum.UserInputType.MouseMovement) then drag(input.Position.X) end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input == dragging or input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = nil end
+	end)
+	-- Controller: left and right move the selected slider.
+	hit.NextSelectionLeft, hit.NextSelectionRight = hit, hit
+	UserInputService.InputBegan:Connect(function(input)
+		if GuiService.SelectedObject ~= hit then return end
+		local way = if input.KeyCode == Enum.KeyCode.DPadLeft then -1 elseif input.KeyCode == Enum.KeyCode.DPadRight then 1 else 0
+		if way ~= 0 then PlayerSettings.set(name, PlayerSettings.get(name) + way * range.Step * (if name == "FieldOfView" then 5 else 1)) end
+	end)
+
+	PlayerSettings.follow(name, function(value: number)
+		local k = (value - range.Min) / (range.Max - range.Min)
+		track.Fill.Size, track.Fill.Visible = UDim2.fromScale(k, 1), k > 0.02
+		track.Knob.Position = UDim2.fromScale(k, 0.5)
+		showValue(name)
+	end)
+end
+
+-- setting: true or false. The row's slider, if it has one, fades while it is off.
+local function buildSwitch(line: any, setting: string)
+	local switch = line.Switch
+	switch.Activated:Connect(function() PlayerSettings.set(setting, not PlayerSettings.get(setting)) end)
+	PlayerSettings.follow(setting, function(on: boolean)
+		switch.UIGradient.Color = if on then ON else OFF
+		switch.Knob.Position = UDim2.fromScale(if on then 1 - KNOB_IN else KNOB_IN, 0.5)
+		if line:FindFirstChild("Track") then
+			local see = if on then 0 else FADED
+			line.Label.TextTransparency, line.Value.TextTransparency, line.Track.Fill.BackgroundTransparency = see, see, see
+			showValue(line.Name)
+		end
+	end)
+end
+
+local function buildColors()
+	local line = row("Crosshair")
+	for i, hex in Settings.CrosshairColors do
+		line["Color" .. i].Activated:Connect(function() PlayerSettings.set("Crosshair", i) end)
+	end
+	PlayerSettings.follow("Crosshair", function(picked: number)
+		for i in Settings.CrosshairColors do line["Color" .. i].UIStroke.Color = if i == picked then PICKED else UNPICKED end
+		for _, bar in line.Preview:GetChildren() do
+			if bar.Name == "Line" then bar.BackgroundColor3 = Color3.fromHex(Settings.CrosshairColors[picked]) end
+		end
+	end)
+end
+
+local function buildRollKey()
+	local tries = 0
+	buttonFx(row("RollKey").Key, function()
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then return end -- always B there
+		listening = true
+		showKey("Press a key")
+	end)
+	UserInputService.InputBegan:Connect(function(input)
+		if not listening or not gui.Enabled then return end
+		local key = if input.UserInputType == Enum.UserInputType.MouseButton3 then "MouseMiddleButton" elseif input.UserInputType == Enum.UserInputType.Keyboard then input.KeyCode.Name else nil
+		if key == nil then return end
+		tries += 1
+		local mine = tries
+		if Settings.RollKeys[key] then
+			listening = false
+			PlayerSettings.set("RollKey", key)
+			showKey()
+		else
+			showKey("Can't use that")
+			task.delay(TAKEN_TIME, function()
+				if listening and mine == tries then showKey("Press a key") end
+			end)
+		end
+	end)
+	PlayerSettings.follow("RollKey", function() showKey() end)
+end
+
+local function newAction(context: InputContext, name: string, keys: { Enum.KeyCode }): InputAction
+	local action = Instance.new("InputAction")
+	action.Name, action.Type = name, Enum.InputActionType.Bool
+	for _, key in keys do
+		local binding = Instance.new("InputBinding")
+		binding.KeyCode, binding.Parent = key, action
+	end
+	action.Parent = context
+	return action
+end
+
+local function buildInput()
+	local always = Instance.new("InputContext")
+	always.Name = "SettingsKey"
+	newAction(always, "Toggle", { OPEN_KEY }).Pressed:Connect(function()
+		if not listening then SettingsController.toggle() end
+	end)
+	always.Parent = ReplicatedStorage
+
+	-- While the menu is open this swallows the gameplay keys, so you don't shoot, walk or roll behind it.
+	menuInput = Instance.new("InputContext")
+	menuInput.Name, menuInput.Priority, menuInput.Sink, menuInput.Enabled = "SettingsMenu", 5000, true, false
+	local K = Enum.KeyCode
+	local block = { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Left, K.Right, K.Space, K.RightControl, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 }
+	for name in Settings.RollKeys do table.insert(block, (K :: any)[name]) end
+	newAction(menuInput, "Block", block)
+	newAction(menuInput, "Close", { K.ButtonB }).Pressed:Connect(function() setOpen(false) end)
+	menuInput.Parent = ReplicatedStorage
+end
+
+function SettingsController.start()
+	local playerGui = player:WaitForChild("PlayerGui")
+	gui = playerGui:WaitForChild("Settings")
+	local sign = gui:WaitForChild("Root"):WaitForChild("Sign")
+	board, confirm = sign:WaitForChild("Board"), sign:WaitForChild("Confirm")
+	playerGui:WaitForChild("WinnerScreen")
+	playerGui:WaitForChild("Loadout"):WaitForChild("Menu")
+	playerGui:WaitForChild("Hud")
+
+	buildInput()
+	for name in SLIDERS do buildSlider(name) end
+	buildSwitch(row("Music"), "MusicOn")
+	buildSwitch(row("Effects"), "EffectsOn")
+	buildSwitch(row("Names"), "Names")
+	buildSwitch(row("KillFeed"), "KillFeed")
+	buildColors()
+	buildRollKey()
+
+	buttonFx(board.Close, function() setOpen(false) end)
+	buttonFx(board.Reset, function()
+		listening = false
+		for name, value in Settings.Defaults do PlayerSettings.set(name, value) end
+		showKey()
+	end)
+	buttonFx(board.Leave, function() board.Visible, confirm.Visible = false, true end)
+	buttonFx(confirm.Stay, function() setOpen(false) end)
+	buttonFx(confirm.Leave, function()
+		Remotes.get("LeaveMatch"):FireServer()
+		setOpen(false)
+	end)
+
+	-- After CameraController, which locks and hides the mouse.
+	RunService:BindToRenderStep("Settings", Enum.RenderPriority.Camera.Value + 4, function()
+		if not gui.Enabled then return end
+		if blocked() then
+			setOpen(false)
+			return
+		end
+		board.Leave.Visible = inMatch()
+		if confirm.Visible and not inMatch() then board.Visible, confirm.Visible = true, false end -- it ended meanwhile
+		UserInputService.MouseBehavior, UserInputService.MouseIconEnabled = Enum.MouseBehavior.Default, true
+	end)
+end
+
+return SettingsController

@@ -22,6 +22,7 @@ local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 local Revolver = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Revolver") :: ModuleScript)
+local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel") :: ModuleScript)
 
 local player = Players.LocalPlayer
@@ -123,7 +124,7 @@ local function update(deltaTime: number)
 	local centreAim = firstPerson or gamepad
 
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.FieldOfView = Camera.FieldOfView
+	camera.FieldOfView = PlayerSettings.get("FieldOfView")
 	if firstPerson then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 	elseif turning then
@@ -136,7 +137,7 @@ local function update(deltaTime: number)
 	-- Look input: mouse movement (first person, or right mouse held) plus right stick.
 	local mouseDelta = Vector2.zero
 	if firstPerson or turning then
-		mouseDelta = UserInputService:GetMouseDelta() * Camera.MouseSensitivity * userSettings.MouseSensitivity
+		mouseDelta = UserInputService:GetMouseDelta() * Camera.MouseSensitivity * userSettings.MouseSensitivity * PlayerSettings.get("Sensitivity")
 	end
 	local stick = gamepadLook * Camera.GamepadSpeed * deltaTime
 	yaw -= math.rad(mouseDelta.X + stick.X)

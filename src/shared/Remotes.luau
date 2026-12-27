@@ -12,6 +12,8 @@ local NAMES: { string } = {
 	"HitDebugReport", -- client -> server, developer-only diagnostics (Config/HitDebug): (kind, data). Never affects outcomes.
 	"HitDebugLog", -- server -> one client, developer-only: (line) a diagnostics line to print in the tester's own Output.
 	"Play", -- client -> server: () join the match that is running, for someone who joined the game during it. Checked by SpawnService, answered through player.Team.
+	"LeaveMatch", -- client -> server: () back to the saloon in the middle of a match. Checked by SpawnService, answered through player.Team.
+	"SaveSettings", -- client -> server: (settings) everything in the Settings menu, by name (Config/Settings); checked by SettingsService.
 	"MapVote", -- client -> server: (option) a vote for one of the cards, a map with a mode (Round.option), offered in ReplicatedStorage.Round (MapService).
 	"Equip", -- client -> server: (tab, itemName) tab "Revolvers" or "Eliminations"; checked by LoadoutService. Answered through the player attributes EquippedRevolvers / EquippedEliminations.
 	"OpenCase", -- client -> server: (caseId, method, requestId, count?) method "Owned"; checked by CaseService.

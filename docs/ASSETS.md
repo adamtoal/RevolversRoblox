@@ -211,3 +211,9 @@ Nothing is needed: bots find their own places and routes from the map's `Spawns`
 - `Nav` (Folder): invisible parts, not collidable, lying where bots should go besides what they find.
 - A `PathfindingLink` labelled `DoubleJump` between two attachments: a jump only a double jump can make, at most about 12 studs up.
 - `PathfindingModifier`: Roblox's own way to make a region cheaper, dearer or passable.
+
+## Settings menu
+
+`StarterGui.Settings` (`Enabled` off; `SettingsController` opens it). `Root.Sign.Board` has the plates `Controls`, `View` and `Sound`, with a row per setting: `Sensitivity`, `RollKey`, `FieldOfView`, `Crosshair`, `Names`, `KillFeed`, `Music`, `Effects`. A slider row has `Track` (`Fill`, `Knob`), `Hit` (what the mouse grabs) and `Value`; a switch row has `Switch` (`UIGradient`, `Knob`); `RollKey` has the button `Key`; `Crosshair` has `Color1`..`Color5` and `Preview` with frames named `Line`. Buttons: `Board.Close`, `Reset`, `Leave`; `Confirm.Stay`, `Confirm.Leave`.
+
+Sounds: `SoundService.Shots` is in the place; `Music` and `Effects` are made at run time.
