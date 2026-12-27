@@ -15,30 +15,53 @@ local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):
 local SoundController = {}
 
 -- Match music while this player is in a running match, Lobby music otherwise; none during the winner screen.
+-- Every time music starts, and whenever a song ends, it is the next song's turn.
 local function playMusic(group: SoundGroup)
 	local me, round = Players.LocalPlayer, ReplicatedStorage:WaitForChild("Round")
-	local sounds: { [string]: Sound } = {}
-	for name, track in Music.Tracks do
-		local sound = Instance.new("Sound")
-		sound.Name, sound.SoundId, sound.Looped, sound.Volume, sound.SoundGroup = name .. "Music", `rbxassetid://{track.Id}`, true, 0, group
-		sound.Parent = SoundService
-		sounds[name] = sound
-	end
+	local sounds: { [string]: { Sound } } = {}
+	local turn: { [string]: number } = {}
 	local current: string?
+
+	local function fade(sound: Sound, volume: number, seconds: number)
+		local tween = TweenService:Create(sound, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Volume = volume })
+		tween.Completed:Once(function(result)
+			if volume == 0 and result == Enum.PlaybackState.Completed then sound:Stop() end
+		end)
+		tween:Play()
+	end
+	local function playNext(name: string)
+		turn[name] = turn[name] % #sounds[name] + 1
+		local sound = sounds[name][turn[name]]
+		sound.Volume = 0
+		sound:Play()
+		fade(sound, Music.Tracks[name][turn[name]].Volume, Music.FadeIn)
+	end
+
+	for name, tracks in Music.Tracks do
+		sounds[name], turn[name] = {}, math.random(#tracks)
+		for i, track in tracks do
+			local sound = Instance.new("Sound")
+			sound.Name, sound.SoundId, sound.Volume, sound.SoundGroup = name .. "Music" .. i, `rbxassetid://{track.Id}`, 0, group
+			sound.Parent = SoundService
+			sound.Ended:Connect(function()
+				if current == name then playNext(name) end
+			end)
+			sounds[name][i] = sound
+		end
+	end
+
 	local function update()
 		local state = round:GetAttribute("State")
 		local wanted = if me.Team == nil then "Lobby" elseif state == "Playing" then "Match" elseif state == "Ended" then nil else "Lobby"
 		if wanted == current then return end
+		local old = current
 		current = wanted
-		for name, sound in sounds do
-			local on = name == wanted
-			if on and not sound.IsPlaying then sound:Play() end
-			local fade = TweenService:Create(sound, TweenInfo.new(if on then Music.FadeIn else Music.FadeOut, Enum.EasingStyle.Linear), { Volume = if on then Music.Tracks[name].Volume else 0 })
-			fade.Completed:Once(function(result)
-				if not on and result == Enum.PlaybackState.Completed then sound:Stop() end
-			end)
-			fade:Play()
+		if old then
+			for _, sound in sounds[old] do
+				if sound.IsPlaying then fade(sound, 0, Music.FadeOut) end
+			end
 		end
+		if wanted then playNext(wanted) end
 	end
 	round:GetAttributeChangedSignal("State"):Connect(update)
 	me:GetPropertyChangedSignal("Team"):Connect(update)
