@@ -88,8 +88,9 @@ local function buildCards(names: { string })
 		local about = info and info:FindFirstChild(map)
 		card.Name, card.Visible = name, true
 		card.Position = UDim2.fromScale(left + (i - 1) * (width + gap), template:GetAttribute("Down"))
-		card.Label.Text = `{about and about:GetAttribute("DisplayName") or map}: {if mode == "FreeForAll" then "Free for All" else "Teams"}`
+		card.Label.Text = about and about:GetAttribute("DisplayName") or map
 		card.Picture.Image = about and about:GetAttribute("Icon") or "" -- without one, the sunset behind it shows
+		for _, tag in card.Modes:GetChildren() do tag.Visible = tag.Name == mode end
 		card.Key.Label.Text = tostring(i)
 		card.Activated:Connect(function() vote(name) MapVoteController.refresh() end)
 		card.Parent = board

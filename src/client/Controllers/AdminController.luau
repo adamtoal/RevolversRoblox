@@ -32,6 +32,13 @@ function AdminController.start()
 	local icon = Icon.new():setName("Admin"):setLabel("Admin"):setImage(STAR):setOrder(ORDER):align("Left"):bindToggleKey(KEY)
 	icon:bindEvent("selected", function() gui.Enabled = true end)
 	icon:bindEvent("deselected", function() gui.Enabled = false end)
+	local round = ReplicatedStorage:WaitForChild("Round")
+	local function label() -- only the star during a match: the score needs the room
+		local state = round:GetAttribute("State")
+		icon:setLabel(if state == "Playing" or state == "Ended" then "" else "Admin")
+	end
+	round:GetAttributeChangedSignal("State"):Connect(label)
+	label()
 	RunService:BindToRenderStep("AdminMenu", Enum.RenderPriority.Camera.Value + 4, function() -- after CameraController, which locks and hides the mouse
 		if gui.Enabled then UserInputService.MouseBehavior, UserInputService.MouseIconEnabled = Enum.MouseBehavior.Default, true end
 	end)

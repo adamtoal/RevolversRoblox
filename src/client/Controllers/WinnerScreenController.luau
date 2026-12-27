@@ -1,7 +1,8 @@
 --!strict
 -- The end of a round (UI: adamtoal): the winning team poses on the map with their revolvers, next to a board with
 -- everyone's kills, deaths and best streak. Drives the hand-built StarterGui.WinnerScreen; the look lives there.
--- Reads State, EndsAt, Winner, CowboysScore and SheriffsScore on ReplicatedStorage.Round.
+-- In Free-for-All the best three pose and everyone is ranked on one board.
+-- Reads State, Mode, EndsAt, Winner, CowboysScore and SheriffsScore on ReplicatedStorage.Round.
 -- Where they pose: the CFrame attribute WinnerSpot on the map, a point on the ground facing the camera (docs/ASSETS.md).
 -- Stats: the player attributes RoundKills, RoundDeaths and RoundStreak if the server sets them. Otherwise they are
 -- counted here from the Eliminated remote, which misses whatever happened before this player joined.
@@ -16,6 +17,8 @@ local Workspace = game:GetService("Workspace")
 
 local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("RoundRewards") :: ModuleScript) :: any
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
+local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
+local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
 
 local LAST_KILL_TIME = 1.2 -- seconds the last elimination stays on screen before the camera cuts away
@@ -25,6 +28,7 @@ local TITLES: { [string]: any } = {
 	Sheriffs = { text = "Sheriffs win!", color = Color3.fromRGB(108, 196, 255) },
 	Draw = { text = "It's a draw!", color = Color3.fromRGB(255, 231, 160) },
 }
+local ALONE_COLOR, PODIUM = Color3.fromHex("ffd98a"), 3
 local CHARACTERS = { Cowboys = "Cowboy", Sheriffs = "Sheriff" }
 
 -- The board, in pixels of its 520x560 design.
@@ -228,16 +232,22 @@ local function drawBoard(order: { string }, mine: number): number
 		return item
 	end
 	for _, team in order do
-		local members = ranked(team)
+		local members = if team == "Alone" then Standings.list() else ranked(team)
 		local panel, header = add("Panel"), add(team)
 		local height = HEADER + 12 + #members * ROW
 		place(panel, EDGE, y, width, height)
 		place(header, EDGE, y, width, HEADER)
-		header.Score.Text = tostring(round:GetAttribute(team .. "Score") or 0)
+		if team ~= "Alone" then header.Score.Text = tostring(round:GetAttribute(team .. "Score") or 0) end
 		panel.Parent, header.Parent = board, board
 		for i, player in members do
 			local stats = read(player)
-			local row = add(if player == me then "OwnRow" else "Row")
+			local row = add((if player == me then "Own" else "") .. (if team == "Alone" then "PlaceRow" else "Row"))
+			if team == "Alone" then
+				local place = Standings.place(player)
+				local medal = row:FindFirstChild(`Medal{place}`)
+				row.Place.Text = tostring(place)
+				if medal then medal.Visible, row.Place.TextTransparency, row.Place.TextColor3 = true, 0, medal.UIStroke.Color end
+			end
 			row.Player.Text = Participants.displayName(player)
 			row.Kills.Text, row.Deaths.Text, row.Streak.Text = tostring(stats.kills), tostring(stats.deaths), tostring(stats.streak)
 			place(row, EDGE + 6, y + HEADER + 6 + (i - 1) * ROW + 1, width - 12, ROW - 2)
@@ -289,7 +299,10 @@ end
 
 local function show()
 	local winner = round:GetAttribute("Winner")
+	local alone = Round.mode() == "FreeForAll"
+	local standings = Standings.list()
 	local title = TITLES[winner]
+	if alone and title == nil and winner ~= "" and standings[1] then title = { text = `{Participants.displayName(standings[1])} wins!`, color = ALONE_COLOR } end
 	if shown or title == nil or loadoutMenu.Visible or me.Team == nil then return end -- no team: in the saloon, not in this match
 	shown, shownAt = true, os.clock()
 
@@ -297,8 +310,8 @@ local function show()
 	local at = map and map:GetAttribute("WinnerSpot")
 	spot = if typeof(at) == "CFrame" then at else nil
 	if spot then
-		local winners = if winner == "Draw" then {} else ranked(winner)
-		if winner == "Draw" then
+		local winners = if alone then table.move(standings, 1, PODIUM, 1, {}) elseif winner == "Draw" then {} else ranked(winner)
+		if winner == "Draw" and not alone then
 			for _, team in { "Cowboys", "Sheriffs" } do
 				table.move(ranked(team), 1, 2, #winners + 1, winners)
 			end
@@ -306,7 +319,7 @@ local function show()
 		for i = 1, math.min(#winners, #PLACES) do pose(winners[i], i, spot) end
 	end
 
-	local tall = drawBoard(if winner == "Sheriffs" then { "Sheriffs", "Cowboys" } else { "Cowboys", "Sheriffs" }, due)
+	local tall = drawBoard(if alone then { "Alone" } elseif winner == "Sheriffs" then { "Sheriffs", "Cowboys" } else { "Cowboys", "Sheriffs" }, due)
 	coverOthers(true)
 	local label = gui.Root.Title
 	label.Text, label.TextColor3 = title.text, title.color

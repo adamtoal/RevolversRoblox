@@ -17,7 +17,7 @@ function BotChatController.start()
 		if bot == nil then return end
 		local channels = TextChatService:FindFirstChild("TextChannels")
 		local general = channels and channels:FindFirstChild("RBXGeneral") :: TextChannel?
-		local color = COLORS[Participants.team(bot) or ""] or "#f3e3d3"
+		local color = COLORS[Participants.colors(bot) or ""] or "#f3e3d3"
 		if general then general:DisplaySystemMessage(`<font color="{color}">{Participants.displayName(bot)}:</font> {text}`) end
 		local character = Participants.character(bot)
 		local head = character and character:FindFirstChild("Head")

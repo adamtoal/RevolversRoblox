@@ -61,6 +61,12 @@ function Participants.enemies(a: Participant, b: Participant): boolean
 	return a ~= b and own ~= nil and other ~= nil and (own ~= other or Round.mode() == "FreeForAll")
 end
 
+-- The team whose colours someone is shown in: their own, or for everyone in Free-for-All the red of the Cowboys.
+function Participants.colors(who: Participant): string?
+	local team = Participants.team(who)
+	return if team and Round.mode() == "FreeForAll" then "Cowboys" else team
+end
+
 function Participants.setTeam(who: Participant, name: string)
 	if Participants.isBot(who) then
 		who:SetAttribute("Team", name)

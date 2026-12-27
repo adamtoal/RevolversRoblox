@@ -160,6 +160,11 @@ and `Icon` and `DisplayName` on the skin in `Assets.Revolvers`.
 ## Nameplates: `StarterGui.Nameplates`
 `Templates.Plate` (Frame with `Title` and `Icon`) is cloned for everyone by `NameplateController` and follows their head. The team icons are the attributes `Cowboys` and `Sheriffs` on `Templates`. Teammates: name and icon, also through walls. Enemies: only the name, only while in sight.
 
+## Free-for-All pieces in the UI
+- `StarterGui.Scoreboard`: `Score.You`, `Score.Rival` (`Who`, `Label`); `Templates.Alone`, `PlaceRow`, `OwnPlaceRow` (`Place`, `Label`, `Kills`)
+- `StarterGui.WinnerScreen`: `Templates.Alone`, `PlaceRow`, `OwnPlaceRow` (`Place`, `Medal1` to `Medal3`)
+- `StarterGui.MapVote`: `Templates.MapCard.Modes`, one tag per mode, named like the modes in `Config/Match`
+
 ## Admin menu: `ServerStorage.AdminMenu`
 Hand-built. `AdminService` puts a copy in the owner's PlayerGui; it never goes to anyone else, so don't move it to StarterGui. `AdminController` uses the buttons by name:
 `Board.Close`, `Board.Cases` (`Give`, `Forget`), `Board.Openings` (`Rare`, `Epic`, `Legendary`, `Models`), `Board.Bots` (`Fill`, `None`, `Paths`), each with `Top.Label` and `Top.Shade`.

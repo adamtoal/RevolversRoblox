@@ -57,7 +57,7 @@ local function show(killer: any)
 	poster.Seal.Visible = false
 	if team then
 		portrait(team.character)
-		poster.Seal.Image = team.seal
+		poster.Seal.Image = TEAMS[Participants.colors(killer) or ""].seal
 	end
 
 	task.wait(WAIT)

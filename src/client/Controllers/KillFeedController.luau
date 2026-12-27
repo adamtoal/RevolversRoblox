@@ -46,7 +46,7 @@ local function add(killer: any, victim: any)
 	for label, player in { [line.Killer] = killer, [line.Victim] = victim } :: { [any]: any } do
 		label.Text = Participants.displayName(player)
 		label.TextSize = feed.AbsoluteSize.Y / MAX_LINES * TEXT_HEIGHT
-		label.TextColor3 = if player == Players.LocalPlayer then OWN else COLORS[Participants.team(player) or ""] or NO_TEAM
+		label.TextColor3 = if player == Players.LocalPlayer then OWN else COLORS[Participants.colors(player) or ""] or NO_TEAM
 	end
 	line.Visible = true
 	line.Parent = feed

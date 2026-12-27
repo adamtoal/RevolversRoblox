@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local CrosshairController = require(script.Parent:WaitForChild("CrosshairController") :: ModuleScript) :: any
@@ -80,7 +81,7 @@ end
 local function setWords(word: string, other: any)
 	content.Word.Text = word
 	content.Player.Text = Participants.displayName(other)
-	local team = TEAMS[Participants.team(other) or ""]
+	local team = if Round.mode() == "FreeForAll" then nil else TEAMS[Participants.team(other) or ""] -- no hat or star when outfits mean nothing
 	content.Icon.Visible = team ~= nil
 	if team then content.Icon.Image, content.Icon.ImageColor3 = team.icon, team.color end
 	gui.Words.Visible = true

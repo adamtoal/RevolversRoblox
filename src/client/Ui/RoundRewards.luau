@@ -10,6 +10,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local Levels = require(Shared:WaitForChild("Levels") :: ModuleScript) :: any
 
 local ENTER, ENTER_TIME = 1.45, 0.4 -- seconds after the screen opens the panel slides in, and how long that takes
@@ -36,7 +37,9 @@ function RoundRewards.lines(): { Line }?
 	if kills > 0 then add(if kills == 1 then "1 kill" else `{kills} kills`, kills * Progress.KillXP, kills * Progress.KillStars) end
 	if bonus then add("Match played", Progress.MatchXP, Progress.MatchStars) end
 	local paid = Progress.Places[me:GetAttribute("RoundPlace") or 0]
-	if paid then add(paid.Text, paid.XP, paid.Stars) elseif bonus == "Win" then add("Win bonus", Progress.WinXP, Progress.WinStars) end
+	local round = ReplicatedStorage:FindFirstChild("Round")
+	local shared = round ~= nil and round:GetAttribute("Winner") == "Draw" and Standings.place(me) == 1 -- paid as second
+	if paid then add(if shared then "Draw" else paid.Text, paid.XP, paid.Stars) elseif bonus == "Win" then add("Win bonus", Progress.WinXP, Progress.WinStars) end
 	if quests > 0 then add("Daily quest", 0, quests) end
 	return if #lines > 0 then lines else nil
 end
