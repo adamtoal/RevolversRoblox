@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Match = require(Config:WaitForChild("Match") :: ModuleScript) :: any
 local Progress = require(Config:WaitForChild("Progress") :: ModuleScript) :: any
+local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local inLobby = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
@@ -94,6 +95,7 @@ end
 
 local function drawScore()
 	gui.Score.Visible = inRound()
+	gui.Score.Clock.Goal.Text = `First to {Match.ScoreCap[Round.mode()]}`
 	gui.Score.Cowboys.Label.Text = tostring(round:GetAttribute("CowboysScore") or 0)
 	gui.Score.Sheriffs.Label.Text = tostring(round:GetAttribute("SheriffsScore") or 0)
 	-- Once the round has ended EndsAt counts the intermission, so the clock stays where it stopped.
@@ -121,7 +123,6 @@ function ScoreboardController.start()
 	round = ReplicatedStorage:WaitForChild("Round")
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- ours replaces Roblox's
 
-	gui.Score.Clock.Goal.Text = `First to {Match.ScoreCap.TeamDeathmatch}`
 	buttonFx(gui.PlayersButton, function()
 		open = not open
 		fit()

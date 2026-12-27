@@ -1,15 +1,16 @@
 --!strict
 -- Maps, the map vote and where players spawn (docs/ASSETS.md).
 --   Maps: Models in `ServerStorage.Maps`, each with `Geometry`, `Spawns`, `Bounds`.
---   The vote: during the countdown the server offers up to Match.MapVoteOptions maps at random (the map just
---     played can come up and win again). Players vote on the `MapVote` remote with a map name; one vote
+--   The vote: during the countdown the server offers up to Match.MapVoteOptions maps at random, each with a mode (the one just
+--     played can come up and win again). Players vote on the `MapVote` remote with an option (Round.option); one vote
 --     each, changeable. Most votes wins when the countdown ends; a tie, or no votes, is a random pick
 --     among the leaders. Bots vote too (Bots/Voter), but the players' votes come first: bots only settle a tie between them.
 --   Loading: the winner is cloned to `Workspace.Map` for the match and removed back in the lobby.
 --   Lobby: `Workspace.Lobby.Spawns` (the saloon). Spawns there may be any team.
 -- Attributes on ReplicatedStorage.Round, for the UI:
---   MapOption1..N (string, map name) and MapVotes1..N (number), only while a vote is open
+--   MapOption1..N (string, Round.option) and MapVotes1..N (number), only while a vote is open
 --   Map: name of the map being played, "" in the lobby
+--   Mode: of the match being played, set when its map loads
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -82,6 +83,21 @@ local function publish()
 	end
 end
 
+-- The cards for these maps: every map once before one comes back, and always both modes. In the order of Match.Modes.
+function MapService.offer(maps: { string }): { string }
+	local first = random:NextInteger(0, 1)
+	local byMode: { { string } } = {}
+	for i = 1, #Match.Modes do byMode[i] = {} end
+	for i = 0, math.min(Match.MapVoteOptions, #maps * #Match.Modes) - 1 do
+		local shift = if #maps % 2 == 0 then i // #maps else 0 -- so a map's second card has the other mode
+		local mode = (first + i + shift) % #Match.Modes + 1
+		table.insert(byMode[mode], Round.option(maps[i % #maps + 1], Match.Modes[mode]))
+	end
+	local list = {}
+	for _, cards in byMode do table.move(cards, 1, #cards, #list + 1, list) end
+	return list
+end
+
 -- Opens a new vote (RoundService: when the countdown starts).
 function MapService.openVote()
 	local names = available()
@@ -89,7 +105,7 @@ function MapService.openVote()
 		local j = random:NextInteger(1, i)
 		names[i], names[j] = names[j], names[i]
 	end
-	options = table.move(names, 1, math.min(Match.MapVoteOptions, #names), 1, {})
+	options = MapService.offer(names)
 	table.clear(votes)
 	Voter.reset()
 	publish()
@@ -152,7 +168,8 @@ function MapService.loadWinner()
 
 	local folder = Round.folder()
 	local maps = ServerStorage:FindFirstChild("Maps")
-	local template = if winner and maps then maps:FindFirstChild(winner) :: Model? else nil
+	local name, mode = Round.readOption(winner or "")
+	local template = if winner and maps then maps:FindFirstChild(name) :: Model? else nil
 	if winner == nil or template == nil then
 		if folder then
 			folder:SetAttribute("Map", "")
@@ -163,7 +180,8 @@ function MapService.loadWinner()
 
 	loadMap(template)
 	if folder then
-		folder:SetAttribute("Map", winner)
+		folder:SetAttribute("Map", name)
+		folder:SetAttribute("Mode", mode)
 	end
 	print(`[MapService] Map: {winner} ({real[winner] or 0} from players, {total[winner] or 0} in all)`)
 end

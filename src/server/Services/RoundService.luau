@@ -1,5 +1,5 @@
 --!strict
--- The round loop (Team Deathmatch): Lobby -> Countdown -> Playing -> Ended -> Lobby.
+-- The round loop: Lobby -> Countdown -> Playing -> Ended -> Lobby.
 -- State lives in attributes on ReplicatedStorage.Round (see Shared/Round), so clients just read it.
 --   Only players with a team take part: the others joined during a match and wait in the lobby (SpawnService).
 --   Lobby: players are in the lobby without guns (SpawnService, MapService). Lasts until
@@ -7,8 +7,8 @@
 --   Countdown: Match.Countdown seconds in the lobby with the map vote (MapService) open; then the winning
 --     map loads, and everyone with a team respawns at their team's spawns there with a revolver.
 --   Playing: each elimination is one point for the killer's team (addKill, from ShotService).
---     Ends at once when a team reaches Match.ScoreCap.TeamDeathmatch (that team wins), or after
---     Match.RoundDuration seconds (more kills wins; equal scores are a draw).
+--     Ends at once when a team, or in Free-for-All someone, reaches Match.ScoreCap (they win), or after
+--     Match.RoundDuration seconds (more kills wins; equal scores are a draw). The vote picks the mode (MapService).
 --   Ended: firing and abilities are frozen (Shared/Round.frozen), the winner is shown for
 --     Match.IntermissionDuration seconds, then everyone goes back to the lobby.
 
@@ -21,6 +21,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Match = require(Shared:WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
 local MapService = require(script.Parent:WaitForChild("MapService") :: ModuleScript)
 
@@ -61,7 +62,9 @@ local function enoughPlayers(): boolean
 	end
 	if not anyone then return false end
 	local counts = teamCounts()
-	return counts.Cowboys + counts.Sheriffs >= Match.LobbyMinPlayers and counts.Cowboys > 0 and counts.Sheriffs > 0
+	if counts.Cowboys + counts.Sheriffs < Match.LobbyMinPlayers then return false end
+	if RoundService.isPlaying() and Round.mode() == "FreeForAll" then return true end
+	return counts.Cowboys > 0 and counts.Sheriffs > 0
 end
 
 -- Before a match: everyone gets a team first, evened out, so two players who ended up on one team can still start.
@@ -74,8 +77,12 @@ local function score(team: string): number
 	return folder:GetAttribute(`{team}Score`) or 0
 end
 
--- The team with more kills, or "Draw".
+-- Who is ahead: a team, in Free-for-All someone's Participants.id, or "Draw".
 local function leader(): string
+	if Round.mode() == "FreeForAll" then
+		local first = Standings.leader()
+		return if first then Participants.id(first) else "Draw"
+	end
 	local cowboys, sheriffs = score("Cowboys"), score("Sheriffs")
 	if cowboys > sheriffs then
 		return "Cowboys"
@@ -85,8 +92,12 @@ local function leader(): string
 	return "Draw"
 end
 
--- A team at the cap, or nil.
+-- The team, or in Free-for-All the one, at the cap, or nil.
 local function capReached(): string?
+	if Round.mode() == "FreeForAll" then
+		local first = Standings.list()[1]
+		return if first and Standings.kills(first) >= Match.ScoreCap.FreeForAll then Participants.id(first) else nil
+	end
 	for _, team in TEAM_NAMES do
 		if score(team) >= Match.ScoreCap.TeamDeathmatch then
 			return team
@@ -174,7 +185,7 @@ local function runRound()
 	end
 	folder:SetAttribute("Winner", "")
 	MapService.loadWinner()
-	setState("Playing", Match.RoundDuration)
+	setState("Playing", Match.RoundDuration[Round.mode()])
 	respawnEveryone()
 	waitState(function()
 		return capReached() ~= nil or not enoughPlayers()
@@ -184,8 +195,7 @@ local function runRound()
 	folder:SetAttribute("Winner", winner)
 	setState("Ended", Match.IntermissionDuration)
 	streamWinnerSpot()
-	-- Until Adam's UI shows it on screen, the result is only in the Output.
-	print(`[RoundService] Result: {if winner == "Draw" then "Draw" else winner .. " win"} (Cowboys {score("Cowboys")} - Sheriffs {score("Sheriffs")})`)
+	print(`[RoundService] Result: {Round.mode()}, {if winner == "Draw" then "Draw" else winner .. " won"} (Cowboys {score("Cowboys")} - Sheriffs {score("Sheriffs")})`)
 	waitState()
 
 	-- Back to the lobby, without guns.
@@ -223,6 +233,7 @@ function RoundService.start()
 		newFolder:SetAttribute(`{team}Score`, 0)
 	end
 	newFolder:SetAttribute("Winner", "")
+	newFolder:SetAttribute("Mode", "TeamDeathmatch")
 	newFolder:SetAttribute("State", "Lobby")
 	newFolder:SetAttribute("EndsAt", 0)
 	newFolder.Parent = ReplicatedStorage

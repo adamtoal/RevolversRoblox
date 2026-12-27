@@ -18,6 +18,7 @@ local Match = require(Config:WaitForChild("Match") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local isAdmin = require(Shared:WaitForChild("Admin") :: ModuleScript)
 local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
 local Debug = require(script.Parent.Parent:WaitForChild("Bots"):WaitForChild("Debug") :: ModuleScript)
@@ -70,7 +71,7 @@ local function wanted(): number?
 	return math.min(math.max(Match.MaxPlayers - real, 0), limit)
 end
 
--- The bot nobody misses: from the bigger team, the farthest from every real player.
+-- The bot nobody misses: from the bigger team (in Free-for-All: with the fewest kills), the farthest from every real player.
 local function leastSeen(): Participants.Participant?
 	local sizes: { [string]: number } = {}
 	for _, who in Participants.all() do
@@ -84,7 +85,8 @@ local function leastSeen(): Participants.Participant?
 		for _, player in Players:GetPlayers() do
 			if character and player.Character then nearest = math.min(nearest, (character:GetPivot().Position - player.Character:GetPivot().Position).Magnitude) end
 		end
-		local score = sizes[Participants.team(bot) or ""] * 10000 + nearest
+		local first = if Round.mode() == "FreeForAll" then -Standings.kills(bot) else sizes[Participants.team(bot) or ""]
+		local score = first * 10000 + nearest
 		if score > bestScore then best, bestScore = bot, score end
 	end
 	return best

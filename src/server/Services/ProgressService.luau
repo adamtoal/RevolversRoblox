@@ -9,6 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Levels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Levels") :: ModuleScript) :: any
+local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
+local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 
 local ProgressService = {}
@@ -82,10 +84,18 @@ local function onMatchEnd(winner: string)
 		-- Bots fill every match, so anyone could stand around in one: finishing or winning only pays someone who fought.
 		if ((player:GetAttribute("RoundKills") or 0) :: number) < Progress.MatchKills then continue end
 		local won = player.Team ~= nil and (player.Team :: Team).Name == winner
+		local xp, stars = if won then Progress.WinXP else 0, if won then Progress.WinStars else 0
+		if Round.mode() == "FreeForAll" and player.Team then
+			local place = Standings.place(player)
+			if place == 1 and winner == "Draw" then place = 2 end
+			local paid = Progress.Places[place]
+			won, xp, stars = paid ~= nil, if paid then paid.XP else 0, if paid then paid.Stars else 0
+			player:SetAttribute("RoundPlace", if paid then place else nil)
+		end
 		player:SetAttribute("RoundBonus", if won then "Win" else "Played")
 		earn(player, {
-			xp = Progress.MatchXP + (if won then Progress.WinXP else 0),
-			stars = Progress.MatchStars + (if won then Progress.WinStars else 0),
+			xp = Progress.MatchXP + xp,
+			stars = Progress.MatchStars + stars,
 			quests = { Matches = 1, Wins = if won then 1 else 0 },
 		})
 	end
@@ -116,6 +126,7 @@ function ProgressService.start()
 			startedAt = os.clock()
 			for _, player in Players:GetPlayers() do -- for the winner screen: what this round paid besides the kills
 				player:SetAttribute("RoundBonus", nil)
+				player:SetAttribute("RoundPlace", nil)
 				player:SetAttribute("RoundQuestStars", nil)
 			end
 		elseif state == "Ended" then

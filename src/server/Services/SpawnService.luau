@@ -87,10 +87,8 @@ end
 
 local function livingEnemyPositions(player: Participants.Participant): { Vector3 }
 	local positions = {}
-	local own = Participants.team(player)
 	for _, other in Participants.all() do
-		local team = Participants.team(other)
-		if other ~= player and team and team ~= own then
+		if Participants.enemies(player, other) then
 			local character = Participants.character(other)
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -102,12 +100,14 @@ local function livingEnemyPositions(player: Participants.Participant): { Vector3
 	return positions
 end
 
--- A spawn part. In a match: the player's team (or "Any"), away from living enemies. In the lobby: any.
+-- A spawn part. In a match: the player's team (or "Any"; every one in Free-for-All), away from living enemies and not one
+-- somebody else is about to appear on. In the lobby: any.
 local function chooseSpawn(player: Participants.Participant, spawns: Instance, inLobby: boolean): BasePart?
 	local candidates: { BasePart } = {}
+	local any = inLobby or Round.mode() == "FreeForAll"
 	for _, part in spawns:GetChildren() do
 		local team = part:GetAttribute("Team")
-		if part:IsA("BasePart") and (inLobby or team == Participants.team(player) or team == "Any") then
+		if part:IsA("BasePart") and (any or team == Participants.team(player) or team == "Any") then
 			table.insert(candidates, part)
 		end
 	end
@@ -119,6 +119,7 @@ local function chooseSpawn(player: Participants.Participant, spawns: Instance, i
 	-- Rank by distance to the nearest living enemy, safest first.
 	local enemies = livingEnemyPositions(player)
 	local function safety(part: BasePart): number
+		if os.clock() - ((part:GetAttribute("UsedAt") or -math.huge) :: number) < Match.SpawnReuse then return 0 end
 		local nearest = math.huge
 		for _, position in enemies do
 			nearest = math.min(nearest, (part.Position - position).Magnitude)
@@ -128,7 +129,9 @@ local function chooseSpawn(player: Participants.Participant, spawns: Instance, i
 	table.sort(candidates, function(a, b)
 		return safety(a) > safety(b)
 	end)
-	return candidates[random:NextInteger(1, math.min(SPAWN_CHOICES, #candidates))]
+	local chosen = candidates[random:NextInteger(1, math.min(SPAWN_CHOICES, #candidates))]
+	chosen:SetAttribute("UsedAt", os.clock())
+	return chosen
 end
 
 -- Spawns (or respawns) the player: at the map's spawns with a revolver while they are in a match,

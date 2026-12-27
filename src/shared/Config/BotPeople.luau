@@ -26,6 +26,7 @@ return table.freeze({
 	StreakFrom = 4, -- kills in a row worth a line
 	Lines = table.freeze({
 		Start = table.freeze({ Chance = 0.12, Text = table.freeze({ "gl", "good luck all", "glhf", "lets do this", "here we go" }) }),
+		WonAlone = table.freeze({ Chance = 0.6, Text = table.freeze({ "gg", "good game", "gg all", "good round", "lets go" }) }), -- Free-for-All
 		Won = table.freeze({ Chance = 0.2, Text = table.freeze({ "gg", "good game", "nice one team", "gg all", "good round", "we got it" }) }),
 		Lost = table.freeze({ Chance = 0.2, Text = table.freeze({ "gg", "close one", "next round", "so close", "wp", "good game" }) }),
 		Streak = table.freeze({ Chance = 0.3, Text = table.freeze({ "lets go", "on a roll", "yesss", "cant miss", "too good" }) }),

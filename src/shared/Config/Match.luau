@@ -8,16 +8,18 @@ return table.freeze({
 	-- Kills needed to win. One kill = one point.
 	ScoreCap = table.freeze({
 		TeamDeathmatch = 45, -- brief says about 40-50
-		FreeForAll = 20, -- not decided yet
+		FreeForAll = 30, -- for one player
 	}),
 
 	PlayCooldown = 0.5, -- seconds between one player's presses of Play (server rate limit)
 	Countdown = 25, -- seconds between enough players joining and the round starting; the map vote is open during it
-	MapVoteOptions = 3, -- maps offered in each vote (fewer if fewer exist); the map just played can be offered again
+	Modes = table.freeze({ "TeamDeathmatch", "FreeForAll" }), -- offered in the vote, in this order
+	MapVoteOptions = 3, -- maps with a mode offered in each vote (fewer if fewer exist); the one just played can be offered again
 	MapVoteCooldown = 0.25, -- seconds between one player's votes (server rate limit)
 	SpawnStreamTimeout = 2, -- seconds a spawn waits for the map to stream in around the spawn point
-	RoundDuration = 210, -- seconds; brief says about 3-4 minutes
+	RoundDuration = table.freeze({ TeamDeathmatch = 210, FreeForAll = 300 }), -- seconds
 	IntermissionDuration = 8, -- seconds the winner is shown before the next round
 	RespawnDelay = 2.5, -- seconds; brief says about 2-3
+	SpawnReuse = 3, -- seconds a spawn point counts as taken after someone appeared there
 	SpawnProtection = 2, -- seconds; ends only when the timer runs out, not on movement
 })

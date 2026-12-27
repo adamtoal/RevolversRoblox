@@ -69,12 +69,6 @@ local reportCounts: { [Player]: number } = {}
 local worldParams = RaycastParams.new()
 worldParams.FilterType = Enum.RaycastFilterType.Exclude
 
-local function isEnemy(a: Participants.Participant, b: Participants.Participant): boolean
-	-- No team yet = no kills (players are always on a team in matches).
-	local own, other = Participants.team(a), Participants.team(b)
-	return own ~= nil and other ~= nil and own ~= other
-end
-
 local function shotKey(player: Participants.Participant, spawnIndex: number, count: number): string
 	return `{Participants.id(player)}:{spawnIndex}:{count}`
 end
@@ -174,12 +168,12 @@ local function resolve(shot: Shot, report: Report?)
 		local target = Participants.fromCharacter(victimModel)
 		local humanoid = victimModel:FindFirstChildOfClass("Humanoid")
 		local protected = victimModel:FindFirstChildOfClass("ForceField") ~= nil
-		if target and humanoid and humanoid.Health > 0 and isEnemy(shot.player, target) and not protected then
+		if target and humanoid and humanoid.Health > 0 and Participants.enemies(shot.player, target) and not protected then
 			humanoid.Health = 0
 			victim = target
 			reason ..= " (eliminated)"
 		else
-			reason ..= ` ({if protected then "spawn protected" elseif target == nil then "not a player" elseif not isEnemy(shot.player, target) then "same team" else "already dead"})`
+			reason ..= ` ({if protected then "spawn protected" elseif target == nil then "not a player" elseif not Participants.enemies(shot.player, target) then "same team" else "already dead"})`
 		end
 	end
 

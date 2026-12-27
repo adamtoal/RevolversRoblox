@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
@@ -83,10 +84,11 @@ local function buildCards(names: { string })
 	local info = ReplicatedStorage.Assets:FindFirstChild("MapCards")
 	for i, name in names do
 		local card = template:Clone()
-		local about = info and info:FindFirstChild(name)
+		local map, mode = Round.readOption(name)
+		local about = info and info:FindFirstChild(map)
 		card.Name, card.Visible = name, true
 		card.Position = UDim2.fromScale(left + (i - 1) * (width + gap), template:GetAttribute("Down"))
-		card.Label.Text = about and about:GetAttribute("DisplayName") or name
+		card.Label.Text = `{about and about:GetAttribute("DisplayName") or map}: {if mode == "FreeForAll" then "Free for All" else "Teams"}`
 		card.Picture.Image = about and about:GetAttribute("Icon") or "" -- without one, the sunset behind it shows
 		card.Key.Label.Text = tostring(i)
 		card.Activated:Connect(function() vote(name) MapVoteController.refresh() end)

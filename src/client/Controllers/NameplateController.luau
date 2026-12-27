@@ -66,7 +66,7 @@ function NameplateController.start()
 		local camera = Workspace.CurrentCamera
 		if camera == nil then return end
 		local now, lobby, state = os.clock(), inLobby(), Round.state()
-		local ownTeam = Participants.team(Players.LocalPlayer)
+		local alone = Round.mode() == "FreeForAll" -- outfits mean nothing then
 		for _, who in Participants.all() do
 			if who == Players.LocalPlayer then continue end
 			local plate = plates[who]
@@ -90,7 +90,7 @@ function NameplateController.start()
 			local distance = (head.Position - camera.CFrame.Position).Magnitude
 			local team = Participants.team(who)
 			local fighting = character:GetAttribute("Armed") == true
-			local allied = not lobby and fighting and team ~= nil and team == ownTeam
+			local allied = not lobby and fighting and team ~= nil and Players.LocalPlayer.Team ~= nil and not Participants.enemies(Players.LocalPlayer, who)
 			local wanted, name = 0, 1
 			if lobby then
 				wanted = if fighting then 0 else near(distance, LOBBY_RANGE)
@@ -112,7 +112,7 @@ function NameplateController.start()
 			content.Position = UDim2.fromOffset(at.X, at.Y)
 			content.ZIndex = -math.round(distance) -- nearer ones in front
 			plate.scale.Scale = math.max(1 - (1 - SMALLEST) * distance / ENEMY_RANGE, SMALLEST)
-			local color = if lobby then NEUTRAL else COLORS[team or ""] or NEUTRAL
+			local color = if lobby then NEUTRAL elseif alone then COLORS.Cowboys else COLORS[team or ""] or NEUTRAL
 			content.Title.Text, content.Title.TextColor3 = Participants.displayName(who), color
 			local shown = name * plate.alpha
 			content.Title.TextTransparency, content.Title.UIStroke.Transparency = 1 - shown, 1 - shown * shown -- the edge goes first

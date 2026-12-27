@@ -10,6 +10,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Teams = game:GetService("Teams")
 
+local Round = require(script.Parent:WaitForChild("Round") :: ModuleScript)
+
 local FOLDER_NAME = "Bots"
 
 local folder: Instance
@@ -51,6 +53,12 @@ end
 function Participants.team(who: Participant): string?
 	if Participants.isBot(who) then return who:GetAttribute("Team") end
 	return who.Team and who.Team.Name
+end
+
+-- Whether these two fight each other. Nobody without a team is in the match.
+function Participants.enemies(a: Participant, b: Participant): boolean
+	local own, other = Participants.team(a), Participants.team(b)
+	return a ~= b and own ~= nil and other ~= nil and (own ~= other or Round.mode() == "FreeForAll")
 end
 
 function Participants.setTeam(who: Participant, name: string)

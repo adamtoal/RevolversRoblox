@@ -63,7 +63,7 @@ function Chat.onState(state: Round.State, winner: string?)
 		if state == "Playing" then
 			Chat.about(bot, "Start")
 		elseif winner ~= "Draw" then
-			Chat.about(bot, if Participants.team(bot) == winner then "Won" else "Lost")
+			Chat.about(bot, if Participants.id(bot) == winner then "WonAlone" elseif Participants.team(bot) == winner then "Won" else "Lost")
 		end
 	end
 end

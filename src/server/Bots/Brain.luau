@@ -125,7 +125,7 @@ end
 
 -- Looks and listens. Fills `known`.
 function Brain.sense(self: Brain, character: Model, root: BasePart, head: BasePart)
-	local now, team = os.clock(), Participants.team(self.bot)
+	local now = os.clock()
 	local everyone = Participants.all()
 	local bodies: { Instance } = {}
 	for _, who in everyone do
@@ -139,7 +139,7 @@ function Brain.sense(self: Brain, character: Model, root: BasePart, head: BasePa
 		local other = rootOf(body)
 		if who == self.bot or body == nil or other == nil then continue end
 		local humanoid = body:FindFirstChildOfClass("Humanoid")
-		local enemy = Participants.team(who) ~= nil and Participants.team(who) ~= team
+		local enemy = Participants.enemies(self.bot, who)
 		local away = other.Position - root.Position
 		local distance = away.Magnitude
 
@@ -311,9 +311,8 @@ function Brain.move(self: Brain, humanoid: Humanoid, root: BasePart, known: Know
 end
 
 function Brain.teammateInTheWay(self: Brain, from: Vector3, distance: number): boolean
-	local team = Participants.team(self.bot)
 	for _, who in Participants.all() do
-		local root = who ~= self.bot and Participants.team(who) == team and rootOf(Participants.character(who))
+		local root = who ~= self.bot and Participants.team(who) ~= nil and not Participants.enemies(self.bot, who) and rootOf(Participants.character(who))
 		if not root then continue end
 		local away = root.Position - from
 		local along = away:Dot(self.aim)
