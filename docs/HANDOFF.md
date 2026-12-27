@@ -42,7 +42,7 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Nameplates, a red glow on dying bodies, 25 s in the saloon between matches | `NameplateController`, `StarterGui.Nameplates`, `DeathController`, `Config/Match` | seen in Studio; not on a phone |
 | Admin menu for the owner alone: cases, Stars, reset, opening previews, bots; the owner can equip every gun | `Shared/Admin`, `AdminService`, `AdminController`, `ServerStorage.AdminMenu` | tested in Studio; two made-up players were refused everything |
 | Free-for-All, all 3 steps: rules, bots, vote, pay by place, screens | `Shared/Standings`, `Round`, `Participants.enemies`, `RoundService`, `MapService`, `SpawnService`, `ProgressService` | long tests done 2026-12-27; **phones have no way to shoot, roll or look yet**; a real controller not tested |
-| Settings menu and Leave match | `StarterGui.Settings`, `Config/Settings`, `SettingsService`, `SettingsController`, `SoundController`, `Ui/PlayerSettings` | tested in Studio; a controller not tested; music still to be chosen |
+| Settings menu and Leave match | `StarterGui.Settings`, `Config/Settings`, `SettingsService`, `SettingsController`, `SoundController`, `Ui/PlayerSettings` | tested in Studio; a controller not tested; lobby and match music in |
 | Fix: XP, Level and quests stopped reaching the screen once there were 28 items to own (Roblox's 1024-byte limit on a player's attributes) | `Shared/Owned`, `LoadoutService`, `LoadoutController`, `ShopController` | tested solo |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
