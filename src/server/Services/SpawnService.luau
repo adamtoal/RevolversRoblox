@@ -187,6 +187,9 @@ function SpawnService.spawn(player: Participants.Participant)
 
 	humanoid.Died:Once(function()
 		task.delay(Match.RespawnDelay, function()
+			-- The match just ended: a new character would stand in the saloon, far from the winners, and the map would vanish from
+			-- their screen. RoundService takes everyone back in a moment.
+			if Round.state() == "Ended" and Participants.team(player) then return end
 			if player.Parent and Participants.character(player) == character then
 				SpawnService.spawn(player)
 			end

@@ -23,6 +23,7 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 
 local LAST_KILL_TIME = 1.2 -- seconds the last elimination stays on screen before the camera cuts away
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.1
+local TITLE_GAP = 0.01 -- between the title and the board, of the screen's width
 local TITLES: { [string]: any } = {
 	Cowboys = { text = "Cowboys win!", color = Color3.fromRGB(255, 138, 99) },
 	Sheriffs = { text = "Sheriffs win!", color = Color3.fromRGB(108, 196, 255) },
@@ -330,6 +331,7 @@ local function show()
 	local size, rest = board:GetAttribute("DesignSize") :: Vector2, board:GetAttribute("Rest") :: UDim2
 	scale = math.min(scale, ROOM / (tall * size.Y))
 	board.Size = UDim2.fromScale(size.X * scale, size.Y * scale)
+	label.Size = UDim2.fromScale(rest.X.Scale - size.X * scale - label.Position.X.Scale - TITLE_GAP, label.Size.Y.Scale) -- long names stay off the board
 	board.Position = rest + UDim2.fromScale(0.5, 0)
 	task.delay(0.6, tween, board, 0.45, { Position = rest }, Enum.EasingStyle.Back)
 	gui.Enabled = true

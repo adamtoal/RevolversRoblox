@@ -36,12 +36,12 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Bots, milestone 1: they join a team, spawn, hold a gun, die, respawn and score like players | `Shared/Participants`, `Config/Bots`, `BotService`; small edits in every file that listed players; `DeathEffects` in Studio | tested solo; a real two-player match with them not tested yet |
 | Bots, milestone 2: they walk, climb, jump and roll around any map | `Server/Bots/Navigation`, `Walker`, `Debug`, `Config/Bots` | tested solo on Outpost, the saloon and a small made-up map |
 | Bots, milestone 3: they fight, with human-like mistakes and four playstyles | `Server/Bots/Brain`, `Config/Bots` | tested solo; difficulty not yet judged by a person |
-| Bots, milestone 4: matches fill themselves to 8; bots make room and step in | `BotService`, `SpawnService`, `Config/Bots` | tested with 2-3 real clients in Studio; server size still has to be set to 8 |
+| Bots, milestone 4: matches fill themselves to 8; bots make room and step in | `BotService`, `SpawnService`, `Config/Bots` | tested with 2-3 real clients in Studio; server size is 8 since 2026-12-27 |
 | Bots, milestone 5: they vote for maps; match rewards need a kill | `Bots/Voter`, `MapService`, `ProgressService`, `Config/Progress` | tested with 2 real clients and 3 test maps in Studio |
 | Bots, milestone 6: names, levels, guns, chat, difficulty that follows the players | `Bots/Identity`, `Chat`, `Difficulty`, `Config/BotPeople`, `BotChatController` | tested solo in Studio |
 | Nameplates, a red glow on dying bodies, 25 s in the saloon between matches | `NameplateController`, `StarterGui.Nameplates`, `DeathController`, `Config/Match` | seen in Studio; not on a phone |
 | Admin menu for the owner alone: cases, Stars, reset, opening previews, bots; the owner can equip every gun | `Shared/Admin`, `AdminService`, `AdminController`, `ServerStorage.AdminMenu` | tested in Studio; two made-up players were refused everything |
-| Free-for-All, steps 1 and 2: rules, bots, vote, pay by place, screens | `Shared/Standings`, `Round`, `Participants.enemies`, `RoundService`, `MapService`, `SpawnService`, `ProgressService` | tested in Studio; long tests, a phone and a controller still to do |
+| Free-for-All, all 3 steps: rules, bots, vote, pay by place, screens | `Shared/Standings`, `Round`, `Participants.enemies`, `RoundService`, `MapService`, `SpawnService`, `ProgressService` | long tests done 2026-12-27; **phones have no way to shoot, roll or look yet**; a real controller not tested |
 | Fix: XP, Level and quests stopped reaching the screen once there were 28 items to own (Roblox's 1024-byte limit on a player's attributes) | `Shared/Owned`, `LoadoutService`, `LoadoutController`, `ShopController` | tested solo |
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
