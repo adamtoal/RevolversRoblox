@@ -36,8 +36,8 @@ function Participants.bots(): { Participant }
 end
 
 function Participants.all(): { Participant }
-	local list: { Participant } = Players:GetPlayers()
-	return table.move(folder:GetChildren(), 1, #folder:GetChildren(), #list + 1, list)
+	local list: { Participant }, bots = Players:GetPlayers(), folder:GetChildren()
+	return table.move(bots, 1, #bots, #list + 1, list)
 end
 
 -- Tells participants apart in keys. A bot's never looks like a user ID.

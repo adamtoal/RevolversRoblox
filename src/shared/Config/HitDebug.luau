@@ -8,7 +8,7 @@
 --   dummy's torso so a measurement isn't spoiled by human aim. Never in a live game.
 
 return table.freeze({
-	Enabled = true, -- master switch while tuning hit registration; set false to turn every part off
+	Enabled = false, -- master switch: true only while tuning hit registration, it costs time every frame
 	-- Who gets diagnostics on a Roblox server (Team Test or live); a Studio server needs nobody listed:
 	--   the game's owner (game.CreatorId), automatically;
 	--   user IDs in the ServerStorage attribute `HitDebugUserIds` (comma-separated). It's set in Studio

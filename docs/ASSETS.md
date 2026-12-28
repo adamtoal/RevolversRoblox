@@ -126,6 +126,10 @@ Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/Sc
 - Top centre, only while Playing or Ended: the timer, both team scores and the score to win (`Match.ScoreCap.TeamDeathmatch`).
 - Reads `State`, `Mode`, `EndsAt`, `CowboysScore`, `SheriffsScore` on `ReplicatedStorage.Round`.
 
+## Keeping it fast
+New map parts: `CanTouch` off (nothing uses touch), `CastShadow` off on small things. New gun and character meshes: `RenderFidelity` Automatic. Guns are about 20,000 triangles; don't go higher.
+`Assets.Effects.SkinFx` doesn't move the extra parts of a gun nobody can see, except while it reloads.
+
 ## Match scoreboard: `StarterGui.MatchBoard`
 Built by adamtoal, driven by `MatchBoardController`. Shows in a match while Tab (L1 on a controller) is held; on phones the Players button switches it.
 - `Board.Left` and `Board.Right`: the headers `Cowboys`/`Sheriffs` or, in Free-for-All, `Alone`, and `Rows`. `Templates.Row` and `OwnRow` are cloned (`Place` only in Free-for-All); keep them invisible.

@@ -25,6 +25,7 @@ local RUN_ANIMATION_SPEED = 16 -- studs/s at which the run animation plays at no
 local MOVING = 1 -- studs/s: slower than this counts as standing
 local GROUND_CHECK = 1.2 -- studs below the feet that still count as on the ground
 local FADE = 0.2
+local LOOK_EVERY = 1 / 30 -- seconds between checks of what someone is doing; the animations themselves run every frame
 
 local player = Players.LocalPlayer
 
@@ -37,6 +38,9 @@ type Watched = {
 	animator: Animator,
 	lastPosition: Vector3,
 	speed: number,
+	nextLook: number,
+	ground: RaycastParams,
+	ids: { [string]: string }, -- of the locomotion animations
 	locomotion: AnimationTrack?,
 	showOff: AnimationTrack?,
 	showOffEnds: number,
@@ -45,9 +49,6 @@ type Watched = {
 
 local watched: { [Model]: Watched } = {}
 local animationCache: { [string]: Animation } = {}
-
-local groundParams = RaycastParams.new()
-groundParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local function animation(id: string): Animation
 	local cached = animationCache[id]
@@ -70,11 +71,14 @@ local function track(w: Watched, id: string, priority: Enum.AnimationPriority): 
 end
 
 -- The first Animation under the character's Animate script for a state ("run", "idle", "jump", "fall").
-local function animateId(character: Model, state: string): string
-	local animate = character:FindFirstChild("Animate")
+local function animateId(w: Watched, state: string): string
+	if w.ids[state] then return w.ids[state] end
+	local animate = w.character:FindFirstChild("Animate")
 	local value = animate and animate:FindFirstChild(state)
 	local anim = value and value:FindFirstChildOfClass("Animation")
-	return if anim then anim.AnimationId else ""
+	if anim == nil then return "" end -- not streamed in yet
+	w.ids[state] = anim.AnimationId
+	return anim.AnimationId
 end
 
 local function playOnce(w: Watched, id: string, priority: Enum.AnimationPriority, fade: number?)
@@ -100,6 +104,8 @@ local function watch(character: Model)
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
 	if root == nil or humanoid == nil or animator == nil then return end
 
+	local ground = RaycastParams.new()
+	ground.FilterType, ground.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, { character }
 	local w: Watched = {
 		character = character,
 		root = root,
@@ -107,6 +113,9 @@ local function watch(character: Model)
 		animator = animator,
 		lastPosition = root.Position,
 		speed = 0,
+		nextLook = os.clock() + math.random() * LOOK_EVERY, -- not everyone in the same frame
+		ground = ground,
+		ids = {},
 		locomotion = nil,
 		showOff = nil,
 		showOffEnds = 0,
@@ -164,14 +173,17 @@ local function update(deltaTime: number)
 			w.speed += (moved.Magnitude / deltaTime - w.speed) * math.min(1, deltaTime * 10)
 		end
 
+		local now = os.clock()
+		if now < w.nextLook then continue end
+		w.nextLook = now + LOOK_EVERY
+
 		local dead = w.humanoid.Health <= 0
-		groundParams.FilterDescendantsInstances = { character }
 		local legs = w.humanoid.HipHeight + w.root.Size.Y / 2
-		local grounded = Workspace:Raycast(position, Vector3.new(0, -(legs + GROUND_CHECK), 0), groundParams) ~= nil
+		local grounded = Workspace:Raycast(position, Vector3.new(0, -(legs + GROUND_CHECK), 0), w.ground) ~= nil
 
 		-- Locomotion: one looping track at a time.
 		local state = if not grounded then "fall" elseif w.speed > MOVING then "run" else "idle"
-		local id = animateId(character, state)
+		local id = animateId(w, state)
 		local wanted = if dead then nil else track(w, id, Enum.AnimationPriority.Core)
 		if wanted ~= w.locomotion then
 			if w.locomotion then

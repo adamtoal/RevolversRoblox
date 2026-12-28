@@ -82,11 +82,12 @@ function module.Simulate(deltaTime: number)
 		local character = Participants.character(player)
 		if character == nil then continue end
 		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		local context = player:FindFirstChild(CONTEXT_NAME)
-		if root == nil or humanoid == nil or context == nil then continue end -- not ready yet: skip, never wait
+		if root == nil then continue end -- not ready yet: skip, never wait
 		-- On the client, skip characters that are not predicted (usually other players).
 		if RunService:GetPredictionStatus(root) == Enum.PredictionStatus.None then continue end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local context = player:FindFirstChild(CONTEXT_NAME)
+		if humanoid == nil or context == nil then continue end
 		for _, group in GROUPS do
 			if group.SimulatePlayer then
 				group.SimulatePlayer(player, humanoid, root, context, deltaTime)

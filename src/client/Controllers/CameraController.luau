@@ -24,6 +24,8 @@ local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 local Revolver = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Revolver") :: ModuleScript)
 local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel") :: ModuleScript)
+local bodyParts = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("BodyParts") :: ModuleScript) :: any
+local newSmoother = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("StepSmoother") :: ModuleScript) :: any
 
 local player = Players.LocalPlayer
 local userSettings = UserSettings():GetService("UserGameSettings")
@@ -51,6 +53,10 @@ end
 local zoom = Camera.ZoomDefault -- third-person camera distance
 local turning = false -- right mouse held in third person
 local gamepadLook = Vector2.zero
+
+-- The body itself moves every frame, but its animation (the head bobbing) only 60 times a second: that alone is smoothed.
+local HEAD_JUMP = 3 -- studs
+local smoothHead: (CFrame, number) -> CFrame = newSmoother(HEAD_JUMP)
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -100,10 +106,9 @@ end
 
 -- Hide the whole real body in first person (Viewmodel draws the gun arm instead); show it in shoulder view.
 local function updateVisibility(character: Model)
-	for _, part in character:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.LocalTransparencyModifier = if firstPerson then 1 else 0
-		end
+	local hidden = if firstPerson then 1 else 0
+	for _, part in bodyParts(character).parts do
+		part.LocalTransparencyModifier = hidden
 	end
 end
 
@@ -117,7 +122,8 @@ local function update(deltaTime: number)
 	local camera = Workspace.CurrentCamera
 	local character = player.Character
 	local head = character and character:FindFirstChild("Head") :: BasePart?
-	if camera == nil or character == nil or head == nil then return end
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if camera == nil or character == nil or head == nil or root == nil then return end
 
 	firstPerson = wantsFirst and inMatch()
 	local gamepad = usingGamepad()
@@ -144,7 +150,7 @@ local function update(deltaTime: number)
 	pitch = math.clamp(pitch - math.rad(mouseDelta.Y - stick.Y), -math.rad(Camera.PitchLimit), math.rad(Camera.PitchLimit))
 
 	local rotation = CFrame.fromOrientation(pitch, yaw, 0)
-	local origin = head.Position
+	local origin = root.CFrame * smoothHead(CFrame.new(root.CFrame:PointToObjectSpace(head.Position)), deltaTime).Position
 	rayParams.FilterDescendantsInstances = { character }
 	local cameraCFrame
 	if firstPerson then

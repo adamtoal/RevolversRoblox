@@ -17,6 +17,8 @@ local TweenService = game:GetService("TweenService")
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
 
+local bodyParts = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("BodyParts") :: ModuleScript) :: any
+
 local RED = Color3.fromRGB(255, 45, 40)
 local FLASH, GLOW = 0.35, 0.78 -- how see-through the red over the body is: at the hit, and after it
 local SETTLE = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -28,11 +30,9 @@ local DeathController = {}
 local deadBodies: { [Model]: true } = {}
 
 local function hide(character: Model)
-	for _, d in character:GetDescendants() do
-		if d:IsA("BasePart") or d:IsA("Decal") then
-			d.LocalTransparencyModifier = 1
-		end
-	end
+	local body = bodyParts(character)
+	for _, part in body.parts do part.LocalTransparencyModifier = 1 end
+	for _, decal in body.decals do decal.LocalTransparencyModifier = 1 end
 end
 
 local function glow(body: Model)
