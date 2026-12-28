@@ -217,3 +217,7 @@ Nothing is needed: bots find their own places and routes from the map's `Spawns`
 `StarterGui.Settings` (`Enabled` off; `SettingsController` opens it). `Root.Sign.Board` has the plates `Controls`, `View` and `Sound`, with a row per setting: `Sensitivity`, `RollKey`, `FieldOfView`, `Crosshair`, `Names`, `KillFeed`, `Music`, `Effects`. A slider row has `Track` (`Fill`, `Knob`), `Hit` (what the mouse grabs) and `Value`; a switch row has `Switch` (`UIGradient`, `Knob`); `RollKey` has the button `Key`; `Crosshair` has `Color1`..`Color5` and `Preview` with frames named `Line`. Buttons: `Board.Close`, `Reset`, `Leave`; `Confirm.Stay`, `Confirm.Leave`.
 
 Sounds: `SoundService.Shots` is in the place; `Music` and `Effects` are made at run time.
+
+## Lighting
+
+`Config/Looks` changes `Lighting` and its children `Atmosphere`, `Bloom`, `ColorCorrection` and `SunRays` by name; keep those names. A map needs its `Bounds` part (centre and size of the map) for its look to come on.
