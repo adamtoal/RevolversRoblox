@@ -41,6 +41,8 @@ function Medals.kill(self: any, killer: any, victim: any, how: Kill, now: number
 		DoubleKill = not triple and count >= 2 and now - times[count - 1] <= Config.DoubleTime,
 		Bloodthirsty = mine.run == Config.Bloodthirsty,
 		Unstoppable = mine.run == Config.Unstoppable,
+		StoneCold = mine.run == Config.StoneCold,
+		LivingLegend = mine.run == Config.LivingLegend,
 		OutOfLuck = theirs.run >= Config.OutOfLuck,
 		Payback = mine.killer == victim,
 		AirKill = how.inAir,

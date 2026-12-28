@@ -8,6 +8,8 @@ return table.freeze({
 	TripleTime = 10, -- seconds for three kills, first to last
 	Bloodthirsty = 5, -- kills without dying
 	Unstoppable = 10,
+	StoneCold = 15,
+	LivingLegend = 20,
 	OutOfLuck = 5, -- the run of kills you have to end
 	LongshotRange = 100, -- studs, at least
 	PointBlankRange = 10, -- studs, at most
@@ -17,6 +19,8 @@ return table.freeze({
 	Most = 3, -- medals for one kill; the ones first in List win
 	Hold = 1.9, -- seconds they stay
 	List = table.freeze({ -- rarest first
+		{ Id = "LivingLegend", Name = "Living Legend", Image = "rbxassetid://116295313084760" },
+		{ Id = "StoneCold", Name = "Stone Cold", Image = "rbxassetid://113580128777979" },
 		{ Id = "Unstoppable", Name = "Unstoppable", Image = "rbxassetid://100157624839399" },
 		{ Id = "TripleKill", Name = "Triple Kill", Image = "rbxassetid://89043072346188" },
 		{ Id = "OutOfLuck", Name = "Out of Luck", Image = "rbxassetid://99703107156535" },
