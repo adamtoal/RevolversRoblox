@@ -27,10 +27,10 @@ local DEFAULTS: { [string]: Value } = {
 }
 
 -- Keys that can be the roll key: everything near the left hand that does nothing else (walking, jumping and the menus' keys are taken).
--- Name of the Enum.KeyCode = what the menu calls it. Controllers always roll with B.
+-- Name of the Enum.KeyCode = what the menu calls it. F inspects the gun. Controllers always roll with B.
 local ROLL_KEYS: { [string]: string } = {
 	LeftControl = "Left Ctrl", LeftShift = "Left Shift", LeftAlt = "Left Alt", CapsLock = "Caps Lock", MouseMiddleButton = "Middle mouse",
-	Q = "Q", E = "E", R = "R", F = "F", G = "G", T = "T", Z = "Z", X = "X", C = "C", B = "B",
+	Q = "Q", E = "E", R = "R", G = "G", T = "T", Z = "Z", X = "X", C = "C", B = "B",
 }
 
 local Settings = {

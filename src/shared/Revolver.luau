@@ -4,6 +4,8 @@
 
 local Workspace = game:GetService("Workspace")
 
+local Animations = require(script.Parent:WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
+
 local Revolver = {}
 
 -- The Hold animation's arm (degrees up at the shoulder, elbow and wrist).
@@ -13,7 +15,7 @@ local ARM = {
 	{ "RightLowerArm", "RightUpperArm", "RightElbowRigAttachment" },
 	{ "RightHand", "RightLowerArm", "RightWristRigAttachment" },
 }
-local SPAWN_MOVE_SETTLE = 0.1 -- seconds after a spawn move before the gun's real position counts again
+local SHOW_OFF_SETTLE = 0.1 -- seconds after showing the gun off before the gun's real position counts again
 
 -- Where the Hold pose puts the arm parts and the gun's Frame, relative to the UpperTorso.
 function Revolver.held(character: Model): { [string]: CFrame }?
@@ -34,19 +36,26 @@ function Revolver.held(character: Model): { [string]: CFrame }?
 	return pose
 end
 
--- Is the gun being spun or tossed after a spawn (Simulation/Combat)?
+-- The move the gun is, or was last, shown off with: an inspect, or the one from the spawn.
+function Revolver.showOffMove(character: Instance): { Name: string, Id: string, Length: number }?
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local inspect = root and root:GetAttribute("InspectMove")
+	return if inspect then Animations.Inspect[inspect] else Animations.Spawn[character:GetAttribute("SpawnMove")]
+end
+
+-- Is the gun being spun or tossed, after a spawn or to inspect it (Simulation/Combat)?
 function Revolver.showingOff(character: Model, settle: number?): boolean
 	local root = character:FindFirstChild("HumanoidRootPart")
-	local endsAt = root and root:GetAttribute("SpawnMoveEnds")
+	local endsAt = root and root:GetAttribute("ShowOffEnds")
 	return typeof(endsAt) == "number" and time() < endsAt + (settle or 0)
 end
 
--- Where a shot starts right now: the barrel's tip, or where it would be if the gun is still being shown off after a
--- spawn, so a shot in the middle of a spin goes exactly where it always does.
+-- Where a shot starts right now: the barrel's tip, or where it would be if the gun is just being shown
+-- off, so a shot in the middle of a spin goes exactly where it always does.
 function Revolver.origin(character: Model?): Vector3?
 	local muzzle = Revolver.muzzle(character)
 	if character == nil or muzzle == nil then return nil end
-	if Revolver.showingOff(character, SPAWN_MOVE_SETTLE) then
+	if Revolver.showingOff(character, SHOW_OFF_SETTLE) then
 		local torso = character:FindFirstChild("UpperTorso") :: BasePart?
 		local held = Revolver.held(character)
 		if torso and held then return (torso.CFrame * held.Frame * muzzle.CFrame).Position end

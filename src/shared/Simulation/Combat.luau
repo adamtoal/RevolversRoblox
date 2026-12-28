@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Shared = script.Parent.Parent
 local Animations = require(Shared:WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
+local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
 
@@ -17,17 +18,20 @@ local group = {}
 
 group.Actions = {
 	{ Name = "FireAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 } },
+	{ Name = "InspectAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.F, Enum.KeyCode.DPadUp } },
 }
 
 local holdAnimation = Instance.new("Animation")
 holdAnimation.AnimationId = Animations.Hold
 local fireAnimation = Instance.new("Animation")
 fireAnimation.AnimationId = Animations.Fire
-local spawnAnimations: { Animation } = {}
-for i, move in Animations.Spawn do
-	local animation = Instance.new("Animation")
-	animation.AnimationId = move.Id
-	spawnAnimations[i] = animation
+local showOffAnimations: { [string]: Animation } = {}
+for _, list in { Animations.Spawn, Animations.Inspect } do
+	for _, move in list do
+		local animation = Instance.new("Animation")
+		animation.AnimationId = move.Id
+		showOffAnimations[move.Id] = animation
+	end
 end
 
 -- Never keep a track between steps: a rollback can replace it. Look it up each step.
@@ -42,17 +46,44 @@ local function getTrack(animator: Animator, animation: Animation, priority: Enum
 	return track
 end
 
--- Showing off the gun after a spawn, with the move SpawnService picked. Only for looks: it never delays anything, a shot
--- or a roll ends it, and shots don't start from the spinning gun meanwhile (Revolver.origin).
-local function simulateSpawnMove(character: Instance, root: BasePart, animator: Animator, shot: boolean)
-	local index = character:GetAttribute("SpawnMove")
-	local move = Animations.Spawn[index]
-	if move == nil then return end
+-- Which inspect comes next: any but the last one. Worked out from the spawn and how many came before it, so the server and
+-- the player's own device pick the same.
+local function nextInspect(character: Instance, root: BasePart): number
+	local last = root:GetAttribute("InspectMove") or 0
+	local count = (root:GetAttribute("InspectCount") or 0) + 1
+	root:SetAttribute("InspectCount", count)
+	local seed = (character:GetAttribute("SpawnIndex") or 0) * 1000 + count * 10 + (character:GetAttribute("SpawnMove") or 0)
+	local index = Random.new(seed):NextInteger(1, #Animations.Inspect - (if last > 0 then 1 else 0))
+	return if last > 0 and index >= last then index + 1 else index
+end
+
+-- Showing off the gun: after a spawn, with the move SpawnService picked, and when the player inspects it. Only for looks: it
+-- never delays anything, a shot or a roll ends it, and shots don't start from the moving gun meanwhile (Revolver.origin).
+local function simulateShowOff(character: Instance, humanoid: Humanoid, root: BasePart, context: Instance, animator: Animator, shot: boolean)
 	local now = time()
-	local endsAt = root:GetAttribute("SpawnMoveEnds") or now + Animations.SpawnLead + move.Length
 	local rolling = now < (root:GetAttribute("AbilityEndsAt") or 0)
-	if now < endsAt then
-		local track = getTrack(animator, spawnAnimations[index], Enum.AnimationPriority.Action2)
+	local endsAt = root:GetAttribute("ShowOffEnds")
+	if endsAt == nil then
+		local spawnMove = Animations.Spawn[character:GetAttribute("SpawnMove")]
+		endsAt = if spawnMove then now + Animations.SpawnLead + spawnMove.Length else now
+	end
+
+	-- Pressed right after a shot, it waits for the recoil to finish.
+	local action = context:FindFirstChild("InspectAction") :: InputAction?
+	local held = action ~= nil and action:GetState() == true
+	local wanted = root:GetAttribute("InspectWanted") == true or (held and root:GetAttribute("InspectWasHeld") ~= true)
+	if shot or rolling or now < endsAt or humanoid.Health <= 0 or Round.frozen() then
+		wanted = false
+	elseif wanted and now >= (root:GetAttribute("FireAnimationEnds") or 0) then
+		wanted = false
+		local index = nextInspect(character, root)
+		root:SetAttribute("InspectMove", index)
+		endsAt = now + Animations.Inspect[index].Length
+	end
+
+	local move = Revolver.showOffMove(character)
+	if move and now < endsAt then
+		local track = getTrack(animator, showOffAnimations[move.Id], Enum.AnimationPriority.Action2)
 		if shot or rolling then
 			endsAt = now
 			track:Stop(if shot then 0 else 0.1)
@@ -65,7 +96,9 @@ local function simulateSpawnMove(character: Instance, root: BasePart, animator: 
 			track:AdjustSpeed(if at < 0 then 0 else 1)
 		end
 	end
-	root:SetAttribute("SpawnMoveEnds", endsAt)
+	root:SetAttribute("InspectWasHeld", held)
+	root:SetAttribute("InspectWanted", wanted)
+	root:SetAttribute("ShowOffEnds", endsAt)
 end
 
 local function simulateFire(humanoid: Humanoid, root: BasePart, context: Instance, animator: Animator)
@@ -86,6 +119,7 @@ local function simulateFire(humanoid: Humanoid, root: BasePart, context: Instanc
 		if Validate.direction(aim) then
 			readyAt = now + Combat.FireCooldown
 			shots += 1
+			root:SetAttribute("FireAnimationEnds", now + Combat.FireAnimationLength)
 			root:SetAttribute("ShotDirection", (aim :: Vector3).Unit)
 			if Animations.Fire ~= "" and not RunService:IsResimulating() then
 				getTrack(animator, fireAnimation, Enum.AnimationPriority.Action3):Play(0)
@@ -114,7 +148,7 @@ function group.SimulatePlayer(_player: any, humanoid: Humanoid, root: BasePart, 
 	end
 	local shots = root:GetAttribute("ShotCount")
 	simulateFire(humanoid, root, context, animator)
-	simulateSpawnMove(character, root, animator, root:GetAttribute("ShotCount") ~= (shots or 0))
+	simulateShowOff(character, humanoid, root, context, animator, root:GetAttribute("ShotCount") ~= (shots or 0))
 end
 
 return group

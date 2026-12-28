@@ -111,6 +111,7 @@ local function startRest(character: Model, head: BasePart)
 	local torso = character:FindFirstChild("UpperTorso")
 	local held = Revolver.held(character)
 	local neck, headNeck = torso and torso:FindFirstChild("NeckRigAttachment") :: Attachment?, head:FindFirstChild("NeckRigAttachment") :: Attachment?
+	follow = 1 -- a spawn move is seen from its first frame
 	if held == nil or neck == nil or headNeck == nil then return end
 	local headFromTorso = (neck.CFrame * headNeck.CFrame:Inverse()).Position
 	for _, item in tracked do
@@ -159,7 +160,6 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	local rolling = typeof(abilityEndsAt) == "number" and time() < abilityEndsAt + ROLL_SETTLE
 	local ease = 1 - math.exp(-Camera.FirstPersonSwaySmoothing * deltaTime)
 	local showingOff = Revolver.showingOff(character)
-	if showingOff then follow = 1 end -- the whole spawn move, from its first frame
 	local followTarget = if rolling then 0 elseif showingOff or os.clock() < recoilUntil then 1 else Camera.FirstPersonSway
 	follow += (followTarget - follow) * (1 - math.exp(-RECOIL_BLEND_SPEED * deltaTime))
 

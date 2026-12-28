@@ -47,6 +47,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | `DodgeLeft` | `135403957001086` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `DodgeRight` | `96838673077147` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `Spawn` (six) | in `Config/Animations.Spawn` | no | 0.8-1.35 s, priority Action2, right arm and gun parts. Played on every spawn in a match; source `tools/spawn_moves.luau` (PC only). `Length` in the config must match the clip |
+| `Inspect` (six) | in `Config/Animations.Inspect` | no | 2.45-3.1 s, like `Spawn`. Played with F or d-pad up; source `tools/inspect_moves.luau` (PC only) |
 | `Run` | Roblox default | yes | Both characters use Roblox's own run, already set in `Animate.run`, so code does not play it |
 
 - Animations play in place. **Code moves the character**, so distance and cooldown stay tunable.

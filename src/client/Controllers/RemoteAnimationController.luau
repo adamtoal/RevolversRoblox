@@ -5,7 +5,7 @@
 -- Visual only, outside the simulation. Driven by what this client can see of each character:
 --   running, idle, jumping and falling from how the character moves (speeds the run up to match);
 --   the revolver Hold pose while it carries a revolver;
---   the spawn move (SpawnMove, SpawnMoveEnds);
+--   showing off the gun (SpawnMove or InspectMove, ShowOffEnds);
 --   roll, double jump and Fire from the attributes the simulation writes on the HumanoidRootPart
 --   (AbilityEndsAt + RollAnimation, DoubleJumpUsed, ShotCount).
 -- Locomotion animations come from the character's own Animate script, so Adam's run animation is used.
@@ -18,6 +18,8 @@ local Workspace = game:GetService("Workspace")
 
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Animations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
+
+local Revolver = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Revolver") :: ModuleScript)
 
 local RUN_ANIMATION_SPEED = 16 -- studs/s at which the run animation plays at normal speed
 local MOVING = 1 -- studs/s: slower than this counts as standing
@@ -36,7 +38,8 @@ type Watched = {
 	lastPosition: Vector3,
 	speed: number,
 	locomotion: AnimationTrack?,
-	spawnMove: AnimationTrack?,
+	showOff: AnimationTrack?,
+	showOffEnds: number,
 	connections: { RBXScriptConnection },
 }
 
@@ -105,7 +108,8 @@ local function watch(character: Model)
 		lastPosition = root.Position,
 		speed = 0,
 		locomotion = nil,
-		spawnMove = nil,
+		showOff = nil,
+		showOffEnds = 0,
 		connections = {},
 	}
 	watched[character] = w
@@ -188,21 +192,26 @@ local function update(deltaTime: number)
 			hold:Play()
 		end
 
-		-- Showing off the gun after a spawn, from where it is by now; a shot or a roll cuts it short.
-		local move = Animations.Spawn[character:GetAttribute("SpawnMove")]
-		local left = ((w.root:GetAttribute("SpawnMoveEnds") :: number?) or 0) - time()
-		if w.spawnMove == nil and hold and move and left > 0 then
-			local t = track(w, move.Id, Enum.AnimationPriority.Action2)
-			if t then
+		-- Showing off the gun, after a spawn or to inspect it, from where it is by now. A new end time means a new move, or
+		-- that a shot or a roll cut it short.
+		local endsAt = (w.root:GetAttribute("ShowOffEnds") :: number?) or 0
+		local left = endsAt - time()
+		local move = Revolver.showOffMove(character)
+		if dead or (hold and endsAt ~= w.showOffEnds) then
+			w.showOffEnds = endsAt
+			if w.showOff then
+				w.showOff:Stop(if dead then 0 else 0.1)
+				w.showOff = nil
+			end
+			local t = if not dead and move and left > 0 then track(w, move.Id, Enum.AnimationPriority.Action2) else nil
+			if t and move then
 				t:Play(0)
 				t.TimePosition = math.max(0, move.Length - left)
-				w.spawnMove = t
+				w.showOff = t
 			end
-		elseif w.spawnMove and w.spawnMove.IsPlaying and (left <= 0 or dead) then
-			w.spawnMove:Stop(if dead then 0 else 0.1)
 		end
-		if w.spawnMove and move then
-			w.spawnMove:AdjustSpeed(if left > move.Length then 0 else 1)
+		if w.showOff and move then
+			w.showOff:AdjustSpeed(if left > move.Length then 0 else 1)
 		end
 	end
 end
@@ -211,11 +220,13 @@ end
 RemoteAnimationController.watch = watch
 
 function RemoteAnimationController.start()
-	-- Spawn moves are short: have them ready before the first one plays.
+	-- Have the spawn and inspect moves ready before the first one plays.
 	task.spawn(function()
 		local list = {}
-		for _, move in Animations.Spawn do
-			table.insert(list, animation(move.Id))
+		for _, moves in { Animations.Spawn, Animations.Inspect } do
+			for _, move in moves do
+				table.insert(list, animation(move.Id))
+			end
 		end
 		ContentProvider:PreloadAsync(list)
 	end)
