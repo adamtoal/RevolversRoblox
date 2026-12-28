@@ -27,4 +27,24 @@ return {
 		SunRays = { Intensity = 0.05, Spread = 0.4 },
 		Clouds = { Cover = 0.52, Density = 0.35, Color = rgb(255, 240, 220) },
 	},
+	-- Clear mountain morning, fresher than Outpost, no shadows either.
+	TimberFalls = {
+		Lighting = {
+			ClockTime = 14.2,
+			GeographicLatitude = 28,
+			Brightness = 2.3,
+			Ambient = rgb(160, 160, 164),
+			OutdoorAmbient = rgb(176, 180, 188),
+			ColorShift_Top = rgb(56, 40, 12),
+			EnvironmentDiffuseScale = 0.3,
+			EnvironmentSpecularScale = 0.15,
+			ExposureCompensation = 0.1,
+			GlobalShadows = false,
+		},
+		Atmosphere = { Density = 0.3, Offset = 0, Color = rgb(214, 234, 246), Decay = rgb(196, 222, 238), Glare = 0.1, Haze = 1.3 },
+		Bloom = { Intensity = 0.3, Size = 30, Threshold = 1.8 },
+		ColorCorrection = { Brightness = 0.01, Contrast = 0.06, Saturation = 0.08, TintColor = rgb(255, 252, 244) },
+		SunRays = { Intensity = 0.04, Spread = 0.4 },
+		Clouds = { Cover = 0.5, Density = 0.35, Color = rgb(255, 255, 255) },
+	},
 } :: { [string]: Look }

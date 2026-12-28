@@ -50,6 +50,7 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Shared button effect | `src/client/Ui/ButtonFx.luau` | on GitHub |
 | Saloon lobby (one closed room, Blender models) | `Workspace.Lobby` | in Studio |
 | Outpost moved out of Workspace | `ServerStorage.Maps.Outpost` | in Studio |
+| Second map, Timber Falls | `ServerStorage.Maps.TimberFalls`, `ServerStorage.TimberFallsBuilder`, `Config/Looks` | in Studio; tested solo with bots in Teams and Free for All; vote picture uploaded; sawmill rebuilt as a proper barn after user feedback |
 
 Everything was synced into Studio on 2026-12-24 and the test copies are gone. The old `OpenButton` in `StarterGui.Loadout` and `StarterGui.Cases` can go then too.
 
