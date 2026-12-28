@@ -1,12 +1,12 @@
 --!strict
 -- The Loadout menu (UI: adamtoal). Drives the hand-built StarterGui.Loadout; the look lives there.
--- Items are found by themselves: everything in Assets.Revolvers, Assets.Characters and Effects.DeathEffects
+-- Items are found by themselves: everything in Assets.Revolvers, Assets.Outfits and Effects.DeathEffects
 -- becomes a card, described by its attributes DisplayName, Rarity, Description, Order and Icon.
 -- Keep Description to 50 characters: longer text attributes never reach the client under Server Authority.
 -- The preview is the real model on a small client-only stage far above the map. Dragging moves the camera
 -- around it, so moving parts, shots and deaths play exactly as they do in a match.
 -- Equip asks the server with the Equip remote (tab, item name); what is worn is read back from the player's attributes
--- EquippedRevolvers and EquippedEliminations. Until the server has that remote, Equip only changes this menu.
+-- EquippedRevolvers, EquippedEliminations and EquippedCharacters. Until the server has that remote, Equip only changes this menu.
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
+local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
@@ -60,7 +61,7 @@ local base = CFrame.identity -- which way the stage faces: the starting camera h
 local isOpen = false
 local tab = "Revolvers"
 local selected: Instance? = nil
-local equipped: { [string]: string } = { Revolvers = "Base", Eliminations = "Dramatic" }
+local equipped: { [string]: string } = { Revolvers = "Base", Eliminations = "Dramatic", Characters = "Default" }
 local cards: { [Instance]: any } = {}
 
 local model: Model? = nil
@@ -234,12 +235,18 @@ end
 ---------------------------------------------------------------- menu
 
 local function items(name: string): { Instance }
-	local folder = if name == "Revolvers" then assets.Revolvers elseif name == "Characters" then assets.Characters else effects.DeathEffects
+	local folder = if name == "Revolvers" then assets.Revolvers elseif name == "Characters" then assets.Outfits else effects.DeathEffects
 	local list = folder:GetChildren()
 	table.sort(list, function(a: any, b: any)
 		return (a:GetAttribute("Order") or 100) < (b:GetAttribute("Order") or 100)
 	end)
 	return list
+end
+
+-- An outfit in the colours of the side you are on.
+local function dressed(outfit: Instance): Model
+	local character = player.Character
+	return Outfits.model(outfit.Name, (character and character:GetAttribute("Side") or "Cowboy") :: string)
 end
 
 -- Not won or bought yet (LoadoutService). It can be looked at, not worn.
@@ -257,9 +264,8 @@ local function refresh()
 	end
 	local worn = selected ~= nil and equipped[tab] == selected.Name
 	local label = canvas.Equip.Top.Label :: TextLabel
-	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif tab == "Revolvers" then "Win in Cases" else "Get in Shop"
+	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif tab == "Revolvers" then "Win in Cases" elseif tab == "Characters" then "Coming Soon" else "Get in Shop"
 	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
-	canvas.Equip.Visible = tab ~= "Characters" -- your team decides your character
 	canvas.Fire.Visible = tab == "Revolvers"
 end
 
@@ -284,7 +290,7 @@ local function select(item: Instance)
 	if tab == "Revolvers" then
 		showRevolver(item)
 	elseif tab == "Characters" then
-		model = newCharacter(item :: Model, true)
+		model = newCharacter(dressed(item), true)
 	else
 		showElimination(item)
 	end
@@ -293,7 +299,7 @@ end
 -- Cards without a picture show the model itself.
 local function fillViewport(viewport: ViewportFrame, item: Instance)
 	local prop = item:GetAttribute("CardModel")
-	local source = if type(prop) == "string" then effects[prop] elseif item:IsA("Model") then item else assets.Characters.Cowboy
+	local source = if type(prop) == "string" then effects[prop] elseif item:IsA("Model") then item elseif item:IsA("Configuration") then dressed(item) else assets.Characters.Cowboy
 	local copy = source:Clone()
 	for _, d in copy:GetDescendants() do
 		if d:IsA("LuaSourceContainer") then d:Destroy() end
@@ -306,7 +312,10 @@ local function fillViewport(viewport: ViewportFrame, item: Instance)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 30
 	local direction = Vector3.new(-0.35, 0.18, -1).Unit
-	camera.CFrame = CFrame.lookAt(middle.Position + direction * (size.Magnitude * 1.7), middle.Position)
+	-- An outfit from the hat to the belt, so its details can be seen; anything else whole.
+	local bust = item:IsA("Configuration")
+	local target = middle.Position + (if bust then Vector3.yAxis * size.Y * 0.2 else Vector3.zero)
+	camera.CFrame = CFrame.lookAt(target + direction * (size.Magnitude * (if bust then 1.05 else 1.7)), target)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 end
@@ -520,7 +529,7 @@ function LoadoutController.start()
 
 	-- After CameraController (+1) and before the skins' moving parts (+4).
 	RunService:BindToRenderStep("Loadout", Enum.RenderPriority.Camera.Value + 3, render)
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { gui, backdropGui, (ReplicatedStorage :: any).Assets.Revolvers, (ReplicatedStorage :: any).Assets.Effects.Skins }) -- or a gun is grey the first time
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { gui, backdropGui, (ReplicatedStorage :: any).Assets.Revolvers, (ReplicatedStorage :: any).Assets.Effects.Skins, (ReplicatedStorage :: any).Assets.Characters }) -- or a gun or an outfit is grey the first time
 end
 
 return LoadoutController

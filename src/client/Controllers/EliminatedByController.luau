@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
 
@@ -32,10 +33,10 @@ local function hide()
 	poster.Visible = false
 end
 
-local function portrait(name: string)
+local function portrait(killer: any, side: string)
 	local world = poster.Photo.World
 	world:ClearAllChildren()
-	local model = (ReplicatedStorage :: any).Assets.Characters[name]:Clone()
+	local model = Outfits.model(killer:GetAttribute("EquippedCharacters"), side):Clone()
 	for _, part in model:GetDescendants() do
 		if part:IsA("BasePart") then part.Anchored = true end
 	end
@@ -56,7 +57,7 @@ local function show(killer: any)
 	poster.Photo.Visible = team ~= nil
 	poster.Seal.Visible = false
 	if team then
-		portrait(team.character)
+		portrait(killer, team.character)
 		poster.Seal.Image = TEAMS[Participants.colors(killer) or ""].seal
 	end
 

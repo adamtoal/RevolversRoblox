@@ -70,6 +70,10 @@ end
 
 -- From the Loadout, for something the player doesn't own yet: a death is in the shop, a skin in the first case that holds it.
 local function getLocked(tab: string, itemName: string)
+	if tab == "Characters" then
+		say("This outfit is coming soon") -- until the shop sells them
+		return
+	end
 	if not inLobby() then
 		say("You can get this in the lobby")
 		return

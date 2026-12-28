@@ -13,14 +13,15 @@ local Workspace = game:GetService("Workspace")
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Animations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
 local Match = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
+local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
 local MapService = require(script.Parent:WaitForChild("MapService") :: ModuleScript)
 
--- Team name -> character model in ReplicatedStorage.Assets.Characters, and team colour.
+-- Team name -> side (which version of an outfit they wear, Shared/Outfits) and team colour.
 local TEAMS = {
-	Cowboys = { character = "Cowboy", color = BrickColor.new("Bright orange") },
-	Sheriffs = { character = "Sheriff", color = BrickColor.new("Bright blue") },
+	Cowboys = { side = "Cowboy", color = BrickColor.new("Bright orange") },
+	Sheriffs = { side = "Sheriff", color = BrickColor.new("Bright blue") },
 }
 -- Spawns pick randomly among this many of the safest points, so spawning isn't predictable.
 local SPAWN_CHOICES = 3
@@ -140,17 +141,19 @@ end
 
 -- Spawns (or respawns) the player: at the map's spawns with a revolver while they are in a match,
 -- otherwise in the lobby without one. The `Armed` attribute tells RevolverService which.
-function SpawnService.spawn(player: Participants.Participant)
+-- `standing`: the lobby character to replace where it stands (another outfit).
+function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	if player.Parent == nil then return end
 	local team = Participants.team(player)
-	local info = TEAMS[if team then team elseif random:NextInteger(1, 2) == 1 then "Cowboys" else "Sheriffs"]
-	local characters = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Characters")
-	local template = info and characters:FindFirstChild(info.character) :: Model?
+	local side = if team and TEAMS[team] then TEAMS[team].side
+		elseif standing then standing:GetAttribute("Side") :: string
+		elseif random:NextInteger(1, 2) == 1 then "Cowboy"
+		else "Sheriff"
 	local armed = team ~= nil and Round.state() == "Playing"
 	local spawns = if armed then MapService.matchSpawns() else MapService.lobbySpawns()
 	local spawnPart = spawns and chooseSpawn(player, spawns, not armed)
-	if template == nil or spawnPart == nil then
-		warn(`[SpawnService] Can't spawn {player.Name}: missing character template or {if armed then "map" else "lobby"} spawn parts`)
+	if spawnPart == nil then
+		warn(`[SpawnService] Can't spawn {player.Name}: missing {if armed then "map" else "lobby"} spawn parts`)
 		return
 	end
 	-- A freshly loaded map may not have reached this player yet: stream it in around the spawn first
@@ -160,10 +163,12 @@ function SpawnService.spawn(player: Participants.Participant)
 		if player.Parent == nil then return end
 	end
 
-	local character = template:Clone()
+	-- Looked up only now: the saved outfit may have loaded while the map was streaming in.
+	local character = Outfits.model(player:GetAttribute("EquippedCharacters"), side):Clone()
 	character.Name = player.Name
 	if Participants.isBot(player) then (character:FindFirstChildOfClass("Humanoid") :: Humanoid).DisplayName = Participants.displayName(player) end
 	character:SetAttribute("Armed", armed)
+	character:SetAttribute("Side", side)
 	-- How they show off the gun as they appear (Config/Animations.Spawn): any but their last one.
 	if armed then
 		local last = lastMove[player]
@@ -184,7 +189,7 @@ function SpawnService.spawn(player: Participants.Participant)
 	local look = spawnPart.CFrame.LookVector
 	local facing = if Vector3.new(look.X, 0, look.Z).Magnitude > 0.01 then Vector3.new(look.X, 0, look.Z) else Vector3.zAxis
 	local target = CFrame.lookAlong(top + Vector3.yAxis * height, facing)
-	character:PivotTo(target * root.CFrame:ToObjectSpace(character:GetPivot()))
+	character:PivotTo(if standing then standing:GetPivot() else target * root.CFrame:ToObjectSpace(character:GetPivot()))
 
 	-- Spawn protection: shots can't eliminate a player with a ForceField (ShotService checks for it).
 	-- It ends only when the timer runs out, not on moving or shooting. Roblox's default bubble shows it.
@@ -213,6 +218,16 @@ function SpawnService.spawn(player: Participants.Participant)
 	character.Parent = Workspace
 	if old and old ~= character then
 		old:Destroy()
+	end
+end
+
+-- Another outfit: in the lobby it goes on at once, where they stand. In a match it waits for the next spawn.
+local function dress(player: Player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if character == nil or humanoid == nil or humanoid.Health <= 0 or character:GetAttribute("Armed") or Round.state() == "Playing" and player.Team then return end
+	if Outfits.model(player:GetAttribute("EquippedCharacters"), character:GetAttribute("Side") :: string).Name ~= character:GetAttribute("Template") then
+		SpawnService.spawn(player, character)
 	end
 end
 
@@ -260,6 +275,7 @@ local function onLeave(player: Player)
 end
 
 local function onPlayer(player: Player)
+	player:GetAttributeChangedSignal("EquippedCharacters"):Connect(function() dress(player) end)
 	whenLoaded(player, function()
 		SpawnService.spawn(player)
 	end)

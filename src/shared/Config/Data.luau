@@ -23,5 +23,6 @@ return table.freeze({
 	DefaultEquipped = table.freeze({
 		Revolvers = "Base",
 		Eliminations = "Dramatic",
+		Characters = "Default",
 	}),
 })

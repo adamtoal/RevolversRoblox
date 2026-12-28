@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("RoundRewards") :: ModuleScript) :: any
+local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
@@ -116,7 +117,7 @@ local function pose(player: Participants.Participant, index: number, at: CFrame)
 	local feet = at * Vector3.new(-place.X, HIP_HEIGHT, -place.Z)
 	local eye = at * Vector3.new(-CAMERA_FROM.X, HIP_HEIGHT, -CAMERA_FROM.Z)
 
-	local character = assets.Characters[(CHARACTERS :: any)[Participants.team(player)]]:Clone()
+	local character = Outfits.model(player:GetAttribute("EquippedCharacters"), (CHARACTERS :: any)[Participants.team(player)]):Clone() :: any
 	character.Name = "Winner"
 	for _, d in character:GetDescendants() do
 		if d:IsA("LuaSourceContainer") then

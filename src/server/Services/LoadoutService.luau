@@ -3,11 +3,12 @@
 --   The Loadout menu (adamtoal's LoadoutController) sends Equip(tab, itemName):
 --     tab "Revolvers": itemName is a model in ReplicatedStorage.Assets.Revolvers
 --     tab "Eliminations": itemName is a module in ReplicatedStorage.Assets.Effects.DeathEffects
---   Accepted choices go into the player attributes EquippedRevolvers and EquippedEliminations (the menu
+--     tab "Characters": itemName is an outfit in ReplicatedStorage.Assets.Outfits (Shared/Outfits)
+--   Accepted choices go into the player attributes EquippedRevolvers, EquippedEliminations and EquippedCharacters (the menu
 --   shows whatever these say, so a refused request gets no reply) and are saved (PlayerDataService).
 --   RevolverService gives the equipped skin at each spawn, so a change during a match shows on the next
---   spawn. ShotService sends the killer's elimination with Eliminated.
--- Skins that are in a case and deaths that are in the shop must be won or bought first (data.owned[tab][itemName]); everything else
+--   spawn. SpawnService puts the outfit on: at once in the lobby, in a match on the next spawn. ShotService sends the killer's elimination with Eliminated.
+-- Outfits, skins that are in a case and deaths that are in the shop must be won or bought first (data.owned[tab][itemName]); everything else
 --   is free. The menus read what a player owns from Shared/Owned.
 -- Attributes are set to the defaults on join, then to the saved choices once they've loaded; a saved item
 -- that no longer exists is replaced by the default.
@@ -24,7 +25,7 @@ local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 
-local TABS = { "Revolvers", "Eliminations" }
+local TABS = { "Revolvers", "Eliminations", "Characters" }
 
 local LoadoutService = {}
 
@@ -37,6 +38,9 @@ local function itemsFor(tab: string): Instance?
 	if tab == "Revolvers" then
 		return assets:FindFirstChild("Revolvers")
 	end
+	if tab == "Characters" then
+		return assets:FindFirstChild("Outfits")
+	end
 	local effects = assets:FindFirstChild("Effects")
 	return effects and effects:FindFirstChild("DeathEffects")
 end
@@ -45,11 +49,12 @@ local function exists(tab: string, itemName: string): boolean
 	local items = itemsFor(tab)
 	local item = items and items:FindFirstChild(itemName)
 	if item == nil or item.Parent ~= items then return false end
-	return if tab == "Revolvers" then item:IsA("Model") else item:IsA("ModuleScript")
+	return item:IsA(if tab == "Revolvers" then "Model" elseif tab == "Characters" then "Configuration" else "ModuleScript")
 end
 
 -- Whether an item has to be won or bought. One that can't be had anywhere is free, so nothing is ever out of reach.
 local function forSale(tab: string, itemName: string): boolean
+	if tab == "Characters" then return true end -- every outfit but the default one
 	if tab == "Eliminations" then return Shop.Deaths[itemName] ~= nil end
 	for _, case in Cases.Cases do
 		if table.find(case.Skins, itemName) then return true end
@@ -60,7 +65,7 @@ end
 -- Whether the player may equip this item. Every check of ownership goes through here.
 function LoadoutService.owns(player: Player, tab: string, itemName: string): boolean
 	if itemName == Data.DefaultEquipped[tab] or not forSale(tab, itemName) then return true end
-	if tab == "Revolvers" and isAdmin(player) then return true end -- the game's owner has every gun; nothing is saved for it
+	if (tab == "Revolvers" or tab == "Characters") and isAdmin(player) then return true end -- the game's owner has every gun and outfit; nothing is saved for it
 	local profile = PlayerDataService.get(player)
 	local owned = profile and profile.data.owned
 	return type(owned) == "table" and type(owned[tab]) == "table" and owned[tab][itemName] == true
