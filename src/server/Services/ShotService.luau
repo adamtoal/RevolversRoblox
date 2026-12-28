@@ -14,7 +14,7 @@
 -- nearest box wins, and walls (at their live positions) in front of it block the shot.
 -- With no report within ShotReportTimeout, the server's gun and a ping estimate are used.
 -- A bot has no screen and no delay: its shots are decided at once, with everyone where they are now.
--- Finally it eliminates a living, unprotected enemy and tells every client (effects, kill feedback).
+-- Finally it eliminates a living, unprotected enemy, resets the killer's cooldowns and tells every client (effects, kill feedback).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -79,6 +79,18 @@ end
 local function alive(model: Model): boolean
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.Health > 0
+end
+
+-- A kill makes everything ready at once: the revolver, the roll and the double jump (also a second one in the same jump).
+-- The simulation reads these on its next step; the killer's own device follows. A roll that is going on just finishes.
+local function refresh(character: Model)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root == nil then return end
+	local now = time() -- now, not 0: the horseshoe under the crosshair flashes when it becomes ready
+	for _, name in { "FireReadyAt", "AbilityReadyAt" } do
+		root:SetAttribute(name, math.min(root:GetAttribute(name) or 0, now))
+	end
+	root:SetAttribute("DoubleJumpUsed", false)
 end
 
 local function resolve(shot: Shot, report: Report?)
@@ -184,6 +196,7 @@ local function resolve(shot: Shot, report: Report?)
 
 	Remotes.get("ShotFired"):FireAllClients(shot.player, hitPosition, hitNormal, hitPart)
 	if victim then
+		refresh(character)
 		RoundService.addKill(shot.player, victim)
 		-- The killer's equipped death, so every screen plays the same one (DeathController).
 		Remotes.get("Eliminated"):FireAllClients(shot.player, victim, LoadoutService.equipped(shot.player, "Eliminations"))

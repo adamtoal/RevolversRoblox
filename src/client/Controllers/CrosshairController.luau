@@ -77,7 +77,7 @@ local function newHalf(parent: Instance, side: number): UIGradient
 	return gradient
 end
 
--- The player fired: widen the gap and start the cooldown ring.
+-- The player fired: widen the gap.
 function CrosshairController.kick()
 	kickedAt = os.clock()
 end
@@ -155,8 +155,16 @@ function CrosshairController.start()
 		up.Position = UDim2.fromOffset(0, -offset)
 		down.Position = UDim2.fromOffset(0, offset)
 
-		-- While cooling down, the ring replaces the crosshair. Timed locally from when the shot showed.
-		local cooldown = (os.clock() - kickedAt) / Combat.FireCooldown
+		-- Both cooldowns: read from the simulation's attributes on our own (predicted) character. A kill ends them early.
+		local character = Players.LocalPlayer.Character
+		local characterRoot = character and character:FindFirstChild("HumanoidRootPart")
+		local function timeLeft(name: string): number
+			local readyAt = if characterRoot then characterRoot:GetAttribute(name) else nil
+			return if typeof(readyAt) == "number" then readyAt - time() else -math.huge
+		end
+
+		-- While cooling down, the ring replaces the crosshair.
+		local cooldown = 1 - timeLeft("FireReadyAt") / Combat.FireCooldown
 		local coolingDown = cooldown < 1
 		local lit = math.floor(math.clamp(cooldown, 0, 1) * RING_DOTS)
 		for i, ringDot in ring do
@@ -167,11 +175,7 @@ function CrosshairController.start()
 			bar.Visible = not coolingDown
 		end
 
-		-- Ability cooldown: read from the simulation's attribute on our own (predicted) character.
-		local character = Players.LocalPlayer.Character
-		local characterRoot = character and character:FindFirstChild("HumanoidRootPart")
-		local readyAt = if characterRoot then characterRoot:GetAttribute("AbilityReadyAt") else nil
-		local remaining = if typeof(readyAt) == "number" then readyAt - time() else -math.huge
+		local remaining = timeLeft("AbilityReadyAt")
 		shoe.Visible = remaining > -(SHOE_FLASH + SHOE_OUT)
 		if not shoe.Visible then return end
 		local filled = 1 - math.clamp(remaining / Movement.SharedAbilityCooldown, 0, 1)
