@@ -21,7 +21,7 @@ return table.freeze({
 		{ Name = "Outlaw Spin", Id = "rbxassetid://72874214874988", Length = 1.25 },
 		{ Name = "Barrel Up", Id = "rbxassetid://96237399525663", Length = 1.15 },
 	}),
-	-- Looking at the gun (F, or up on a controller's d-pad): a random one, never the same twice in a row. Made in tools/inspect_moves.luau.
+	-- Looking at the gun (F, or X on a controller): a random one, never the same twice in a row. Made in tools/inspect_moves.luau.
 	Inspect = table.freeze({
 		{ Name = "Look Over", Id = "rbxassetid://98371519890357", Length = 3.1 },
 		{ Name = "Cylinder Spin", Id = "rbxassetid://77114400181937", Length = 2.9 },

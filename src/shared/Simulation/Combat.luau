@@ -18,7 +18,7 @@ local group = {}
 
 group.Actions = {
 	{ Name = "FireAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 } },
-	{ Name = "InspectAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.F, Enum.KeyCode.DPadUp } },
+	{ Name = "InspectAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.F, Enum.KeyCode.ButtonX } },
 }
 
 local holdAnimation = Instance.new("Animation")

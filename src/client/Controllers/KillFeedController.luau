@@ -1,5 +1,5 @@
 --!strict
--- The kill feed (UI: adamtoal): killer, revolver, victim, on the right under the player list. Text only, no panel.
+-- The kill feed (UI: adamtoal): killer, revolver, victim, at the top right. Text only, no panel.
 -- Drives the hand-built StarterGui.KillFeed; the look lives there.
 
 local Players = game:GetService("Players")
@@ -12,7 +12,7 @@ local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("R
 local MAX_LINES, HOLD = 4, 5 -- lines at once, and seconds each one stays
 local SLIDE, FADE = TweenInfo.new(0.22, Enum.EasingStyle.Quint), TweenInfo.new(0.4)
 local TEXT_HEIGHT = 0.64 -- of a line
-local GAP = 0.02 -- under the list, in screen heights
+local GAP = 0.02 -- under what is above it, in screen heights
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.6
 local SEE_THROUGH, SHADOW = 0.2, 0.7 -- transparency of the names and gun, and of the dark edge behind the letters
 local OWN, NO_TEAM = Color3.new(1, 1, 1), Color3.fromRGB(243, 227, 211)
@@ -69,14 +69,14 @@ function KillFeedController.start()
 	local list, button = scoreboard:WaitForChild("List"), scoreboard:WaitForChild("PlayersButton")
 	local back = list:WaitForChild("Back")
 
-	-- Sits under the player list, or under its button while the list is folded on phones.
+	-- Sits where the player list starts in the saloon, on phones under the button. Under the list as long as that is still there.
 	local height = feed.Size.Y.Scale
 	local function fit()
 		local screen = gui.Root
 		if screen.AbsoluteSize.Y == 0 then return end
-		local above = if list.Visible then back else button
-		local bottom = above.AbsolutePosition.Y + above.AbsoluteSize.Y - screen.AbsolutePosition.Y
-		feed.Position = UDim2.fromScale(feed.Position.X.Scale, bottom / screen.AbsoluteSize.Y + GAP)
+		local above = if list.Visible then back elseif button.Visible then button else nil
+		local top = if above then (above.AbsolutePosition.Y + above.AbsoluteSize.Y - screen.AbsolutePosition.Y) / screen.AbsoluteSize.Y + GAP else list.Position.Y.Scale
+		feed.Position = UDim2.fromScale(feed.Position.X.Scale, top)
 		feed.Size = UDim2.fromScale(feed.Size.X.Scale, height * (if screen.AbsoluteSize.Y < PHONE_HEIGHT then PHONE_SCALE else 1))
 	end
 	for _, item in { back, button, gui.Root } do
@@ -84,6 +84,7 @@ function KillFeedController.start()
 		item:GetPropertyChangedSignal("AbsolutePosition"):Connect(fit)
 	end
 	list:GetPropertyChangedSignal("Visible"):Connect(fit)
+	button:GetPropertyChangedSignal("Visible"):Connect(fit)
 	fit()
 
 	-- Hidden whenever the scoreboard is: behind the Loadout menu and the winner screen. Players can also switch it off.

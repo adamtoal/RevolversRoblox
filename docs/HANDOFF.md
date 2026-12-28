@@ -18,10 +18,10 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Loadout menu | `StarterGui.Loadout`, `LoadoutController` | done: Equip works and saves (M4) |
 | Death preview fix: picking another death stops the old one | `LoadoutController`, `DeathEffects.play` now returns the copy | on GitHub |
 | Map vote sign | `StarterGui.MapVote`, `MapVoteController`, `Assets.MapCards` | on GitHub |
-| Scoreboard: names on the right, timer and team scores at the top | `StarterGui.Scoreboard`, `ScoreboardController` | on GitHub |
+| Scoreboard: names on the right in the saloon, timer and team scores at the top in a match, full board on Tab | `StarterGui.Scoreboard`, `StarterGui.MatchBoard`, `ScoreboardController`, `MatchBoardController` | on GitHub |
 | Kill feedback: hitmarker, ring, gold edge glow, name, cylinder that fills with the streak, and a metal "da-ding" | `StarterGui.KillEffects`, `KillEffectsController` | done: synced, two-player test passed 2026-12-23 |
 | Winner screen: the winning team poses on the map, board with kills, deaths and best streak | `StarterGui.WinnerScreen`, `WinnerScreenController` | on GitHub; tested solo with stand-in players |
-| Kill feed: killer, revolver, victim, under the player list | `StarterGui.KillFeed`, `KillFeedController` | done: synced, two-player test passed 2026-12-23 |
+| Kill feed: killer, revolver, victim, at the top right | `StarterGui.KillFeed`, `KillFeedController` | done: synced, two-player test passed 2026-12-23 |
 | Death camera: turns down to your body and floats up above it, colours drain and a sinking thump plays until the respawn | `DeathCameraController` | done: synced, two-player test passed 2026-12-23 |
 | "You were eliminated by:" poster: the killer's character, name, revolver skin and team seal | `StarterGui.EliminatedBy`, `EliminatedByController` | done: synced, two-player test passed 2026-12-23 |
 | Ability cooldown: a horseshoe under the crosshair that fills with gold, then flashes and fades | `CrosshairController` | done: synced, two-player test passed 2026-12-23 |

@@ -47,7 +47,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | `DodgeLeft` | `135403957001086` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `DodgeRight` | `96838673077147` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `Spawn` (six) | in `Config/Animations.Spawn` | no | 0.8-1.35 s, priority Action2, right arm and gun parts. Played on every spawn in a match; source `tools/spawn_moves.luau` (PC only). `Length` in the config must match the clip |
-| `Inspect` (six) | in `Config/Animations.Inspect` | no | 2.45-3.1 s, like `Spawn`. Played with F or d-pad up; source `tools/inspect_moves.luau` (PC only) |
+| `Inspect` (six) | in `Config/Animations.Inspect` | no | 2.45-3.1 s, like `Spawn`. Played with F, or X on a controller; source `tools/inspect_moves.luau` (PC only) |
 | `Run` | Roblox default | yes | Both characters use Roblox's own run, already set in `Animate.run`, so code does not play it |
 
 - Animations play in place. **Code moves the character**, so distance and cooldown stay tunable.
@@ -122,10 +122,15 @@ Pictures: attributes `Sprites` (4 x 3 small ones) and `Swirl` on the ScreenGui; 
 ## Scoreboard: `StarterGui.Scoreboard`
 In the lobby each row shows `Level`; the badge pictures are the attributes `Level1`, `Level2`, `Level3` on `Templates` (green from 1, blue from 25, purple from 50: `Config/Progress`).
 Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/ScoreboardController`. Replaces Roblox's player list.
-- Right side: player names, split into Cowboys and Sheriffs while `State` is Playing or Ended, one "Players" list otherwise.
+- Right side, only in the saloon: one "Players" list with levels. In a match the board on Tab replaces it (below).
 - Top centre, only while Playing or Ended: the timer, both team scores and the score to win (`Match.ScoreCap.TeamDeathmatch`).
-- Reads `State`, `EndsAt`, `CowboysScore`, `SheriffsScore` on `ReplicatedStorage.Round` and each player's `Team` (team names must stay
-  Cowboys and Sheriffs).
+- Reads `State`, `Mode`, `EndsAt`, `CowboysScore`, `SheriffsScore` on `ReplicatedStorage.Round`.
+
+## Match scoreboard: `StarterGui.MatchBoard`
+Built by adamtoal, driven by `MatchBoardController`. Shows in a match while Tab (L1 on a controller) is held; on phones the Players button switches it.
+- `Board.Left` and `Board.Right`: the headers `Cowboys`/`Sheriffs` or, in Free-for-All, `Alone`, and `Rows`. `Templates.Row` and `OwnRow` are cloned (`Place` only in Free-for-All); keep them invisible.
+- `Board.Map`: looks like a vote card; picture and name from `Assets.MapCards.<Map>`, `Modes` has one tag per mode, named like the modes in `Config/Match`.
+- `Board.Stats`: your own `Kills`, `Deaths`, `Ratio`, `Best`, `Place` (each with `Value`).
 
 ## Maps: `ServerStorage.Maps.<MapName>`
 Each map is a Model with:
@@ -165,7 +170,7 @@ and `Icon` and `DisplayName` on the skin in `Assets.Revolvers`.
 `Templates.Plate` (Frame with `Title` and `Icon`) is cloned for everyone by `NameplateController` and follows their head. The team icons are the attributes `Cowboys` and `Sheriffs` on `Templates`. Teammates: name and icon, also through walls. Enemies: only the name, only while in sight.
 
 ## Free-for-All pieces in the UI
-- `StarterGui.Scoreboard`: `Score.You`, `Score.Rival` (`Who`, `Label`); `Templates.Alone`, `PlaceRow`, `OwnPlaceRow` (`Place`, `Label`, `Kills`)
+- `StarterGui.Scoreboard`: `Score.You`, `Score.Rival` (`Who`, `Label`)
 - `StarterGui.WinnerScreen`: `Templates.Alone`, `PlaceRow`, `OwnPlaceRow` (`Place`, `Medal1` to `Medal3`)
 - `StarterGui.MapVote`: `Templates.MapCard.Modes`, one tag per mode, named like the modes in `Config/Match`
 
@@ -185,7 +190,7 @@ Nothing in Studio to edit: `Ui/Auras` makes them from `Config/Auras` (one soft g
 
 ## Kill feed: `StarterGui.KillFeed`
 Built by adamtoal, driven by `KillFeedController`. One line per `Eliminated`, newest on top, four at most, 5 seconds each. `Line` is the template.
-It sits under the player list (under its button on phones) and hides whenever the scoreboard does.
+It sits at the top right, where the player list is in the saloon (under the button on phones), and hides whenever the scoreboard does.
 
 ## Case models: `ReplicatedStorage.Assets.Cases`
 One Model per case, front facing -Z, middle at the origin. Every MeshPart has the attributes `Group` (what moves together: Back, Front,

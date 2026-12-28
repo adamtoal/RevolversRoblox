@@ -1,10 +1,9 @@
 --!strict
--- The player list on the right and the timer and team scores at the top (UI: adamtoal).
+-- The player list on the right in the saloon, and the timer and team scores at the top in a match (UI: adamtoal).
 -- Drives the hand-built StarterGui.Scoreboard; the look lives there.
--- During a round the list is split by team, in Free-for-All ranked by kills; otherwise everyone is in one list.
--- Levels show in the lobby only (player attribute Level, Config/Progress).
+-- In a match the list makes way for the board on Tab (MatchBoardController). Levels: player attribute Level, Config/Progress.
 -- In Free-for-All the top shows your own kills and those of the best other one.
--- Reads State, Mode, EndsAt, CowboysScore and SheriffsScore on ReplicatedStorage.Round, and each player's Team.
+-- Reads State, Mode, EndsAt, CowboysScore and SheriffsScore on ReplicatedStorage.Round.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,15 +16,14 @@ local Progress = require(Config:WaitForChild("Progress") :: ModuleScript) :: any
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
-local inLobby = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
+local MatchBoardController = require(script.Parent:WaitForChild("MatchBoardController") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.2 -- small screens: everything a bit bigger, and the list starts folded
 local PHONE_LIST_Y = 0.17 -- the list opens below its button there
 -- The list's layout, in pixels of the 1600x900 design.
 local WIDTH, HEIGHT = 232, 640 -- of the List frame everything is placed in
-local EDGE, HEADER, ROW, ROW_GAP, PANEL_GAP = 15, 40, 29, 5, 13
-local LEVEL_ROW, LEVEL_GAP = 34, 3 -- rows with a level badge
+local EDGE, HEADER, ROW, ROW_GAP = 15, 40, 34, 3
 local NAME_WIDTH = 0.64 -- of a row, next to a badge
 
 local ORDINALS = { "1st", "2nd" }
@@ -36,10 +34,7 @@ local round: any, gui: any, list: any
 local made: { Instance } = {}
 local phone, open = false, false
 
-local function inRound(): boolean
-	local state = round:GetAttribute("State")
-	return (state == "Playing" or state == "Ended") and not inLobby()
-end
+local inRound = MatchBoardController.inMatch
 
 -- Puts a frame at a design-pixel rect, keeping its corner and outline the size its attributes say.
 local function place(frame: any, x: number, y: number, width: number, height: number)
@@ -65,43 +60,25 @@ local function drawList()
 	for _, item in made do item:Destroy() end
 	table.clear(made)
 
-	local groups: { [string]: { Participants.Participant } } = { Cowboys = {}, Sheriffs = {}, Players = {} }
-	local split, ranked = inRound(), alone()
-	for _, who in Participants.all() do
-		local team = Participants.team(who)
-		if ranked and team then continue end
-		table.insert(split and team and groups[team] or groups.Players, who)
-	end
-	if ranked then groups.Alone = Standings.list() end
-
-	local y, width = EDGE, WIDTH - 2 * EDGE
-	local ROW, ROW_GAP = if split then ROW else LEVEL_ROW, if split then ROW_GAP else LEVEL_GAP
-	local function add(template: any): any
+	local members = table.clone(Participants.all())
+	table.sort(members, function(a, b) return Participants.displayName(a):lower() < Participants.displayName(b):lower() end)
+	local width, height = WIDTH - 2 * EDGE, HEADER + ROW_GAP + 3 + #members * (ROW + ROW_GAP)
+	local function add(template: any, x: number, y: number, w: number, h: number): any
 		local item = template:Clone()
 		item.Visible = true
 		table.insert(made, item)
+		place(item, x, y, w, h)
+		item.Parent = list
 		return item
 	end
-	for _, name in if ranked then { "Alone", "Players" } elseif split then { "Cowboys", "Sheriffs", "Players" } else { "Players" } do
-		local members = groups[name]
-		if name == "Players" and #members == 0 then continue end
-		if name ~= "Alone" then table.sort(members, function(a, b) return Participants.displayName(a):lower() < Participants.displayName(b):lower() end) end
-		local panel, header = add(gui.Templates.Panel), add(gui.Templates[name])
-		local height = HEADER + ROW_GAP + 3 + #members * (ROW + ROW_GAP)
-		place(panel, EDGE, y, width, height)
-		place(header, EDGE, y, width, HEADER)
-		panel.Parent, header.Parent = list, list
-		for i, player in members do
-			local row = add(gui.Templates[(if player == Players.LocalPlayer then "Own" else "") .. (if name == "Alone" then "PlaceRow" else "Row")])
-			if name == "Alone" then row.Place.Text, row.Kills.Text = tostring(Standings.place(player)), tostring(Standings.kills(player)) end
-			row.Label.Text = Participants.displayName(player)
-			if not split then showLevel(row, player) end
-			place(row, EDGE + 7, y + HEADER + ROW_GAP + 2 + (i - 1) * (ROW + ROW_GAP), width - 14, ROW)
-			row.Parent = list
-		end
-		y += height + PANEL_GAP
+	add(gui.Templates.Panel, EDGE, EDGE, width, height)
+	add(gui.Templates.Players, EDGE, EDGE, width, HEADER)
+	for i, player in members do
+		local row = add(gui.Templates[if player == Players.LocalPlayer then "OwnRow" else "Row"], EDGE + 7, EDGE + HEADER + ROW_GAP + 2 + (i - 1) * (ROW + ROW_GAP), width - 14, ROW)
+		row.Label.Text = Participants.displayName(player)
+		showLevel(row, player)
 	end
-	place(list.Back, 0, 0, WIDTH, y - PANEL_GAP + EDGE)
+	place(list.Back, 0, 0, WIDTH, height + 2 * EDGE)
 end
 
 local function drawScore()
@@ -134,7 +111,7 @@ local function fit()
 	gui.Score.Size = UDim2.fromScale(scoreSize.X * scale, scoreSize.Y * scale)
 	list.Position = UDim2.fromScale(list.Position.X.Scale, if phone then PHONE_LIST_Y else list:GetAttribute("DesignY"))
 	gui.PlayersButton.Visible = phone
-	list.Visible = open or not phone
+	list.Visible = (open or not phone) and not inRound()
 end
 
 function ScoreboardController.start()
@@ -145,6 +122,7 @@ function ScoreboardController.start()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- ours replaces Roblox's
 
 	buttonFx(gui.PlayersButton, function()
+		if inRound() then return MatchBoardController.switch() end
 		open = not open
 		fit()
 	end)
@@ -158,11 +136,7 @@ function ScoreboardController.start()
 	cover()
 
 	Participants.onAdded(function(who)
-		Participants.teamChanged(who):Connect(drawList)
 		who:GetAttributeChangedSignal("Level"):Connect(drawList)
-		for _, stat in { "RoundKills", "RoundDeaths" } do
-			who:GetAttributeChangedSignal(stat):Connect(function() if alone() then drawList() end end)
-		end
 		drawList()
 	end)
 	Players.ChildRemoved:Connect(drawList) -- PlayerRemoving is too early: they are still listed then
@@ -172,7 +146,7 @@ function ScoreboardController.start()
 	while true do
 		if inRound() ~= split then
 			split = not split
-			drawList()
+			fit()
 		end
 		drawScore()
 		task.wait(0.1)
