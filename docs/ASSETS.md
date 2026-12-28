@@ -57,6 +57,9 @@ IDs will go in one shared config module that vrzxc sets up.
 ## Characters: `ReplicatedStorage.Assets.Characters`
 `Cowboy` and `Sheriff`, finished and in Studio. Standard R15 rigs with identical body sizes, so hitboxes match.
 - **Using one:** clone it, name it after the player, set `player.Character`, then parent it to Workspace. Players' own avatars are not used.
+- New look since 2026-12-28. The pair before it is in `ServerStorage.OldCharacters`.
+- `Hat` can be hit, so it must keep its size and place (2.36 x 0.905 x 2.68) in every outfit. `Hat` and `HatBand` must keep their names (death animations).
+- After `MeshPart:ApplyMesh`, set `TextureID` again: it is cleared.
 - `Outfit` holds the hat, face, hair, boots and so on, each welded to one body part. They have `CanQuery`, `CanCollide` and `CanTouch` off,
   so rays pass through them and hit the body. Keep it that way: hats must not count as headshots.
 - The real `Head` is invisible on purpose (`Transparency = 1`) and is still the headshot hitbox. The visible head is `Outfit.Face`.
