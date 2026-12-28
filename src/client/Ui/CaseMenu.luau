@@ -19,11 +19,13 @@ local CaseCards = require(script.Parent:WaitForChild("CaseCards") :: ModuleScrip
 local CASES_WINDOW, INSIDE_WINDOW = Vector2.new(334, 648), Vector2.new(334, 554)
 local EDGE, GAP = 14, 13
 local CASE_TALL, HEAD_TALL, SKIN_TALL = 138, 40, 126
+local GET_STARS = "Get Stars"
 local GRAY = Color3.fromHex("9a9a9a")
 
 local CaseMenu = {}
 CaseMenu.case = "" -- the chosen case
 CaseMenu.count = 1 -- how many to open
+CaseMenu.getStars = function() end -- to the shop's Stars; HudController fills this in
 
 type Pressed = { choose: (string) -> (), open: (string, number) -> (), close: () -> () }
 local browse: any, canvas: any, templates: any
@@ -203,7 +205,14 @@ function CaseMenu.build(gui: any, whenPressed: Pressed)
 	buttonFx(canvas.Back, function() pressed.close() end)
 	buttonFx(canvas.BuyStars, function()
 		local missing = Cases.Cases[CaseMenu.case].Price.Stars - ((Players.LocalPlayer:GetAttribute("Stars") or 0) :: number)
-		if missing > 0 then CaseMenu.say(`You need {commas(missing)} more Stars`) else Remotes.get("BuyCase"):FireServer(CaseMenu.case) end
+		if missing <= 0 then
+			Remotes.get("BuyCase"):FireServer(CaseMenu.case)
+		elseif canvas.BuyStars.Top.Label.Text == GET_STARS then
+			CaseMenu.getStars()
+		else -- too few: says so, and the button now leads to more
+			CaseMenu.say(`You need {commas(missing)} more Stars`)
+			if Players.LocalPlayer:GetAttribute("PaidRandom") then canvas.BuyStars.Top.Label.Text = GET_STARS end
+		end
 	end)
 	buttonFx(canvas.BuyRobux, function() Remotes.get("BuyItem"):FireServer(CaseMenu.case) end) -- the exact chances are on screen next to it
 	Players.LocalPlayer:GetAttributeChangedSignal("PaidRandom"):Connect(refresh)

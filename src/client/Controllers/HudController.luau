@@ -64,8 +64,8 @@ local function soon(what: string): () -> ()
 	return function() say(`{what}: coming soon!`) end
 end
 
-local function openShop()
-	if root.Visible then ShopController.setOpen(true) else say("The shop is open in the lobby") end
+local function openShop(at: string?)
+	if root.Visible then ShopController.setOpen(true, at) else say("The shop is open in the lobby") end
 end
 
 -- From the Loadout, for something the player doesn't own yet: a death or an outfit is in the shop, a skin in the first case that holds it.
@@ -235,7 +235,7 @@ local function buildTopBar()
 	})
 	for i, name in { "Settings", "Shop" } do
 		local icon = Icon.new():setName(name):setLabel(name):setImage(root.Bar[name].Icon.Image):setOrder(i):align("Left"):oneClick()
-		icon:bindEvent("selected", if name == "Shop" then openShop else SettingsController.toggle)
+		icon:bindEvent("selected", if name == "Shop" then function() openShop() end else SettingsController.toggle)
 		topIcons[name] = icon
 	end
 end
@@ -276,13 +276,17 @@ function HudController.start()
 	buildKeys()
 	root.PlayRow.Face.Picture.Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=150&h=150`
 	buttonFx(root.PlayRow.Play, pressPlay)
-	buttonFx(root.Money.More, openShop)
+	buttonFx(root.Money.More, function() openShop("Stars") end)
+	CaseMenu.getStars = function()
+		CaseController.closeMenu()
+		ShopController.setOpen(true, "Stars")
+	end
 	buttonFx(root.Daily, pressDaily)
 	root.PlayRow.Invite.Activated:Connect(invite)
 	menuButton(root.Bar.Loadout, LoadoutController.openMenu)
 	menuButton(root.Bar.Cases, function() CaseController.openMenu() end)
 	menuButton(root.Bar.Quests, function() questsOpen = not root.Quests.Visible end)
-	menuButton(root.Bar.Shop, openShop)
+	menuButton(root.Bar.Shop, function() openShop() end)
 	menuButton(root.Bar.Settings, SettingsController.toggle)
 	menuButton(root.Bar.Ranked, soon("Ranked"))
 

@@ -45,7 +45,8 @@ won (`LoadoutService.owns`; the menus read `Shared/Owned`).
 - `BuyCase(caseId)`: one case for its price in Stars. Refused without an answer when the player has too few; the menu says how many are missing.
 - Robux (`BuyItem(id)`, `ShopService`): gives the case itself, like the other ways, so it opens and pays duplicates the same. Bundles give several.
 - Stars come from `ProgressService` (kills, matches, wins and quests; amounts in `Config/Progress`) and from duplicates.
-- Stars must stay earn-only. Selling Stars for Robux would make every case a paid random item (rules below).
+- Since 2026-12-28 Stars are also sold for Robux (user), which makes a case for Stars a paid random item too (rules below). Where those are restricted (`PaidRandom` false), Stars aren't sold,
+  and whoever ever bought some (`data.paidStars`) gets no case for Stars. Stars that were earned still buy cases there.
 
 ## The menu
 The Cases button under Loadout, or K. One case plays the whole opening; ×3 and ×5 play quick reels side by side, with Skip and
@@ -77,10 +78,10 @@ What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-
 Prices, what is in each case, final odds, Stars for duplicates, the cases' names.
 
 ## Before real purchases (Roblox rules, checked 2026-12-25)
-Built: chances before every Robux purchase, the PolicyService check, saved receipts, the 8 developer products (ids in `Product` in `Config/Cases` and
+Built: chances before every Robux purchase, the PolicyService check, saved receipts, the developer products (ids in `Product` in `Config/Cases` and
 `Config/Shop`; on sale at the placeholder prices, own icons since 2026-12-28; a price change must be made both there and on Roblox). Roblox's purchase window opens for the
 right product and price; in Studio it is a free test purchase, but pressing Buy in it hasn't been tested. Left: that, the maturity questionnaire, one real purchase.
-- Show every outcome's exact % before buying, for the skins that player can still win. Counts for Stars too if Stars can be bought with Robux.
+- Show every outcome's exact % before buying, for the skins that player can still win. Counts for Stars too, now that they can be bought.
 - `PolicyService:GetPolicyInfoForPlayerAsync`: no paid random items when `ArePaidRandomItemsRestricted`; no trading them unless `IsPaidItemTradingAllowed`.
 - Declare paid random items in the maturity questionnaire.
 - Rules: https://create.roblox.com/docs/production/monetization/paid-random-items

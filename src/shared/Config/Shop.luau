@@ -15,6 +15,14 @@ return table.freeze({
 		FrontierPack = table.freeze({ Case = "Outlaw", Count = 5, Robux = 499, Product = 3752483580 }),
 	}) :: { [string]: { Case: string, Count: number, Robux: number, Product: number } },
 
+	-- Stars for Robux (approved by adamtoal 2026-12-28). About what a case costs either way: 15 to 17 Stars per Robux.
+	Stars = table.freeze({
+		Handful = table.freeze({ Stars = 1000, Robux = 79, Product = 3754668087 }),
+		Sack = table.freeze({ Stars = 2500, Robux = 179, Product = 3754668246 }),
+		Strongbox = table.freeze({ Stars = 5500, Robux = 349, Product = 3754668275 }),
+		Vault = table.freeze({ Stars = 12000, Robux = 699, Product = 3754668303 }),
+	}) :: { [string]: { Stars: number, Robux: number, Product: number } },
+
 	-- Names of modules in Assets.Effects.DeathEffects. Each has one price: Robux or Stars.
 	Deaths = table.freeze({
 		Undertaker = table.freeze({ Robux = 399, Product = 3752483664 }),

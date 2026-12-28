@@ -58,6 +58,34 @@ local function at(scene: Scene, object: GuiObject, x: number, y: number, wide: n
 	object.Position, object.Size = UDim2.fromScale(x / scene.w, y / scene.h), UDim2.fromScale(wide / scene.w, tall / scene.h)
 end
 
+local coinImage = ""
+
+local function hoppers(s: Scene, n: number)
+	for i = 1, n do
+		s.move[i] = sprite(s.front, GLOW, WHITE)
+		s.move[i].Image, s.move[i].ImageRectSize, s.move[i].ImageRectOffset = coinImage, Vector2.zero, Vector2.zero
+	end
+end
+
+-- y: how high on the card the pile's top is. wide: how far from the middle they jump out.
+local function hop(s: Scene, t: number, y: number, wide: number)
+	for i, coin in ipairs(s.move) do
+		local beat = t * 0.55 + i * 0.618
+		local u, round = beat % 1 / 0.62, beat // 1 -- up and down, then a short rest
+		coin.Visible = u < 1
+		if u >= 1 then continue end
+		local from = ((round * 0.618 + i * 0.37) % 1 - 0.5) * wide
+		local spin, size = math.abs(math.cos(t * 6 + i)), 40 + i % 3 * 5
+		at(s, coin, s.w * (0.5 + from + from * 0.7 * u), s.h * (y - (0.13 + 0.03 * (i % 3)) * 4 * u * (1 - u)), size * math.max(spin, 0.12), size)
+		coin.ImageTransparency = math.clamp((math.abs(u - 0.5) - 0.42) / 0.08, 0, 1) -- comes out of the pile, not out of thin air
+	end
+end
+
+local function flicker(s: Scene, light: any, t: number, x: number, y: number, size: number)
+	at(s, light, s.w * x, s.h * y, size, size)
+	light.ImageTransparency = 0.5 + 0.12 * math.sin(t * 7 + x * 9) + 0.07 * math.sin(t * 11.3)
+end
+
 -- The big movers of each theme: made once, then placed every frame.
 local BUILD: { [string]: (Scene) -> () } = {
 	Hellfire = function(s)
@@ -130,6 +158,20 @@ local BUILD: { [string]: (Scene) -> () } = {
 	end,
 	Engineer = function(s) for i = 1, 8 do s.move[i] = sprite(s.back, GLOW, WHITE) end end, -- smoke
 	Prospector = function(s) s.move.lamp = sprite(s.front, GLOW, H("ffc860")) end,
+	-- The Star packs: Stars hop out of the pile and fall back in; fires and lanterns flicker.
+	Handful = function(s) hoppers(s, 1) end,
+	Sack = function(s)
+		hoppers(s, 3)
+		s.move.fire = sprite(s.front, GLOW, H("ff9a40"))
+	end,
+	Strongbox = function(s)
+		hoppers(s, 4)
+		s.move.left, s.move.right = sprite(s.front, GLOW, H("ffc060")), sprite(s.front, GLOW, H("ffc060"))
+	end,
+	Vault = function(s)
+		hoppers(s, 7)
+		s.move.door = sprite(s.front, GLOW, H("ffd880"))
+	end,
 }
 
 local function birds(s: Scene, t: number, speed: number, high: number, size: number, flap: number)
@@ -267,6 +309,22 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 		local size = 210 + 16 * math.sin(t * 7) + 10 * math.sin(t * 11.3)
 		at(s, s.move.lamp, s.w * 0.5, s.h * 0.41, size, size)
 		s.move.lamp.ImageTransparency = 0.42
+	end,
+	Handful = function(s, t) hop(s, t, 0.42, 0.12) end,
+	Sack = function(s, t)
+		hop(s, t, 0.38, 0.3)
+		flicker(s, s.move.fire, t, 0.165, 0.54, 120)
+	end,
+	Strongbox = function(s, t)
+		hop(s, t, 0.46, 0.42)
+		flicker(s, s.move.left, t, 0.12, 0.13, 110)
+		flicker(s, s.move.right, t + 2, 0.88, 0.13, 110)
+	end,
+	Vault = function(s, t)
+		hop(s, t, 0.5, 0.55)
+		local size = 250 + 20 * math.sin(t * 1.6)
+		at(s, s.move.door, s.w * 0.5, s.h * 0.24, size, size)
+		s.move.door.ImageTransparency = 0.68
 	end,
 }
 
@@ -549,6 +607,7 @@ end
 
 function ShopArt.build(gui: any)
 	sprites, swirl = gui:GetAttribute("Sprites"), gui:GetAttribute("Swirl")
+	coinImage = gui.Menu.Bar.Money.Coin.Image
 end
 
 return ShopArt

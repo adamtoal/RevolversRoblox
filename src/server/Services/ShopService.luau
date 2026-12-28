@@ -1,11 +1,12 @@
 --!strict
--- Sells what costs Robux (cases, bundles, deaths, outfits) and the deaths and outfits that cost Stars (all shop code: adamtoal). Cases for Stars: CaseService.
+-- Sells what costs Robux (cases, bundles, Stars, deaths, outfits) and the deaths and outfits that cost Stars (all shop code: adamtoal). Cases for Stars: CaseService.
 --   BuyItem(id) -> takes the Stars, or opens Roblox's own purchase window. Answered with Bought(id, problem?, test?).
 -- What was bought is only given in `receive`, when Roblox says it was paid, also if that was in another server or outside the
 --   game. The receipt is written into the player's data in the same step as what it gives and both are saved BEFORE Roblox is told
 --   it is done, so nothing is given twice or lost.
--- Cases for Robux are paid random items: never sold to a player whose country restricts them (attribute PaidRandom), who can
---   still get every case for Stars. Stars must stay impossible to buy (docs/CASES.md).
+-- Cases for Robux are paid random items, and so is a case for Stars that were bought: neither cases, bundles nor Stars are sold to a
+--   player whose country restricts them (attribute PaidRandom). They still get every case for Stars they earned. Whoever ever bought
+--   Stars (data.paidStars) gets no case for Stars while that attribute is off (CaseService).
 -- An item without a product yet (Config: Product = 0) can't be bought in the real game. In Studio it is given for free, through the same code.
 
 local HttpService = game:GetService("HttpService")
@@ -36,6 +37,10 @@ end
 local function give(player: Player, data: any, item: any)
 	if item.tab then
 		LoadoutService.unlock(player, item.tab, item.id)
+	elseif item.kind == "Stars" then
+		ProgressService.of(data).stars += item.count
+		data.paidStars = true
+		ProgressService.publish(player)
 	else
 		CaseService.give(player, data, item.case, item.count)
 	end
@@ -98,7 +103,7 @@ local function onBuyItem(player: Player, id: unknown)
 	end
 end
 
--- Whether cases may be sold to this player for Robux. Not until Roblox has said so.
+-- Whether cases, and Stars to get them with, may be sold to this player for Robux. Not until Roblox has said so.
 local function checkPolicy(player: Player)
 	player:SetAttribute("PaidRandom", false)
 	for attempt = 1, Shop.PolicyAttempts do
@@ -110,7 +115,7 @@ local function checkPolicy(player: Player)
 		task.wait(2 ^ attempt)
 		if player.Parent == nil then return end
 	end
-	warn(`[ShopService] no policy info for {player.Name}: no cases for Robux this session`)
+	warn(`[ShopService] no policy info for {player.Name}: no cases or Stars for Robux this session`)
 end
 
 function ShopService.start()

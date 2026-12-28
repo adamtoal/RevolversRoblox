@@ -1,5 +1,5 @@
 --!strict
--- Everything the shop sells, from Config/Cases and Config/Shop, by id (a case's, bundle's, death's or outfit's name; they are all different).
+-- Everything the shop sells, from Config/Cases and Config/Shop, by id (a case's, bundle's, Star pack's, death's or outfit's name; they are all different).
 -- product: the developer product that charges the Robux price; 0 until it exists (then Studio pretends to buy it: ShopService).
 
 local Config = script.Parent:WaitForChild("Config")
@@ -8,10 +8,10 @@ local Shop = require(Config:WaitForChild("Shop") :: ModuleScript) :: any
 
 export type Item = {
 	id: string,
-	kind: "Case" | "Bundle" | "Death" | "Outfit",
+	kind: "Case" | "Bundle" | "Stars" | "Death" | "Outfit",
 	tab: string?, -- where a Death or Outfit is in the Loadout: it is bought once and then owned
-	case: string?, -- what a Case or Bundle gives, and how many
-	count: number,
+	case: string?, -- what a Case or Bundle gives
+	count: number, -- how many of it; of a Star pack, the Stars
 	robux: number?,
 	stars: number?,
 	product: number,
@@ -35,6 +35,9 @@ for id, case in Cases.Cases do
 end
 for id, bundle in Shop.Bundles do
 	add({ id = id, kind = "Bundle", case = bundle.Case, count = bundle.Count, robux = bundle.Robux, product = bundle.Product })
+end
+for id, pack in Shop.Stars do
+	add({ id = id, kind = "Stars", count = pack.Stars, robux = pack.Robux, product = pack.Product })
 end
 for id, death in Shop.Deaths do
 	add({ id = id, kind = "Death", tab = "Eliminations", count = 1, robux = death.Robux, stars = death.Stars, product = death.Product or 0 })

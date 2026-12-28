@@ -474,6 +474,10 @@ function CaseController.openMenu(caseId: string?)
 	if caseId and caseId ~= CaseMenu.case then CaseMenu.choose(caseId) else showCase(CaseMenu.case) end
 end
 
+function CaseController.closeMenu()
+	if mode == "Menu" then enter("") end
+end
+
 -- One case the player owns, with everything.
 local function openOne(caseId: string)
 	enter("Case")

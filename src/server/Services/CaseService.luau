@@ -4,7 +4,7 @@
 --   CaseOpened(requestId, openings?, problem?). The roulette is just a show of that answer.
 -- Method "Owned", the only one, uses up cases the player has, one or several at once (Cases.OpenCounts), and can give
 --   duplicates, paid back in Stars.
--- Cases come from ClaimDailyCase (one free each UTC day), BuyCase (for Stars, which can only be earned) and Robux (ShopService,
+-- Cases come from ClaimDailyCase (one free each UTC day), BuyCase (for Stars) and Robux (ShopService,
 --   through CaseService.give). All change the player's data in one step without yielding, so what is paid and what is given
 --   are always saved together.
 -- requestId is made by the client, new for every opening. Sending the same one again gives the same result back, never a
@@ -172,6 +172,10 @@ local function onBuyCase(player: Player, caseId: unknown)
 	lastBuyAt[player] = now
 	local profile = PlayerDataService.get(player)
 	if profile == nil or not profile.saving then return end
+	if profile.data.paidStars and not player:GetAttribute("PaidRandom") then -- bought Stars, in a country where that makes this a paid random item
+		Remotes.get("Bought"):FireClient(player, caseId, "Restricted")
+		return
+	end
 	local progress, price = ProgressService.of(profile.data), Cases.Cases[caseId].Price.Stars
 	if progress.stars < price then return end
 	progress.stars -= price

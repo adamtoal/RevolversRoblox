@@ -3,7 +3,8 @@
 -- One long page; the tabs jump to a part of it. HudController opens it.
 -- The server decides every purchase (CaseService for a case that costs Stars, ShopService for the rest); this shows what came of it.
 -- Whatever holds a random skin shows its exact chances before it can be paid with Robux: a case in the Cases menu, a bundle in Menu.Confirm.
--- A player whose country restricts that (attribute PaidRandom) sees no Robux price on them.
+-- A player whose country restricts that (attribute PaidRandom) sees no Robux price on them, and no Stars for sale: that section is the last
+-- one on the page, so it is simply cut off.
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
@@ -34,7 +35,7 @@ local ShopOutfits = require(Ui:WaitForChild("ShopOutfits") :: ModuleScript) :: a
 local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 
-local SECTIONS = { "Featured", "Cases", "Bundles", "Outfits", "Deaths" }
+local SECTIONS = { "Featured", "Cases", "Bundles", "Outfits", "Deaths", "Stars" }
 local HIDE = { "Hud", "Scoreboard", "Crosshair", "KillEffects", "KillFeed", "MapVote", "EliminatedBy" }
 local WIDE, HIGH, BAR = 1600, 900, 104 -- the screen this was drawn on, and its top bar
 local SCROLL = 0.45 -- seconds to a section
@@ -57,6 +58,7 @@ local BEATS: { [string]: { any } } = { -- over an outfit's act: how many, what, 
 	rock = { 12, "dust", { Color3.fromHex("8a6a50"), Color3.fromHex("5c4334") }, 120, 380, -2.8, -0.3, 900, 0.72 },
 	gold = { 30, "star", STARS, 160, 520, -2.9, -0.24, 700, 0.7 },
 }
+local GET_STARS, GET_TIME = "Get Stars", 4 -- on a button that costs more than the player has, for so many seconds
 local GREY, PLAIN = Color3.fromHex("a8a8a8"), Color3.new(1, 1, 1)
 local PROBLEMS: { [string]: string } = {
 	NotLoaded = "Your data isn't loaded, so nothing was bought",
@@ -69,7 +71,7 @@ local PROBLEMS: { [string]: string } = {
 local ARRIVE: { [string]: any } = {
 	Hero = { 0, 0, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Outlaw = { -150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
 	DevilsDeal = { -90, 60, 0.92 }, FrontierPack = { 90, 60, 0.92 }, Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
-	BoneRider = { 0, 130, 0.96 }, StarRider = { 0, -120, 0.9 }, Vaquero = { 0, 0, 0.72 }, RodeoStar = { 130, -50, 0.94 }, Bandit = { -150, 0, 0.96 }, BountyHunter = { 0, 0, 1.12 }, Engineer = { 160, 0, 0.94 }, Prospector = { 0, 100, 0.88 },
+	BoneRider = { 0, 130, 0.96 }, StarRider = { 0, -120, 0.9 }, Vaquero = { 0, 0, 0.72 }, RodeoStar = { 130, -50, 0.94 }, Handful = { 0, 90, 0.94 }, Sack = { 0, 0, 0.75 }, Strongbox = { 0, -90, 0.94 }, Vault = { 130, 0, 0.94 }, Bandit = { -150, 0, 0.96 }, BountyHunter = { 0, 0, 1.12 }, Engineer = { 160, 0, 0.94 }, Prospector = { 0, 100, 0.88 },
 }
 
 local ShopController = {}
@@ -95,6 +97,7 @@ local dressers: { () -> () } = {}
 local places: { [string]: { button: any, top: any } } = {} -- where each item is sold
 local confirming: string? = nil -- the bundle in the Confirm window
 local starsShown = 0
+local refused = false -- the purchase that is running was turned down
 
 local function commas(n: number): string
 	return (tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
@@ -106,6 +109,14 @@ end
 
 ---------------------------------------------------------------- page and tabs
 
+local function mayBuyRandom(): boolean
+	return player:GetAttribute("PaidRandom") == true
+end
+
+local function shownSections(): number
+	return if mayBuyRandom() then #SECTIONS else #SECTIONS - 1
+end
+
 local function fit()
 	local size = menu.AbsoluteSize
 	if size.X <= 0 then return end
@@ -113,7 +124,11 @@ local function fit()
 	local tall = BAR * unit
 	bar.Size = UDim2.new(1, 0, 0, tall)
 	page.Position, page.Size = UDim2.new(0.5, -WIDE * unit / 2, 0, tall), UDim2.new(0, WIDE * unit, 1, -tall)
-	page.CanvasSize = UDim2.fromOffset(0, page:GetAttribute("Tall") * unit)
+	local all = page:GetAttribute("Tall") :: number
+	page.CanvasSize = UDim2.fromOffset(0, (if mayBuyRandom() then all else page:GetAttribute("TallNoStars")) * unit)
+	page.List.Size = UDim2.new(1, 0, 0, all * unit)
+	bar.Tabs.Stars.Visible, bar.Money.More.Visible = mayBuyRandom(), mayBuyRandom()
+	for _, object in page.List:GetChildren() do if object.Name:find("^Stars") or object:GetAttribute("Kind") == "Stars" then object.Visible = mayBuyRandom() end end
 	page.ScrollBarThickness = math.ceil(8 * unit)
 	for _, d in page:GetDescendants() do if d.Name == "Rim" and d:IsA("ImageLabel") then d.SliceScale = 0.5 * unit end end
 	-- Next to Roblox's own buttons in the top left corner, clear of a notch.
@@ -152,6 +167,7 @@ local function jump(name: string)
 	CaseSounds.play("Tab")
 	local last = page.AbsoluteCanvasSize.Y - page.AbsoluteWindowSize.Y
 	if scrolling then scrolling:Cancel() end
+	GuiService.SelectedObject = nil
 	local move = TweenService:Create(page, TweenInfo.new(SCROLL, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { CanvasPosition = Vector2.new(0, math.clamp(sectionTop(name), 0, math.max(last, 0))) })
 	scrolling = move
 	move:Play()
@@ -160,14 +176,14 @@ local function jump(name: string)
 end
 
 local function step(by: number) -- one section on or back
-	jump(SECTIONS[math.clamp((table.find(SECTIONS, section) or 1) + by, 1, #SECTIONS)])
+	jump(SECTIONS[math.clamp((table.find(SECTIONS, section) or 1) + by, 1, shownSections())])
 end
 
 local function followScroll()
 	if scrolling then return end
 	local y, now = page.CanvasPosition.Y, SECTIONS[1]
-	for _, name in SECTIONS do if sectionTop(name) - y < 300 * unit then now = name end end
-	if y + page.AbsoluteWindowSize.Y > page.AbsoluteCanvasSize.Y - 8 then now = SECTIONS[#SECTIONS] end
+	for i = 1, shownSections() do if sectionTop(SECTIONS[i]) - y < 300 * unit then now = SECTIONS[i] end end
+	if y + page.AbsoluteWindowSize.Y > page.AbsoluteCanvasSize.Y - 8 then now = SECTIONS[shownSections()] end
 	mark(now)
 end
 
@@ -243,13 +259,12 @@ local function shake(object: GuiObject)
 	end)
 end
 
-local function flyStars(to: GuiObject)
-	local from = bar.Money.Coin
+local function flyStars(from: GuiObject, to: GuiObject)
 	local a, b = from.AbsolutePosition + from.AbsoluteSize / 2 - menu.AbsolutePosition, to.AbsolutePosition + to.AbsoluteSize / 2 - menu.AbsolutePosition
 	for i = 1, 8 do
 		task.delay(i * 0.045, function()
 			local coin = Instance.new("ImageLabel")
-			coin.BackgroundTransparency, coin.Image, coin.AnchorPoint, coin.ZIndex = 1, from.Image, Vector2.new(0.5, 0.5), 20
+			coin.BackgroundTransparency, coin.Image, coin.AnchorPoint, coin.ZIndex = 1, bar.Money.Coin.Image, Vector2.new(0.5, 0.5), 20
 			coin.Size, coin.Position, coin.Parent = UDim2.fromOffset(44 * unit, 44 * unit), UDim2.fromOffset(a.X, a.Y), menu
 			local move = TweenService:Create(coin, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(b.X, b.Y), Rotation = 300 })
 			move.Completed:Once(function() coin:Destroy() end)
@@ -292,20 +307,28 @@ end
 local function payStars(price: number, button: any, top: any, ask: () -> (), has: () -> boolean): boolean
 	if buying then return false end
 	if stars() < price then
+		if button.Top.Label.Text == GET_STARS then
+			jump("Stars")
+			return false
+		end
 		shake(button)
 		shake(bar.Money)
 		ShopController.say(`You need {commas(price - stars())} more Stars`)
+		if mayBuyRandom() then -- for a moment the button leads to more
+			write(button, GET_STARS, false)
+			task.delay(GET_TIME, dressAll)
+		end
 		return false
 	end
-	buying = button
+	buying, refused = button, false
 	local asked = os.clock()
 	ask()
-	while not has() and os.clock() - asked < Shop.AnswerWait do task.wait() end
+	while not has() and not refused and os.clock() - asked < Shop.AnswerWait do task.wait() end
 	local worked = has()
 	if not worked then
-		ShopController.say("That didn't work. Try again")
+		if not refused then ShopController.say("That didn't work. Try again") end
 	elseif isOpen then
-		flyStars(button)
+		flyStars(bar.Money.Coin, button)
 		task.wait(0.5)
 		write(button, "Yours!", false)
 		sparkle(button, top)
@@ -314,10 +337,6 @@ local function payStars(price: number, button: any, top: any, ask: () -> (), has
 	buying = nil
 	dressAll()
 	return worked
-end
-
-local function mayBuyRandom(): boolean
-	return player:GetAttribute("PaidRandom") == true
 end
 
 local function setCase(button: any, caseId: string, top: any)
@@ -406,17 +425,19 @@ end
 -- The server's answer to BuyItem, or something bought earlier or outside the game that arrives now.
 local function onBought(id: string, problem: string?, test: boolean?)
 	if problem then
+		refused = true
 		ShopController.say(PROBLEMS[problem] or "That didn't work. Try again")
 		return
 	end
 	local item, place = Products.items[id], places[id]
 	if confirming == id then closeConfirm() end
-	local what = if item.tab then `{page.List[id].ItemName.Text} is yours` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
+	local what = if item.tab then `{page.List[id].ItemName.Text} is yours` elseif item.kind == "Stars" then `You got {commas(item.count)} Stars` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
 	ShopController.say(what .. (if test then " (test, no Robux paid)" else "!"))
 	if isOpen and place and buying == nil then
 		buying = place.button
 		write(place.button, "Yours!", false)
 		sparkle(place.button, place.top)
+		if item.kind == "Stars" then flyStars(place.button, bar.Money.Coin) end
 		task.wait(1.3)
 		buying = nil
 		dressAll()
@@ -428,6 +449,16 @@ end
 local function setPrice(amount: number)
 	starsShown = amount
 	bar.Money.Label.Text = commas(math.round(amount))
+end
+
+-- For a controller: the first buy button of the section on screen. Roblox scrolls to what is selected, so it must not be one elsewhere.
+local function firstBuy(): any
+	local first: any = nil
+	for _, card in cards do
+		if card.buy == nil or card.frame:GetAttribute("Section") ~= section then continue end
+		if first == nil or card.home.Y.Scale < first.home.Y.Scale - 0.001 or (card.home.Y.Scale < first.home.Y.Scale + 0.001 and card.home.X.Scale < first.home.X.Scale) then first = card end
+	end
+	return if first then first.buy else slides[slide].frame.Inner.Buy
 end
 
 local function render(dt: number)
@@ -445,7 +476,7 @@ local function render(dt: number)
 		end
 	end
 	UserInputService.MouseBehavior, UserInputService.MouseIconEnabled = Enum.MouseBehavior.Default, true
-	if GuiService.SelectedObject == nil and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = slides[slide].frame.Inner.Buy end
+	if GuiService.SelectedObject == nil and scrolling == nil and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = firstBuy() end
 	followScroll()
 	if starsShown ~= stars() then setPrice(if math.abs(stars() - starsShown) < 2 then stars() else starsShown + (stars() - starsShown) * (1 - math.exp(-7 * dt))) end
 
@@ -457,8 +488,8 @@ local function render(dt: number)
 	for i, card in cards do
 		local frame = card.frame
 		local position, size = frame.AbsolutePosition, frame.AbsoluteSize
-		local y = top - page.CanvasPosition.Y + card.home.Y.Scale * page.AbsoluteCanvasSize.Y -- where it belongs, also while it is still arriving
-		local on = y < bottom and y + size.Y > top
+		local y = top - page.CanvasPosition.Y + card.home.Y.Scale * page.List.AbsoluteSize.Y -- where it belongs, also while it is still arriving
+		local on = y < bottom and y + size.Y / frame.UIScale.Scale > top -- its full size: it may still be small
 		if on and card.waiting then
 			card.waiting = false
 			local wait = if calm then 0 else (frame:GetAttribute("Column") or 0) * 0.07
@@ -504,6 +535,7 @@ end
 -- at: the section to start in
 function ShopController.setOpen(open: boolean, at: string?)
 	if open == isOpen or gui == nil then return end
+	if at == "Stars" and not mayBuyRandom() then at = nil end
 	isOpen = open
 	menuInput.Enabled, menu.Visible = open, open
 	GuiService.TouchControlsEnabled = not open
@@ -596,6 +628,9 @@ function ShopController.start()
 			card.pile = frame.Pile
 			frame.Amount.Text = "×" .. Shop.Bundles[id].Count
 			setBundle(frame.Buy, id)
+		elseif kind == "Stars" then
+			frame.Amount.Label.Text = commas(Shop.Stars[id].Stars)
+			setBuy(frame.Buy, function() return RobuxPrice.text(id), false end, function() Remotes.get("BuyItem"):FireServer(id) end)
 		elseif kind == "Outfit" then
 			outfits += 1
 			local teams = frame.Teams
@@ -636,12 +671,14 @@ function ShopController.start()
 	dressAll()
 	RobuxPrice.changed:Connect(dressAll)
 	player.AttributeChanged:Connect(function(name: string)
+		if name == "PaidRandom" then fit() end
 		if name == "PaidRandom" or name == "EquippedEliminations" or name == "EquippedCharacters" or name == "OwnedVersion" then dressAll() end
 	end)
 	Remotes.get("Bought").OnClientEvent:Connect(onBought)
 
 	buttonFx(hero.Prev, function() arrow(-1) end)
 	buttonFx(hero.Next, function() arrow(1) end)
+	buttonFx(bar.Money.More, function() jump("Stars") end)
 	buttonFx(bar.Back, function() ShopController.setOpen(false) end)
 	for _, name in SECTIONS do
 		local tab = bar.Tabs[name]
