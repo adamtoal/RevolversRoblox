@@ -56,13 +56,13 @@ local function check()
 	end
 	if count <= reportedCount then return end
 	reportedCount = count -- only ever rises, so a rollback and replay never reports twice
-	local muzzle = Revolver.muzzle(character)
+	local muzzle = Revolver.origin(character)
 	if muzzle == nil then return end
 	Remotes.get("ShotReport"):FireServer({
 		spawnIndex = character:GetAttribute("SpawnIndex") or 0,
 		shotCount = count,
 		fireTime = Workspace:GetServerTimeNow(),
-		origin = muzzle.WorldPosition,
+		origin = muzzle,
 		views = views(),
 	})
 end

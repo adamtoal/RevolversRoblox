@@ -10,4 +10,15 @@ return table.freeze({
 	RollBackward = "rbxassetid://131215033140776", -- first person, rolling backward; same length as RollForward
 	DodgeLeft = "rbxassetid://135403957001086",
 	DodgeRight = "rbxassetid://96838673077147",
+	-- Showing off the gun on every spawn in a match: a random one, never the same twice in a row (SpawnService).
+	-- Length in seconds, as made in tools/spawn_moves.luau. All end in the Hold pose.
+	SpawnLead = 0.35, -- seconds it waits on its first frame, so nobody misses the start while the character loads in
+	Spawn = table.freeze({
+		{ Name = "Quick Draw", Id = "rbxassetid://106627135553946", Length = 0.8 },
+		{ Name = "Twirl", Id = "rbxassetid://80887135684899", Length = 1.3 },
+		{ Name = "Toss", Id = "rbxassetid://105362875897290", Length = 1.3 },
+		{ Name = "Cylinder Check", Id = "rbxassetid://127441854417168", Length = 1.35 },
+		{ Name = "Outlaw Spin", Id = "rbxassetid://72874214874988", Length = 1.25 },
+		{ Name = "Barrel Up", Id = "rbxassetid://96237399525663", Length = 1.15 },
+	}),
 })

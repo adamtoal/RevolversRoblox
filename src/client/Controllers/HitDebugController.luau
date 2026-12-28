@@ -56,9 +56,8 @@ worldParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local function reportShot(character: Model, root: BasePart, count: number)
 	local direction = root:GetAttribute("ShotDirection")
-	local muzzle = Revolver.muzzle(character)
-	if typeof(direction) ~= "Vector3" or muzzle == nil then return end
-	local origin = muzzle.WorldPosition
+	local origin = Revolver.origin(character)
+	if typeof(direction) ~= "Vector3" or origin == nil then return end
 	local now = Workspace:GetServerTimeNow()
 
 	-- Against the boxes as drawn here: what you aimed at.

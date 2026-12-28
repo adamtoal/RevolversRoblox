@@ -177,8 +177,7 @@ local function update(deltaTime: number)
 	local screen = if centreAim then camera.ViewportSize / 2 else UserInputService:GetMouseLocation()
 	CameraController.aimScreenPosition = screen
 	local ray = camera:ViewportPointToRay(screen.X, screen.Y)
-	local muzzleAttachment = Revolver.muzzle(character)
-	local muzzle = if muzzleAttachment then muzzleAttachment.WorldPosition else origin
+	local muzzle = Revolver.origin(character) or origin
 	-- Find what the crosshair points at, skipping anything not in front of the gun (a wall between your
 	-- face and the barrel, even at an angle): such hits are passed through and the ray continues.
 	local start = ray.Origin

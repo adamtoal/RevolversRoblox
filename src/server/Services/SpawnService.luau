@@ -11,6 +11,7 @@ local Teams = game:GetService("Teams")
 local Workspace = game:GetService("Workspace")
 
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
+local Animations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
 local Match = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
@@ -27,6 +28,7 @@ local SPAWN_CHOICES = 3
 local SpawnService = {}
 
 local spawnCounts: { [Participants.Participant]: number } = {} -- cleared on leave (not weak: Roblox can drop Instance keys early)
+local lastMove: { [Participants.Participant]: number } = {} -- index in Animations.Spawn; cleared on leave
 local lastPlayAt: { [Player]: number } = {} -- cleared on leave
 local leftTeam: { [Player]: string } = {} -- of a match someone walked out of: they can only come back on that side. Until the next match
 local random = Random.new()
@@ -162,6 +164,14 @@ function SpawnService.spawn(player: Participants.Participant)
 	character.Name = player.Name
 	if Participants.isBot(player) then (character:FindFirstChildOfClass("Humanoid") :: Humanoid).DisplayName = Participants.displayName(player) end
 	character:SetAttribute("Armed", armed)
+	-- How they show off the gun as they appear (Config/Animations.Spawn): any but their last one.
+	if armed then
+		local last = lastMove[player]
+		local move = random:NextInteger(1, #Animations.Spawn - (if last then 1 else 0))
+		if last and move >= last then move += 1 end
+		lastMove[player] = move
+		character:SetAttribute("SpawnMove", move)
+	end
 	-- Counts this player's spawns, so a shot ID (player, spawn, ShotCount) never repeats after a respawn.
 	spawnCounts[player] = (spawnCounts[player] or 0) + 1
 	character:SetAttribute("SpawnIndex", spawnCounts[player])
@@ -263,6 +273,7 @@ function SpawnService.start()
 	Players.PlayerAdded:Connect(onPlayer)
 	Participants.onRemoved(function(who)
 		spawnCounts[who] = nil
+		lastMove[who] = nil
 		lastPlayAt[who], leftTeam[who] = nil, nil
 	end)
 	for _, player in Players:GetPlayers() do

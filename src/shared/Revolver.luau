@@ -6,6 +6,54 @@ local Workspace = game:GetService("Workspace")
 
 local Revolver = {}
 
+-- The Hold animation's arm (degrees up at the shoulder, elbow and wrist).
+local HOLD = { RightUpperArm = 65, RightLowerArm = 36, RightHand = -6 }
+local ARM = {
+	{ "RightUpperArm", "UpperTorso", "RightShoulderRigAttachment" },
+	{ "RightLowerArm", "RightUpperArm", "RightElbowRigAttachment" },
+	{ "RightHand", "RightLowerArm", "RightWristRigAttachment" },
+}
+local SPAWN_MOVE_SETTLE = 0.1 -- seconds after a spawn move before the gun's real position counts again
+
+-- Where the Hold pose puts the arm parts and the gun's Frame, relative to the UpperTorso.
+function Revolver.held(character: Model): { [string]: CFrame }?
+	local pose: { [string]: CFrame } = { UpperTorso = CFrame.identity }
+	for _, joint in ARM do
+		local parent, part = character:FindFirstChild(joint[2]), character:FindFirstChild(joint[1])
+		local from = parent and parent:FindFirstChild(joint[3]) :: Attachment?
+		local to = part and part:FindFirstChild(joint[3]) :: Attachment?
+		if from == nil or to == nil then return nil end
+		pose[joint[1]] = pose[joint[2]] * from.CFrame * CFrame.Angles(math.rad(HOLD[joint[1]]), 0, 0) * to.CFrame:Inverse()
+	end
+	local hand, revolver = character:FindFirstChild("RightHand"), character:FindFirstChild("Revolver")
+	local frame = revolver and revolver:FindFirstChild("Frame")
+	local grip = hand and hand:FindFirstChild("RightGripAttachment") :: Attachment?
+	local gunGrip = frame and frame:FindFirstChild("Grip") :: Attachment?
+	if grip == nil or gunGrip == nil then return nil end
+	pose.Frame = pose.RightHand * grip.CFrame * gunGrip.CFrame:Inverse()
+	return pose
+end
+
+-- Is the gun being spun or tossed after a spawn (Simulation/Combat)?
+function Revolver.showingOff(character: Model, settle: number?): boolean
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local endsAt = root and root:GetAttribute("SpawnMoveEnds")
+	return typeof(endsAt) == "number" and time() < endsAt + (settle or 0)
+end
+
+-- Where a shot starts right now: the barrel's tip, or where it would be if the gun is still being shown off after a
+-- spawn, so a shot in the middle of a spin goes exactly where it always does.
+function Revolver.origin(character: Model?): Vector3?
+	local muzzle = Revolver.muzzle(character)
+	if character == nil or muzzle == nil then return nil end
+	if Revolver.showingOff(character, SPAWN_MOVE_SETTLE) then
+		local torso = character:FindFirstChild("UpperTorso") :: BasePart?
+		local held = Revolver.held(character)
+		if torso and held then return (torso.CFrame * held.Frame * muzzle.CFrame).Position end
+	end
+	return muzzle.WorldPosition
+end
+
 -- The barrel's tip: where shots start.
 function Revolver.muzzle(character: Model?): Attachment?
 	local revolver = character and character:FindFirstChild("Revolver")
@@ -17,10 +65,9 @@ end
 -- (a wall or corner between the body and the muzzle), the shot hits that surface instead.
 -- `params` must already exclude the shooter. Third result: true if the gun was clipping into something.
 function Revolver.cast(character: Model, direction: Vector3, range: number, params: RaycastParams): (Vector3?, RaycastResult?, boolean)
-	local muzzle = Revolver.muzzle(character)
+	local origin = Revolver.origin(character)
 	local torso = character:FindFirstChild("UpperTorso") :: BasePart?
-	if muzzle == nil or torso == nil then return nil, nil, false end
-	local origin = muzzle.WorldPosition
+	if origin == nil or torso == nil then return nil, nil, false end
 
 	local clipped = Workspace:Raycast(torso.Position, origin - torso.Position, params)
 	if clipped then

@@ -324,7 +324,7 @@ end
 -- Every frame of a fight: the gun follows where it thinks the target is, plus its mistake; then the trigger.
 function Brain.shoot(self: Brain, character: Model, root: BasePart, known: Known, dt: number)
 	local now, skill = os.clock(), self.skill
-	local muzzle = Revolver.muzzle(character)
+	local muzzle = Revolver.origin(character)
 	local body = rootOf(known.character)
 	if muzzle == nil or body == nil then return end
 
@@ -343,7 +343,7 @@ function Brain.shoot(self: Brain, character: Model, root: BasePart, known: Known
 	self.mistake = self.mistake:Lerp(self.mistakeGoal, 1 - math.exp(-6 * dt))
 	local size = skill.AimError * (1 + (skill.FirstError - 1) * math.exp(-(now - self.targetAt) / skill.Settle))
 
-	local from = muzzle.WorldPosition
+	local from = muzzle
 	local straight = CFrame.lookAt(from, believed)
 	local wanted = (straight * CFrame.Angles(math.rad(self.mistake.Y * size), math.rad(self.mistake.X * size), 0)).LookVector
 	self.aim = Walker.turn(self.aim, wanted, skill.TurnRate, dt)

@@ -23,6 +23,12 @@ local holdAnimation = Instance.new("Animation")
 holdAnimation.AnimationId = Animations.Hold
 local fireAnimation = Instance.new("Animation")
 fireAnimation.AnimationId = Animations.Fire
+local spawnAnimations: { Animation } = {}
+for i, move in Animations.Spawn do
+	local animation = Instance.new("Animation")
+	animation.AnimationId = move.Id
+	spawnAnimations[i] = animation
+end
 
 -- Never keep a track between steps: a rollback can replace it. Look it up each step.
 local function getTrack(animator: Animator, animation: Animation, priority: Enum.AnimationPriority?): AnimationTrack
@@ -34,6 +40,32 @@ local function getTrack(animator: Animator, animation: Animation, priority: Enum
 		end
 	end
 	return track
+end
+
+-- Showing off the gun after a spawn, with the move SpawnService picked. Only for looks: it never delays anything, a shot
+-- or a roll ends it, and shots don't start from the spinning gun meanwhile (Revolver.origin).
+local function simulateSpawnMove(character: Instance, root: BasePart, animator: Animator, shot: boolean)
+	local index = character:GetAttribute("SpawnMove")
+	local move = Animations.Spawn[index]
+	if move == nil then return end
+	local now = time()
+	local endsAt = root:GetAttribute("SpawnMoveEnds") or now + Animations.SpawnLead + move.Length
+	local rolling = now < (root:GetAttribute("AbilityEndsAt") or 0)
+	if now < endsAt then
+		local track = getTrack(animator, spawnAnimations[index], Enum.AnimationPriority.Action2)
+		if shot or rolling then
+			endsAt = now
+			track:Stop(if shot then 0 else 0.1)
+		else
+			local at = move.Length - (endsAt - now)
+			if not track.IsPlaying then
+				track:Play(0)
+				track.TimePosition = math.max(0, at)
+			end
+			track:AdjustSpeed(if at < 0 then 0 else 1)
+		end
+	end
+	root:SetAttribute("SpawnMoveEnds", endsAt)
 end
 
 local function simulateFire(humanoid: Humanoid, root: BasePart, context: Instance, animator: Animator)
@@ -80,7 +112,9 @@ function group.SimulatePlayer(_player: any, humanoid: Humanoid, root: BasePart, 
 			hold:Play()
 		end
 	end
+	local shots = root:GetAttribute("ShotCount")
 	simulateFire(humanoid, root, context, animator)
+	simulateSpawnMove(character, root, animator, root:GetAttribute("ShotCount") ~= (shots or 0))
 end
 
 return group

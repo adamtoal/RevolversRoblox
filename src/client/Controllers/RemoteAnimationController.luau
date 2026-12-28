@@ -5,10 +5,12 @@
 -- Visual only, outside the simulation. Driven by what this client can see of each character:
 --   running, idle, jumping and falling from how the character moves (speeds the run up to match);
 --   the revolver Hold pose while it carries a revolver;
+--   the spawn move (SpawnMove, SpawnMoveEnds);
 --   roll, double jump and Fire from the attributes the simulation writes on the HumanoidRootPart
 --   (AbilityEndsAt + RollAnimation, DoubleJumpUsed, ShotCount).
 -- Locomotion animations come from the character's own Animate script, so Adam's run animation is used.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -34,6 +36,7 @@ type Watched = {
 	lastPosition: Vector3,
 	speed: number,
 	locomotion: AnimationTrack?,
+	spawnMove: AnimationTrack?,
 	connections: { RBXScriptConnection },
 }
 
@@ -102,6 +105,7 @@ local function watch(character: Model)
 		lastPosition = root.Position,
 		speed = 0,
 		locomotion = nil,
+		spawnMove = nil,
 		connections = {},
 	}
 	watched[character] = w
@@ -183,6 +187,23 @@ local function update(deltaTime: number)
 		if hold and not hold.IsPlaying then
 			hold:Play()
 		end
+
+		-- Showing off the gun after a spawn, from where it is by now; a shot or a roll cuts it short.
+		local move = Animations.Spawn[character:GetAttribute("SpawnMove")]
+		local left = ((w.root:GetAttribute("SpawnMoveEnds") :: number?) or 0) - time()
+		if w.spawnMove == nil and hold and move and left > 0 then
+			local t = track(w, move.Id, Enum.AnimationPriority.Action2)
+			if t then
+				t:Play(0)
+				t.TimePosition = math.max(0, move.Length - left)
+				w.spawnMove = t
+			end
+		elseif w.spawnMove and w.spawnMove.IsPlaying and (left <= 0 or dead) then
+			w.spawnMove:Stop(if dead then 0 else 0.1)
+		end
+		if w.spawnMove and move then
+			w.spawnMove:AdjustSpeed(if left > move.Length then 0 else 1)
+		end
 	end
 end
 
@@ -190,6 +211,14 @@ end
 RemoteAnimationController.watch = watch
 
 function RemoteAnimationController.start()
+	-- Spawn moves are short: have them ready before the first one plays.
+	task.spawn(function()
+		local list = {}
+		for _, move in Animations.Spawn do
+			table.insert(list, animation(move.Id))
+		end
+		ContentProvider:PreloadAsync(list)
+	end)
 	RunService.Heartbeat:Connect(update)
 end
 

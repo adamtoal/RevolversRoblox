@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
+local Revolver = require(Config.Parent:WaitForChild("Revolver") :: ModuleScript) :: any
 
 -- How fast the sway blends between "follow the arm fully" (while Fire plays) and FirstPersonSway.
 local RECOIL_BLEND_SPEED = 12
@@ -105,6 +106,18 @@ local function build(character: Model): boolean
 	return true
 end
 
+-- The standing pose to begin with, from the Hold pose: a new character starts with a spawn move, which isn't it.
+local function startRest(character: Model, head: BasePart)
+	local torso = character:FindFirstChild("UpperTorso")
+	local held = Revolver.held(character)
+	local neck, headNeck = torso and torso:FindFirstChild("NeckRigAttachment") :: Attachment?, head:FindFirstChild("NeckRigAttachment") :: Attachment?
+	if held == nil or neck == nil or headNeck == nil then return end
+	local headFromTorso = (neck.CFrame * headNeck.CFrame:Inverse()).Position
+	for _, item in tracked do
+		rest[item.source] = CFrame.new(-headFromTorso) * held[item.source.Name]
+	end
+end
+
 -- The local player just fired: show the Fire animation's recoil fully while it plays.
 function Viewmodel.fired()
 	recoilUntil = os.clock() + Combat.FireAnimationLength
@@ -145,18 +158,21 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	local abilityEndsAt = root:GetAttribute("AbilityEndsAt")
 	local rolling = typeof(abilityEndsAt) == "number" and time() < abilityEndsAt + ROLL_SETTLE
 	local ease = 1 - math.exp(-Camera.FirstPersonSwaySmoothing * deltaTime)
-	local followTarget = if rolling then 0 elseif os.clock() < recoilUntil then 1 else Camera.FirstPersonSway
+	local showingOff = Revolver.showingOff(character)
+	if showingOff then follow = 1 end -- the whole spawn move, from its first frame
+	local followTarget = if rolling then 0 elseif showingOff or os.clock() < recoilUntil then 1 else Camera.FirstPersonSway
 	follow += (followTarget - follow) * (1 - math.exp(-RECOIL_BLEND_SPEED * deltaTime))
 
 	-- Pose of each tracked part relative to the body: head position, character's facing. Looking up/down
 	-- or turning changes the camera but not this, so the arm stays put on screen.
 	local body = CFrame.new(head.Position) * root.CFrame.Rotation
+	if next(rest) == nil then startRest(character, head) end
 	local shown: { CFrame } = {}
 	local handPose: CFrame? = nil
 	for i, item in tracked do
 		local current = body:ToObjectSpace(item.source.CFrame)
 		local pose = rest[item.source] or current
-		if standing and not rolling and os.clock() >= recoilUntil then
+		if standing and not rolling and not showingOff and os.clock() >= recoilUntil then
 			-- Standing: ease toward the live pose (settles back after moving). Moving, rolling or recoiling: keep it.
 			pose = pose:Lerp(current, ease)
 		end

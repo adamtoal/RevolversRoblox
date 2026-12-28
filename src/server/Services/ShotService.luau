@@ -225,7 +225,7 @@ end
 local function onShot(player: Participants.Participant, character: Model, root: BasePart, count: number)
 	local direction = root:GetAttribute("ShotDirection")
 	if not Validate.direction(direction) then return end
-	local muzzle = Revolver.muzzle(character)
+	local muzzle = Revolver.origin(character)
 	local torso = character:FindFirstChild("UpperTorso") :: BasePart?
 	if muzzle == nil or torso == nil then return end
 	local key = shotKey(player, character:GetAttribute("SpawnIndex") or 0, count)
@@ -236,7 +236,7 @@ local function onShot(player: Participants.Participant, character: Model, root: 
 		direction = (direction :: Vector3).Unit,
 		detectedAt = Workspace:GetServerTimeNow(),
 		detectedClock = os.clock(),
-		muzzle = muzzle.WorldPosition,
+		muzzle = muzzle,
 		torso = torso.Position,
 		inAir = MedalService.inAir(character),
 		rolled = MedalService.rolled(character),
