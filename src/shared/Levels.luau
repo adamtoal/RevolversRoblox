@@ -16,4 +16,9 @@ function Levels.of(xp: number): (number, number, number)
 	return level, xp, needed
 end
 
+-- All the XP it takes to reach a level.
+function Levels.total(level: number): number
+	return (level - 1) * Progress.FirstLevelXP + (level - 1) * (level - 2) // 2 * Progress.MoreXPPerLevel
+end
+
 return Levels

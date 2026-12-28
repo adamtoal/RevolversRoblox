@@ -8,7 +8,7 @@
 --   shows whatever these say, so a refused request gets no reply) and are saved (PlayerDataService).
 --   RevolverService gives the equipped skin at each spawn, so a change during a match shows on the next
 --   spawn. SpawnService puts the outfit on: at once in the lobby, in a match on the next spawn. ShotService sends the killer's elimination with Eliminated.
--- Outfits, skins that are in a case and deaths that are in the shop must be won or bought first (data.owned[tab][itemName]); everything else
+-- Outfits, skins that are in a case, deaths that are in the shop and level rewards must be won, bought or earned first (data.owned[tab][itemName]); everything else
 --   is free. The menus read what a player owns from Shared/Owned.
 -- Attributes are set to the defaults on join, then to the saved choices once they've loaded; a saved item
 -- that no longer exists is replaced by the default.
@@ -20,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Shop = require(Shared:WaitForChild("Config"):WaitForChild("Shop") :: ModuleScript) :: any
+local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript)
 local isAdmin = require(Shared:WaitForChild("Admin") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
@@ -55,6 +56,7 @@ end
 -- Whether an item has to be won or bought. One that can't be had anywhere is free, so nothing is ever out of reach.
 local function forSale(tab: string, itemName: string): boolean
 	if tab == "Characters" then return true end -- every outfit but the default one
+	if LevelRewards.levelOf(tab, itemName) then return true end
 	if tab == "Eliminations" then return Shop.Deaths[itemName] ~= nil end
 	for _, case in Cases.Cases do
 		if table.find(case.Skins, itemName) then return true end

@@ -1,7 +1,7 @@
 --!strict
 -- Levels, Stars and daily quests (adamtoal). XP only makes levels, Stars are only money: neither ever gives the other. Amounts and the attributes the HUD reads: Config/Progress.
 -- Only listens to what RoundService publishes: RoundKills and RoundDeaths on players, State and Winner on ReplicatedStorage.Round.
--- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, dailyCase = day (CaseService) }.
+-- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, dailyCase = day (CaseService), rewarded = level (RewardService) }.
 -- Everything here changes the player's data in memory without yielding; PlayerDataService saves it with the rest.
 
 local Players = game:GetService("Players")
@@ -25,7 +25,7 @@ end
 function ProgressService.of(data: any): any
 	if type(data.progress) ~= "table" then data.progress = {} end
 	local progress = data.progress
-	for _, name in { "xp", "stars", "day", "dailyCase" } do
+	for _, name in { "xp", "stars", "day", "dailyCase", "rewarded" } do
 		if type(progress[name]) ~= "number" then progress[name] = 0 end
 	end
 	local today = ProgressService.today()

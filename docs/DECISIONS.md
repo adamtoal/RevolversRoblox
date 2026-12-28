@@ -76,6 +76,10 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - 1C: hits are decided only on the server: a ray from the shooter's gun muzzle (not the head or camera) along the aim; a gun clipping into a wall or corner (anything between the upper torso and the muzzle) hits that surface instead, one hit on any body part of a living enemy eliminates. Hits are checked against where players are now (no lag compensation yet; measure in 1E).
 
 ## Decided
+- 2026-12-28: Progression (adamtoal): every level gives something, from XP only (`Config/LevelRewards`): ten items that can't be bought or won
+  (4 revolvers, 3 outfits, 3 deaths), Stars or a case on the other levels, up to level 50. Players who already have a level get what they missed when they join.
+  Done: Level Rewards screen and "Level up!" moment. Still to build, in this order: the items themselves, weekly bounties, medal case,
+  gun mastery (kills per gun; five charms shared by all guns, hung on a bracket under the front of the frame), daily punch card (a missed day loses nothing).
 - 2026-12-22: The hat counts as a hit (`Outfit.Hat` in each character, part of Combat.HitboxParts); other cosmetics and the revolver never block shots. Adding the hat to docs/ASSETS.md needs adamtoal's OK.
 - 2026-12-22: Hits use server-side lag compensation with a client ShotReport (see milestone status). The client never says what it hit.
 - 2026-12-22: adamtoal builds the UI and the code that goes with it, once the game logic is in place. vrzxc keeps all other code in `src/` and exposes what the UI needs (round attributes on `ReplicatedStorage.Round`, the `Eliminated` remote) and does no UI work. Milestone 2D (HUD, kill feed) moves to adamtoal.

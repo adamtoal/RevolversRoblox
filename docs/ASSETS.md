@@ -22,7 +22,7 @@ Each skin is a Model. The first one is `Base`.
   with `Grip` and `Muzzle` in the same place as on `Base`, so every skin plays the same.
 
 ### Skins with effects
-`Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`, `IronHorse`, `ShortFuse`, `Sidewinder`, `ColdSnap`, `Boneyard`, `PricklyPear`, `Longhorn`, `Prospector`, `QueenBee`, `Ragtime`, `Twister`, `HighNoon`, `TinStar`, `Barbwire`, `SnowGlobe`, `Timberwolf`, `Sideshow`, `Timekeeper`. Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
+`Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`, `IronHorse`, `ShortFuse`, `Sidewinder`, `ColdSnap`, `Boneyard`, `PricklyPear`, `Longhorn`, `Prospector`, `QueenBee`, `Ragtime`, `Twister`, `HighNoon`, `TinStar`, `Barbwire`, `SnowGlobe`, `Timberwolf`, `Sideshow`, `Timekeeper`, `Greenhorn`, `Lamplighter`, `Riverboat`, `ElDorado` (the last four only from levels: `Config/LevelRewards`). Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
 - Their moving parts, firing reactions and tracers run by themselves (`Assets.Effects.SkinFx`), in third person and on the first-person `Viewmodel`.
   Code keeps calling `ShotEffects.play` as before; it picks the skin's shot.
 - This relies on: the held gun being named `Revolver` in the character, the viewmodel being `CurrentCamera.Viewmodel` with a part named `Frame`,
@@ -117,6 +117,12 @@ each with `Icon`, `Label`, `Badge`). Every block has the attributes `DesignSize`
 and optionally `PhonePosition`. `Templates.Quest` is one quest row; attributes on `Templates` with a quest's Id are its picture.
 `HudMessage.Pill`: short messages, above every menu. Settings and Shop in the top bar use the pictures of the same buttons in `Bar`.
 Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, Ranked 125750249660284, Shop 107328765909458, Settings 134833050363778, Wins 124221285914035, Stars coin 99275480082336.
+
+## Level Rewards: `StarterGui.LevelRewards`
+Driven by `LevelRewardsController`: `Menu` (every reward on a rail, opened with Rewards in the bar) and `Moment` ("Level up!", in the lobby, once per item). What each level gives: `Config/LevelRewards`; `RewardService` gives it.
+- An item needs only its normal place in `Assets` with the name in that config; until then the screen leaves it out. Attribute `Picture` = its large picture, else `Icon` is used.
+- `Templates.Card`: attributes `Width`, `Gap`, `Edge` (pixels of a 1600 wide screen) and size, place and rim colour for `Small`, `Big` and `Chosen`. `Row` is made as wide as the screen by code.
+- Items here are never sold and never put in a case.
 
 ## Shop: `StarterGui.Shop`
 Driven by `ShopController` (page, tabs, buying), `Ui/ShopArt` (scenery, what each case does, bundles) `Ui/ShopDeaths` (the real deaths, live in a ViewportFrame) and `Ui/ShopOutfits` (each outfit's own act; it changes team colour halfway, and `Teams` on the card shows which side is on). Both draw on `Ui/ShopStage`: one ViewportFrame per section, because Roblox redraws only one or two of them per frame. It splits each of those cards in two at the start (`<Name>Front` holds name, rim and button) and the card's own `Film` only marks the place.

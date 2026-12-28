@@ -7,6 +7,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -20,6 +21,8 @@ local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: M
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local CaseMenu = require(Client.Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
+local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript) :: any
+local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript) :: any
 local ShopController = require(script.Parent:WaitForChild("ShopController") :: ModuleScript) :: any
@@ -68,13 +71,17 @@ local function openShop(at: string?)
 	if root.Visible then ShopController.setOpen(true, at) else say("The shop is open in the lobby") end
 end
 
--- From the Loadout, for something the player doesn't own yet: a death or an outfit is in the shop, a skin in the first case that holds it.
+-- From the Loadout, for something the player doesn't own yet: a level reward is on its own screen, a death or an outfit is in the shop, a skin in the first case that holds it.
 local function getLocked(tab: string, itemName: string)
 	if not inLobby() then
 		say("You can get this in the lobby")
 		return
 	end
 	LoadoutController.closeMenu()
+	if LevelRewards.levelOf(tab, itemName) then
+		LevelRewardsController.open(itemName)
+		return
+	end
 	if tab ~= "Revolvers" then
 		ShopController.setOpen(true, if tab == "Characters" then "Outfits" else "Deaths")
 		return
@@ -135,9 +142,10 @@ local function findNews()
 		if done and not questDone[quest.Id] and level then table.insert(news, `Quest done: {quest.Text}! +{quest.Stars} Stars`) end
 		questDone[quest.Id] = done
 	end
-	if level and now > level then table.insert(news, `You reached level {now}!`) end
+	if level and now > level then table.insert(news, `You reached level {now}!{LevelRewardsController.levelUp(level, now)}`) end
 	level = now
-	if #news > 0 and not message.Pill.Visible then say(table.remove(news, 1) :: string) end
+	LevelRewardsController.showWaiting()
+	if #news > 0 and not message.Pill.Visible and not LevelRewardsController.isOpen() then say(table.remove(news, 1) :: string) end
 end
 
 local function badge(frame: any, count: number)
@@ -223,6 +231,10 @@ local function refresh()
 		row.Bar.Fill.Full.Enabled, row.Bar.Fill.Partly.Enabled = progress == quest.Goal, progress < quest.Goal
 	end
 	badge(root.Bar.Cases.Badge, CaseMenu.total())
+	local reached = (player:GetAttribute("Level") or 1) :: number
+	local tier = 1
+	for i, from in Progress.LevelTiers do if reached >= from then tier = i end end
+	root.Bar.Rewards.Icon.Image, root.Bar.Rewards.Icon.Level.Text = StarterGui.Scoreboard.Templates:GetAttribute("Level" .. tier), tostring(reached)
 	findNews()
 end
 
@@ -283,7 +295,8 @@ function HudController.start()
 	end
 	buttonFx(root.Daily, pressDaily)
 	root.PlayRow.Invite.Activated:Connect(invite)
-	menuButton(root.Bar.Loadout, LoadoutController.openMenu)
+	menuButton(root.Bar.Loadout, function() LoadoutController.openMenu() end)
+	menuButton(root.Bar.Rewards, function() LevelRewardsController.open() end)
 	menuButton(root.Bar.Cases, function() CaseController.openMenu() end)
 	menuButton(root.Bar.Quests, function() questsOpen = not root.Quests.Visible end)
 	menuButton(root.Bar.Shop, function() openShop() end)

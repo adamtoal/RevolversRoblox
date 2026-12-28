@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
+local LevelRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LevelRewards") :: ModuleScript)
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
@@ -264,7 +265,8 @@ local function refresh()
 	end
 	local worn = selected ~= nil and equipped[tab] == selected.Name
 	local label = canvas.Equip.Top.Label :: TextLabel
-	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif tab == "Revolvers" then "Win in Cases" else "Get in Shop"
+	local level = selected and LevelRewards.levelOf(tab, selected.Name)
+	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif level then `Reach level {level}` elseif tab == "Revolvers" then "Win in Cases" else "Get in Shop"
 	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
 	canvas.Fire.Visible = tab == "Revolvers"
 end
@@ -391,6 +393,7 @@ local function showTab(name: string)
 end
 
 local menuInput: InputContext
+local whenClosed: (() -> ())? = nil
 
 local function setOpen(open: boolean)
 	if open == isOpen then return end
@@ -409,11 +412,28 @@ local function setOpen(open: boolean)
 		clearPreview()
 		backdrop.Parent, floor.Parent, dragging = nil, nil, nil
 		GuiService.SelectedObject = nil
+		local back = whenClosed
+		whenClosed = nil
+		if back then back() end
 	end
 end
 
-function LoadoutController.openMenu() setOpen(true) end -- from the HUD
-function LoadoutController.closeMenu() setOpen(false) end
+-- From the HUD, or to look at one item. closed: runs once when the menu closes again.
+function LoadoutController.openMenu(newTab: string?, itemName: string?, closed: (() -> ())?)
+	if newTab then tab = newTab end
+	setOpen(true)
+	whenClosed = closed
+	for item, card in cards do
+		if item.Name ~= itemName then continue end
+		select(item)
+		local row, edge = canvas.Row, gui.Templates.Card:GetAttribute("Edge") :: number
+		row.CanvasPosition = Vector2.new(card.AbsolutePosition.X - row.AbsolutePosition.X - edge * row.AbsoluteSize.X, 0)
+	end
+end
+function LoadoutController.closeMenu()
+	whenClosed = nil
+	setOpen(false)
+end
 
 local function newAction(context: InputContext, name: string, kind: Enum.InputActionType, keys: { Enum.KeyCode }): InputAction
 	local action = Instance.new("InputAction")

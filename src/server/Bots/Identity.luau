@@ -4,9 +4,11 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = Shared:WaitForChild("Config")
 local BotPeople = require(Config:WaitForChild("BotPeople") :: ModuleScript)
 local Data = require(Config:WaitForChild("Data") :: ModuleScript) :: any
+local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript)
 
 local Identity = {}
 
@@ -48,19 +50,21 @@ local function roll(chances: { [string]: number }): string?
 	return nil
 end
 
-local function skin(): string
+-- A gun from the level rewards only at a level that has it.
+local function skin(own: number): string
 	local rarity = roll(BotPeople.Skins)
 	local fitting = {}
 	for _, model in ReplicatedStorage.Assets.Revolvers:GetChildren() do
-		if rarity and model:GetAttribute("Rarity") == rarity then table.insert(fitting, model.Name) end
+		if rarity and model:GetAttribute("Rarity") == rarity and (LevelRewards.levelOf("Revolvers", model.Name) or 0) <= own then table.insert(fitting, model.Name) end
 	end
 	return if #fitting > 0 then fitting[random:NextInteger(1, #fitting)] else Data.DefaultEquipped.Revolvers
 end
 
 function Identity.give(bot: Instance)
 	bot:SetAttribute("DisplayName", nextName())
-	bot:SetAttribute("Level", level())
-	bot:SetAttribute("EquippedRevolvers", skin())
+	local own = level()
+	bot:SetAttribute("Level", own)
+	bot:SetAttribute("EquippedRevolvers", skin(own))
 	bot:SetAttribute("EquippedEliminations", roll(BotPeople.Deaths) or Data.DefaultEquipped.Eliminations)
 end
 
