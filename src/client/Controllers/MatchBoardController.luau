@@ -1,7 +1,7 @@
 --!strict
 -- The scoreboard in a match (UI: adamtoal): on screen while Tab is held (L1 on a controller; on phones the Players button
--- switches it). Both teams, or in Free-for-All everyone by place, then the map, the mode and your own numbers.
--- Drives the hand-built StarterGui.MatchBoard; the look lives there. The saloon has its own list (ScoreboardController).
+-- switches it). Both teams, or in Free-for-All one list by place, then the map, the mode and your own numbers.
+-- Drives the hand-built StarterGui.MatchBoard (`Board` for teams, `AloneBoard` for Free-for-All); the look lives there. The saloon has its own list (ScoreboardController).
 -- Reads RoundKills, RoundDeaths, Streak and RoundStreak on each participant, Map and Mode on ReplicatedStorage.Round.
 
 local Players = game:GetService("Players")
@@ -16,14 +16,15 @@ local inLobby = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("In
 
 local KEYS = { Enum.KeyCode.Tab, Enum.KeyCode.ButtonL1 }
 local POP, FROM = TweenInfo.new(0.14, Enum.EasingStyle.Back), 0.94 -- how it opens: time, and the size it starts at
-local ROWS = 4 -- on each side; with more they get lower
-local AFTER_PLACE = 34 / 586 -- how far a name moves over for the place before it, of a row
+local TEAM_ROWS, ALONE_ROWS = 4, 8 -- that fit a list; with more they get lower
+local ROW = 0.92 -- how much of its step a row fills
 local ENDINGS = { "st", "nd", "rd" }
 
 local MatchBoardController = {}
 
 local player = Players.LocalPlayer
-local gui: any, board: any, scoreboard: any
+local gui: any, scoreboard: any
+local board: any -- the one for this mode
 local held, switched = false, false
 local rows: { Instance } = {}
 
@@ -40,22 +41,17 @@ local function ratio(who: Participants.Participant): string
 	return string.format("%.1f", number(who, "RoundKills") / math.max(number(who, "RoundDeaths"), 1))
 end
 
-local function drawSide(side: any, members: { Participants.Participant }, places: boolean)
-	local step = 1 / math.max(#members, ROWS)
+local function drawList(list: any, members: { Participants.Participant }, alone: boolean)
+	local step = 1 / math.max(#members, if alone then ALONE_ROWS else TEAM_ROWS)
 	for i, who in members do
-		local row = gui.Templates[if who == player then "OwnRow" else "Row"]:Clone()
-		row.Position, row.Size = UDim2.fromScale(0, (i - 1) * step), UDim2.fromScale(1, row.Size.Y.Scale * ROWS * step)
-		row.Place.Visible = places
-		if places then
-			row.Place.Text = tostring(Standings.place(who))
-			row.Label.Position += UDim2.fromScale(AFTER_PLACE, 0)
-			row.Label.Size -= UDim2.fromScale(AFTER_PLACE, 0)
-		end
+		local row = gui.Templates[(if alone then "Alone" else "") .. (if who == player then "OwnRow" else "Row")]:Clone()
+		row.Position, row.Size = UDim2.fromScale(0, (i - 1) * step), UDim2.fromScale(1, ROW * step)
+		if alone then row.Place.Text = tostring(Standings.place(who)) end
 		row.Label.Text = Participants.displayName(who)
 		row.Kills.Text, row.Deaths.Text = tostring(number(who, "RoundKills")), tostring(number(who, "RoundDeaths"))
 		row.Ratio.Text, row.Streak.Text = ratio(who), tostring(number(who, "Streak"))
 		row.Visible = true
-		row.Parent = side.Rows
+		row.Parent = list.Rows
 		table.insert(rows, row)
 	end
 end
@@ -64,16 +60,14 @@ local function draw()
 	for _, row in rows do row:Destroy() end
 	table.clear(rows)
 
-	local everyone, alone = Standings.list(), Round.mode() == "FreeForAll"
-	local left, right = {}, {}
-	for i, who in everyone do
-		local first = if alone then i <= math.max(ROWS, math.ceil(#everyone / 2)) else Participants.team(who) == "Cowboys"
-		table.insert(if first then left else right, who)
+	if board == gui.AloneBoard then
+		drawList(board.List, Standings.list(), true)
+	else
+		local left, right = {}, {}
+		for _, who in Standings.list() do table.insert(if Participants.team(who) == "Cowboys" then left else right, who) end
+		drawList(board.Left, left, false)
+		drawList(board.Right, right, false)
 	end
-	board.Left.Cowboys.Visible, board.Right.Sheriffs.Visible = not alone, not alone
-	board.Left.Alone.Visible, board.Right.Alone.Visible = alone, alone
-	drawSide(board.Left, left, alone)
-	drawSide(board.Right, right, alone)
 
 	local folder = Round.folder()
 	local map = folder and folder:GetAttribute("Map") or ""
@@ -91,6 +85,11 @@ end
 
 local function refresh()
 	if board == nil then return end
+	local wanted = if Round.mode() == "FreeForAll" then gui.AloneBoard else gui.Board
+	if wanted ~= board then
+		board.Visible = false
+		board = wanted
+	end
 	if not MatchBoardController.inMatch() then switched = false end
 	-- Hidden whenever the timer at the top is: behind the menus and the winner screen.
 	local show = (held or switched) and scoreboard.Enabled and MatchBoardController.inMatch()
@@ -113,6 +112,7 @@ function MatchBoardController.start()
 	local playerGui = player:WaitForChild("PlayerGui")
 	scoreboard = playerGui:WaitForChild("Scoreboard")
 	gui = playerGui:WaitForChild("MatchBoard")
+	gui:WaitForChild("AloneBoard")
 	board = gui:WaitForChild("Board")
 
 	local context, action = Instance.new("InputContext"), Instance.new("InputAction")

@@ -132,9 +132,9 @@ New map parts: `CanTouch` off (nothing uses touch), `CastShadow` off on small th
 
 ## Match scoreboard: `StarterGui.MatchBoard`
 Built by adamtoal, driven by `MatchBoardController`. Shows in a match while Tab (L1 on a controller) is held; on phones the Players button switches it.
-- `Board.Left` and `Board.Right`: the headers `Cowboys`/`Sheriffs` or, in Free-for-All, `Alone`, and `Rows`. `Templates.Row` and `OwnRow` are cloned (`Place` only in Free-for-All); keep them invisible.
-- `Board.Map`: looks like a vote card; picture and name from `Assets.MapCards.<Map>`, `Modes` has one tag per mode, named like the modes in `Config/Match`.
-- `Board.Stats`: your own `Kills`, `Deaths`, `Ratio`, `Best`, `Place` (each with `Value`).
+- `Board`, for teams: `Left` and `Right`, each with a header and `Rows`. `AloneBoard`, for Free-for-All: `List`, one list of everyone by place. `Templates` are cloned (`AloneRow` and `AloneOwnRow` for the second, with `Place`); keep them invisible.
+- `Map`, on both: looks like a vote card; picture and name from `Assets.MapCards.<Map>`, `Modes` has one tag per mode, named like the modes in `Config/Match`.
+- `Stats`, on both: your own `Kills`, `Deaths`, `Ratio`, `Best`, `Place` (each with `Value`).
 
 ## Maps: `ServerStorage.Maps.<MapName>`
 Each map is a Model with:
