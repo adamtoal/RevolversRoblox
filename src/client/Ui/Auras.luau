@@ -1,0 +1,128 @@
+--!strict
+-- Draws a killstreak aura on a character (looks and numbers: Shared/Config/Auras): an outline that follows the real body, haze behind the limbs, faint wisps of fire, embers.
+--   local aura = Auras.new(character, level) (or Auras.new(viewmodel, level, true) for the first-person hand and gun) ; aura:pop() when the level is reached ; aura:update(dt, camera) every frame, false once it is gone ; aura:stop() fades it out
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Auras") :: ModuleScript)
+
+local LIMBS = {
+	"LeftFoot", "RightFoot", "LeftLowerLeg", "RightLowerLeg", "LeftUpperLeg", "RightUpperLeg", "LeftHand", "RightHand",
+	"LeftLowerArm", "RightLowerArm", "LeftUpperArm", "RightUpperArm", "UpperTorso", "LowerTorso", "Head",
+}
+
+local HAND = { "RightHand", "RightLowerArm", "Body", "Barrel" } -- the last two are the gun
+
+local Auras = {}
+Auras.__index = Auras
+
+local function emitter(part: BasePart, color: Color3): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Aura"
+	e.Texture, e.Color, e.LightInfluence = Config.Glow, ColorSequence.new(color), 0
+	e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume
+	e.Parent = part
+	return e
+end
+
+function Auras.new(character: Model, level: number, hand: boolean?): any
+	local names = if hand then HAND else LIMBS
+	local size = if hand then Config.HandSize else 1 -- right in front of the camera everything is smaller
+	local look = Config.Levels[level]
+	local edge = Instance.new("Highlight")
+	edge.Name = "Aura"
+	edge.Adornee, edge.DepthMode, edge.FillColor = character, Enum.HighlightDepthMode.Occluded, look.Edge
+	edge.FillTransparency, edge.OutlineTransparency = 1, 1
+
+	local made: { Instance }, haze: { ParticleEmitter }, embers: { ParticleEmitter } = { edge }, {}, {}
+	for _, name in names do
+		local part = character:FindFirstChild(name)
+		if not (part and part:IsA("BasePart")) then continue end
+		local h = emitter(part, look.Haze)
+		h.LockedToPart, h.Rate, h.Lifetime, h.Speed = true, 7, NumberRange.new(0.9, 1.3), NumberRange.new(0)
+		h.ZOffset, h.LightEmission = -0.7 * size, 0.35 -- behind the body, so it only shows round the edge
+		h.Size = NumberSequence.new(if hand then Config.HandHaze else math.max(part.Size.X, part.Size.Z) + Config.HazeReach)
+		h.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1 - look.HazeShow), NumberSequenceKeypoint.new(0.6, 1 - look.HazeShow), NumberSequenceKeypoint.new(1, 1) })
+		table.insert(haze, h)
+		table.insert(made, h)
+
+		-- Soft wisps of fire. They rise by acceleration, which is always straight up, whichever way the limb points.
+		local f = emitter(part, look.Haze)
+		f.Rate, f.Lifetime, f.Speed, f.Acceleration = Config.FlameRate, if hand then NumberRange.new(0.4, 0.65) else NumberRange.new(0.6, 1), NumberRange.new(0), Vector3.new(0, Config.FlameRise * size, 0)
+		f.LockedToPart = hand == true -- or it would stay behind when you turn or run
+		f.ZOffset, f.LightEmission = -0.5 * size, 0.4
+		f.Size, f.Squash = NumberSequence.new(0.7 * size, 0.05 * size), NumberSequence.new(1.1, 2.3) -- thinner and longer as they rise
+		f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 1 - look.FlameShow), NumberSequenceKeypoint.new(0.6, 1 - look.FlameShow), NumberSequenceKeypoint.new(1, 1) })
+		table.insert(embers, f)
+		table.insert(made, f)
+
+		local s = emitter(part, look.EdgeTo)
+		s.Rate, s.Lifetime, s.Speed, s.EmissionDirection = look.Embers / #LIMBS, NumberRange.new(0.7, 1.2), NumberRange.new(0.3 * size, 0.8 * size), Enum.NormalId.Top
+		s.LockedToPart = hand == true
+		s.SpreadAngle, s.Acceleration, s.Drag, s.LightEmission = Vector2.new(180, 180), Vector3.new(0, 3.2 * size, 0), 1, 0.7
+		s.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.2, 0.22 * size), NumberSequenceKeypoint.new(1, 0) })
+		s.Transparency = NumberSequence.new(0)
+		table.insert(embers, s)
+		table.insert(made, s)
+	end
+
+	edge.Parent = Workspace
+	return setmetatable({ character = character, root = if hand then "RightHand" else "HumanoidRootPart", look = look, edge = edge, made = made, haze = haze, embers = embers, time = 0, grown = 0, popped = math.huge, stopping = false }, Auras)
+end
+
+-- The moment the level is reached: the body lights up for a blink and throws off embers.
+function Auras.pop(self: any)
+	self.popped = 0
+	for _, e in self.embers do e:Emit(Config.PopEmbers) end
+end
+
+function Auras.stop(self: any)
+	self.stopping = true
+	for _, list in { self.haze, self.embers } do
+		for _, e in list do e.Enabled = false end
+	end
+end
+
+function Auras.destroy(self: any)
+	for _, thing in self.made do thing:Destroy() end
+end
+
+function Auras.update(self: any, dt: number, camera: Camera): boolean
+	local root = self.character:FindFirstChild(self.root)
+	if self.edge.Parent == nil or root == nil or self.character.Parent == nil then
+		self:destroy()
+		return false
+	end
+	self.time += dt
+	self.popped += dt
+	self.grown = math.clamp(self.grown + (if self.stopping then -dt / Config.FadeOut else dt / Config.FadeIn), 0, 1)
+	if self.stopping and self.grown <= 0 then
+		self:destroy()
+		return false
+	end
+
+	local look = self.look
+	local head = self.character:FindFirstChild("Head")
+	local seen = (root.Position - camera.CFrame.Position).Magnitude < Config.Far and not (head and head.LocalTransparencyModifier > 0.9) -- own body in first person
+	if seen ~= self.seen then
+		self.seen = seen
+		self.edge.Enabled = seen
+		for _, list in { self.haze, self.embers } do
+			for _, e in list do
+				e.Enabled = seen and not self.stopping
+				if not seen then e:Clear() end
+			end
+		end
+	end
+
+	local breath = 0.5 - 0.5 * math.cos(self.time / Config.Breath * math.pi * 2)
+	local flash = math.max(0, 1 - self.popped / Config.PopTime) ^ 2
+	local show = Config.EdgeShow
+	self.edge.OutlineColor = look.Edge:Lerp(look.EdgeTo, math.max(breath, flash))
+	self.edge.OutlineTransparency = 1 - self.grown * math.max(show.Min + (show.Max - show.Min) * breath, flash)
+	self.edge.FillTransparency = 1 - self.grown * flash * Config.PopFill
+	return true
+end
+
+return Auras

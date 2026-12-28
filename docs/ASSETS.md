@@ -176,6 +176,9 @@ Hand-built. `AdminService` puts a copy in the owner's PlayerGui; it never goes t
 Built by adamtoal, driven by `MedalController`. `Row` sits under the score (its height on screen: `Templates` attribute `RowY`), `Templates.Medal` is cloned for each medal: `Picture` (`UIScale`, `UIGradient` for the shine), `Ring`, `Sparks.Spark`, `Title` (`Label`, `Shadow`, `UIScale`). Keep the template invisible: things in a folder of a ScreenGui are drawn.
 Names, pictures and all numbers are in `Config/Medals`, the rules in `Shared/Medals`; the server hands them out (`MedalService`, remote `Medals`, only to the killer).
 
+## Killstreak auras
+Nothing in Studio to edit: `Ui/Auras` makes them from `Config/Auras` (one soft glow picture), `AuraController` puts them on. It reads the attribute `Streak` on each participant (kills without dying, set by `RoundService`). The first-person glow sits on the parts `RightHand`, `RightLowerArm`, `Body` and `Barrel` of the viewmodel, so keep those names in new gun skins.
+
 ## Kill feed: `StarterGui.KillFeed`
 Built by adamtoal, driven by `KillFeedController`. One line per `Eliminated`, newest on top, four at most, 5 seconds each. `Line` is the template.
 It sits under the player list (under its button on phones) and hides whenever the scoreboard does.

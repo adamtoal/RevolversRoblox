@@ -30,8 +30,6 @@ local TEAM_NAMES = { "Cowboys", "Sheriffs" }
 local RoundService = {}
 
 local folder: Folder
--- Kills in a row without dying, this round. Plain table, cleared on leave. The best of it is RoundStreak.
-local currentStreak: { [Participants.Participant]: number } = {}
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -121,13 +119,14 @@ end
 
 -- Respawns everyone at once and returns when all of them are done (each spawn can wait up to
 -- Match.SpawnStreamTimeout for its spot to stream in), so the map is never removed under anyone.
+-- Streak: kills in a row without dying, right now (AuraController draws it). Zero again with every new character.
 -- Round stats on each player, for the winner screen: RoundKills, RoundDeaths and RoundStreak (best kills in
 -- a row without dying). Zero at each round start and on joining; they stay until the next round starts.
 local function resetStats(player: Participants.Participant)
 	player:SetAttribute("RoundKills", 0)
 	player:SetAttribute("RoundDeaths", 0)
 	player:SetAttribute("RoundStreak", 0)
-	currentStreak[player] = 0
+	player:SetAttribute("Streak", 0)
 end
 
 -- The winner screen poses the winners at the map's WinnerSpot: have it streamed in on every device.
@@ -219,11 +218,12 @@ function RoundService.addKill(killer: Participants.Participant, victim: Particip
 
 	local kills = (killer:GetAttribute("RoundKills") or 0) :: number
 	killer:SetAttribute("RoundKills", kills + 1)
-	currentStreak[killer] = (currentStreak[killer] or 0) + 1
-	killer:SetAttribute("RoundStreak", math.max((killer:GetAttribute("RoundStreak") or 0) :: number, currentStreak[killer]))
+	local streak = ((killer:GetAttribute("Streak") or 0) :: number) + 1
+	killer:SetAttribute("Streak", streak)
+	killer:SetAttribute("RoundStreak", math.max((killer:GetAttribute("RoundStreak") or 0) :: number, streak))
 	local deaths = (victim:GetAttribute("RoundDeaths") or 0) :: number
 	victim:SetAttribute("RoundDeaths", deaths + 1)
-	currentStreak[victim] = 0
+	victim:SetAttribute("Streak", 0)
 end
 
 function RoundService.start()
@@ -239,9 +239,9 @@ function RoundService.start()
 	newFolder.Parent = ReplicatedStorage
 	folder = newFolder
 
-	Participants.onAdded(resetStats)
-	Participants.onRemoved(function(who)
-		currentStreak[who] = nil
+	Participants.onAdded(function(who)
+		resetStats(who)
+		Participants.characterAdded(who):Connect(function() who:SetAttribute("Streak", 0) end)
 	end)
 
 	while true do

@@ -117,6 +117,11 @@ function Viewmodel.muzzleCFrame(): CFrame?
 	return if muzzle then viewFrame.CFrame * muzzle.CFrame else nil
 end
 
+-- The copy while it is on screen, for effects on it (AuraController).
+function Viewmodel.shown(): Model?
+	return if model and model.Parent then model else nil
+end
+
 -- Hide the viewmodel (third person, or no character).
 function Viewmodel.hide()
 	if model then
