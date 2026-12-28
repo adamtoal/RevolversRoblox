@@ -1,6 +1,7 @@
 --!strict
 -- What a player sees when they eliminate someone (UI: adamtoal): a hitmarker with a ring, gold light at
--- the screen edges, warmer colours, a metal "da-ding", and the victim's name over a tiny cylinder that gains a round for every kill in a row.
+-- the screen edges, warmer colours, a metal "da-ding", and the victim's name over a tiny cylinder that gains a round for every kill in a row (Ui/KillCylinder).
+-- From five in a row on, everything takes the colour of the killstreak aura.
 -- What the kill paid (Stars and XP, Config/Progress) slams in next to the crosshair.
 -- Who eliminated them is EliminatedByController's. Drives the hand-built StarterGui.KillEffects; the look lives there.
 
@@ -18,13 +19,13 @@ local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local CrosshairController = require(script.Parent:WaitForChild("CrosshairController") :: ModuleScript) :: any
+local KillCylinder = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("KillCylinder") :: ModuleScript) :: any
 local QuietShots = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("QuietShots") :: ModuleScript) :: any
 local ShotSounds = require(ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects"):WaitForChild("ShotSounds") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.3
-local FULL = 6 -- rounds in the cylinder
-local HOLD, BIG_HOLD, FADE = 0.95, 1.2, 0.45 -- seconds the words stay, and take to fade
-local GLOW_TIME, BIG_GLOW_TIME = 1.05, 1.4
+local FADE = 0.45 -- seconds the words take to fade; how long they stay is up to the cylinder
+local GLOW_TIME = 1.05
 local SPARKS, BIG_SPARKS = 10, 18
 local REWARD_GAP, REWARD_ROOM = 0.057, 0.25 -- from the crosshair to the reward, and the width its text needs, in screen heights
 local REWARD_AT, REWARD_STEP, REWARD_SLAM = 0.1, 0.09, 0.19 -- seconds: Stars land, then XP; how long each takes
@@ -33,7 +34,8 @@ local TEAMS: { [string]: any } = {
 	Cowboys = { icon = "rbxassetid://96199143207068", color = Color3.fromRGB(255, 110, 84) },
 	Sheriffs = { icon = "rbxassetid://71979648450119", color = Color3.fromRGB(77, 176, 255) },
 }
-local INK_CREAM, GOLD = Color3.fromRGB(255, 244, 216), Color3.fromRGB(255, 201, 60)
+local WORD, RING, SPARK, WARM = Color3.fromRGB(255, 231, 160), Color3.fromRGB(255, 224, 138), Color3.fromRGB(255, 206, 96), Color3.fromRGB(255, 226, 170) -- below five in a row
+local WHITE = Color3.new(1, 1, 1)
 
 -- The kill sound: two real recordings (Pro Sound Effects). A quick "da" whose pitch slides down, then a "ding" that
 -- slides up as it rings. at = when it starts, speed = pitch from and to over `bend` seconds, then hold and fade.
@@ -65,17 +67,11 @@ local function curve(t: number, ...: number): number
 	return p[#p]
 end
 
--- 0 to 1 with a small overshoot, for things that snap into place.
-local function snap(x: number): number
-	x = math.clamp(x, 0, 1) - 1
-	return 1 + 2.7 * x ^ 3 + 1.7 * x ^ 2
-end
-
 local function hide()
 	if step then step:Disconnect() end
 	step = nil
 	gui.Aim.Visible, gui.Words.Visible, gui.Reward.Visible, flash.Enabled = false, false, false, false
-	gui.Glow.ImageTransparency = 1
+	gui.Glow.ImageTransparency, gui.Edges.Visible = 1, false
 end
 
 local function setWords(other: any)
@@ -178,16 +174,11 @@ local function showKill(victim: any)
 	hide()
 	playKill()
 	streak += 1
-	local slot = (streak - 1) % FULL + 1
-	local full, big = slot == FULL, slot == FULL or slot == FULL / 2
-	local heat = 0.75 + 0.05 * (slot - 1) -- the light grows with the streak
+	local kill = streak
+	local slot, big = KillCylinder.read(kill)
+	local heat = 0.75 + 0.05 * (slot - 1) -- the light grows as the cylinder fills
 
 	setWords(victim)
-	local cylinder = content.Cylinder
-	cylinder.UIStroke.Color = if full then GOLD else INK_CREAM
-	for i = 1, FULL do cylinder["Chamber" .. i].Round.Visible = i <= slot end
-	local newRound = cylinder["Chamber" .. slot].Round
-
 	-- The crosshair follows the mouse in third person, so start from where it is now.
 	local crosshair = gui.Parent:FindFirstChild("Crosshair")
 	local root = crosshair and crosshair:FindFirstChild("Crosshair")
@@ -201,7 +192,8 @@ local function showKill(victim: any)
 	local body = Participants.character(victim)
 	if body then
 		local shine = Instance.new("Highlight")
-		shine.FillColor, shine.OutlineColor = GOLD, INK_CREAM
+		local look = KillCylinder.look(kill, 0)
+		shine.FillColor, shine.OutlineColor = look.main, look.light
 		shine.FillTransparency = 0.25
 		shine.DepthMode = Enum.HighlightDepthMode.Occluded
 		shine.Adornee = body
@@ -209,14 +201,24 @@ local function showKill(victim: any)
 		Debris:AddItem(shine, 0.5)
 	end
 
-	local glowTime = if big then BIG_GLOW_TIME else GLOW_TIME
-	local hold = if big then BIG_HOLD else HOLD
+	local hold = KillCylinder.hold(kill)
+	local glowTime = if big then hold + FADE - 0.1 else GLOW_TIME
 	local sparkCount = if big then BIG_SPARKS else SPARKS
 	begin(math.max(hold + FADE, glowTime), function(t)
-		gui.Glow.ImageTransparency = 1 - heat * curve(t, 0, 0, 0.08, 1, glowTime * 0.35, 0.75, glowTime, 0)
+		local look, level = KillCylinder.look(kill, t)
+		local colored = level > 0
+		local light = heat * curve(t, 0, 0, 0.08, 1, glowTime * 0.35, 0.75, glowTime, 0)
+		gui.Glow.ImageTransparency = if colored then 1 else 1 - light -- that picture is gold; the edges take any colour
+		gui.Edges.Visible = colored
+		if colored then
+			for _, edge in gui.Edges:GetChildren() do
+				edge.BackgroundColor3, edge.BackgroundTransparency = look.main, 1 - light
+			end
+		end
+		content.Word.TextColor3 = if colored then look.light:Lerp(WHITE, 0.15) else WORD
 		local warm = curve(t, 0, 0, 0.07, heat, 0.87, 0)
 		flash.Saturation, flash.Brightness = 0.3 * warm, 0.05 * warm
-		flash.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 226, 170), warm)
+		flash.TintColor = WHITE:Lerp(if colored then WHITE:Lerp(look.light, 0.5) else WARM, warm)
 
 		local hit = gui.Aim.Hit
 		hit.Visible = t < 0.57
@@ -225,7 +227,7 @@ local function showKill(victim: any)
 		local spread = curve(t, 0.03, 0, 0.12, 0.45, 0.28, 0.8, 0.62, 1)
 		local size = 0.2 + spread * (if big then 1.18 else 0.76)
 		gui.Aim.Ring.Size = UDim2.fromScale(size, size)
-		gui.Aim.Ring.UIStroke.Transparency = spread ^ 2
+		gui.Aim.Ring.UIStroke.Transparency, gui.Aim.Ring.UIStroke.Color = spread ^ 2, if colored then look.light else RING
 		for i, spark in sparks do
 			spark.Visible = i <= sparkCount and t < 0.65
 			if not spark.Visible then continue end
@@ -234,17 +236,12 @@ local function showKill(victim: any)
 			spark.Position = UDim2.fromScale(0.5 + math.sin(angle) * distance, 0.5 - math.cos(angle) * distance)
 			spark.Rotation = math.deg(angle)
 			spark.Size = UDim2.fromScale(0.018, 0.11 * (1 - spread) + 0.02)
-			spark.BackgroundTransparency = curve(t, 0.4, 0, 0.65, 1)
+			spark.BackgroundTransparency, spark.BackgroundColor3 = curve(t, 0.4, 0, 0.65, 1), if colored then look.main else SPARK
 		end
 
 		drawWords(t, hold)
 		drawReward(t, aim)
-		-- The round drops in, then the cylinder turns one notch; a full one spins right round.
-		local drop = curve(t, 0.16, 0, 0.29, 1)
-		newRound.Size = UDim2.fromScale(2.6 - 1.4 * drop, 2.6 - 1.4 * drop)
-		newRound.BackgroundTransparency = 1 - drop
-		local turn = if full then 1 - (1 - curve(t, 0.3, 0, 0.9, 1)) ^ 3 else snap((t - 0.3) / 0.18)
-		cylinder.Rotation = -60 * (slot - 1) - (if full then 420 else 60) * turn
+		KillCylinder.draw(content.Wheel, kill, t)
 	end)
 end
 

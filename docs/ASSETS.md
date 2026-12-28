@@ -153,6 +153,8 @@ Built by adamtoal, driven by `KillEffectsController`. `Glow` is the light at the
 `Words` holds the text, name and cylinder, `Reward` the Stars and XP the kill paid, next to the crosshair (font Luckiest Guy, only here; amounts from `Config/Progress`). `Death` is the sound you hear when you die (played by `DeathCameraController`). `CharacterSoundsController` silences Roblox's default walk, jump, landing and death sounds on every character.
 The kill sound (a "da-ding" of a bullet on metal and an anvil) is made in `KillEffectsController` from two free Creator Store recordings, so code must not add its own. It starts 0.1 s after your shot and turns that shot down to about a third (`UNDER_KILL`, `ShotSounds.quietMine`); dying cuts it off.
 
+The cylinder is `Words.Content.Wheel`, posed by `Ui/KillCylinder`: five chambers, so it is full at every 5th kill in a row. From 5 on everything takes the aura colour (`Config/Auras`), and each full cylinder has its own animation: 5 spins, 10 whirls, 15 stops dead and shatters, 20 opens a star and fires (again every 5 kills after that). The picture in `Glow` is gold and can't be tinted, so the coloured screen light is four gradients in `Edges`.
+
 ## Eliminated-by poster: `StarterGui.EliminatedBy`
 Built by adamtoal, driven by `EliminatedByController`. Shows to the victim of `Eliminated` until they respawn. Reads the killer's `Team` and `EquippedRevolvers`,
 and `Icon` and `DisplayName` on the skin in `Assets.Revolvers`.
