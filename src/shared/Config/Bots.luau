@@ -48,6 +48,7 @@ return table.freeze({
 	StuckDistance = 1.5,
 	Patience = 1.5, -- running but not getting to the next waypoint: another route, then another place
 	ClimbPatience = 5, -- the same on a ladder
+	WanderTime = 0.6, -- no route from where it stands: steps into the open this long and asks again
 	StuckTries = 4, -- jump, double jump, another route, then another place
 
 	-- Seeing and hearing (Bots/Brain). Bots know nothing else about where others are.

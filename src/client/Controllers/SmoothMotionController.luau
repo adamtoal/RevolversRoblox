@@ -30,7 +30,10 @@ function SmoothMotionController.start()
 			local character = Participants.character(who)
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root == nil or not root:IsDescendantOf(Workspace) then continue end
-			if RunService:GetPredictionStatus(root) == Enum.PredictionStatus.Predicted then -- Roblox moves it every frame already
+			local humanoid = (character :: Model):FindFirstChildOfClass("Humanoid")
+			-- Predicted: Roblox moves it every frame already. Climbing: one write and the server's updates no longer show until it gets
+			-- off, so it would freeze at the foot of the ladder and pop up at the top.
+			if RunService:GetPredictionStatus(root) == Enum.PredictionStatus.Predicted or humanoid and humanoid:GetState() == Enum.HumanoidStateType.Climbing then
 				smoothers[root] = nil
 				continue
 			end

@@ -17,6 +17,9 @@ local FALLEN = 60 -- studs under the spawn height: out of the world
 local PRESS = 0.1 -- seconds a button is held
 local SIDEWAYS = 1.5 -- a stretch this straight is good for a roll
 local CLIMB_REACH = 1
+local STARTS = 4 -- a route that starts higher or lower than this from its feet starts on something else (a post, a roof)
+local SHOULDER, FEELER, SWERVE = 1.4, 3, 0.8 -- studs to each side and ahead where it feels for corners, and how hard it steers off them
+local STEP_OUT = 5 -- studs of free floor to leave a spot without a route
 
 local Walker = {}
 Walker.__index = Walker
@@ -56,6 +59,9 @@ function Walker.new(bot: Participants.Participant)
 		index = 1,
 		goal = nil :: Vector3?,
 		asking = false, -- a route is being worked out
+		wish = nil :: Vector3?, -- where to go as soon as it is on the ground
+		wanderUntil = 0, -- no route from here: runs `direction` until then
+		canClimb = true,
 		direction = Vector3.zero,
 		restUntil = 0,
 		glanceAt = 0,
@@ -91,7 +97,7 @@ end
 
 -- Forget the route; the next one starts after `rest` seconds.
 function Walker.stop(self: Walker, rest: number)
-	self.route, self.next, self.goal, self.tries, self.secondJumpAt = nil, nil, nil, 0, nil
+	self.route, self.next, self.goal, self.tries, self.secondJumpAt, self.wish = nil, nil, nil, 0, nil, nil
 	self.restUntil = os.clock() + rest
 end
 
@@ -121,19 +127,38 @@ function Walker.choose(self: Walker, from: Vector3): Vector3?
 	return best
 end
 
--- Goes to a place, or to anywhere if none is given.
+-- A direction with free floor.
+function Walker.wayOut(self: Walker, root: BasePart): Vector3
+	local start = random:NextNumber(0, math.pi * 2)
+	for i = 0, 7 do
+		local direction = CFrame.Angles(0, start + i * math.pi / 4, 0).LookVector
+		local spot = root.Position + direction * STEP_OUT
+		if Navigation.clear(root.Position, spot) and not Navigation.clear(spot, spot - Vector3.yAxis * STEP_OUT) then return direction end
+	end
+	return -self.direction
+end
+
+-- Goes to a place, or to anywhere if none is given. In the air or on a ladder it waits until it stands: a route from there
+-- starts anywhere.
 function Walker.go(self: Walker, root: BasePart, to: Vector3?)
 	if self.asking then return end
 	local character = self.character :: Model
+	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+	if humanoid.FloorMaterial == Enum.Material.Air then
+		self.wish = to
+		return
+	end
+	local feet = root.Position - Vector3.yAxis * (humanoid.HipHeight + root.Size.Y / 2 - 1)
 	local goal = to or self:choose(root.Position)
 	if goal == nil then return end
 	self.asking = true
 	task.spawn(function()
-		local route = Navigation.route(root.Position, goal)
+		local route = Navigation.route(feet, goal)
 		self.asking = false
 		if self.character ~= character then return end -- respawned meanwhile
-		if route == nil then
-			self:stop(random:NextNumber(0, 0.3))
+		if route == nil or math.abs(route[1].Position.Y - feet.Y) > STARTS then
+			self:stop(0)
+			self.direction, self.wanderUntil = self:wayOut(root), os.clock() + Bots.WanderTime
 			return
 		end
 		self.route, self.next, self.index, self.goal = route, nil, 2, goal
@@ -188,8 +213,17 @@ function Walker.avoid(self: Walker, position: Vector3): Vector3
 	return push
 end
 
+-- A push off a corner that one shoulder would catch on.
+function Walker.round(self: Walker, position: Vector3, wanted: Vector3): Vector3
+	local right = wanted:Cross(Vector3.yAxis) * SHOULDER
+	local low = position - Vector3.yAxis -- waist height: over kerbs, not over crates
+	local freeRight, freeLeft = Navigation.clear(low + right, low + right + wanted * FEELER), Navigation.clear(low - right, low - right + wanted * FEELER)
+	if freeRight == freeLeft then return Vector3.zero end
+	return (if freeRight then right else -right) / SHOULDER * SWERVE
+end
+
 -- Works out a new route to the same place; if that was tried already, it picks another place.
-function Walker.detour(self: Walker, root: BasePart)
+function Walker.detour(self: Walker)
 	local goal = self.goal
 	self.stuckCount += 1
 	if goal == nil or goal == self.detourGoal then
@@ -197,8 +231,7 @@ function Walker.detour(self: Walker, root: BasePart)
 		return
 	end
 	self:stop(0)
-	self.detourGoal = goal
-	self:go(root, goal)
+	self.detourGoal, self.wish = goal, goal
 end
 
 -- Nobody runs exactly through the middle: a spot up to Weave studs beside the waypoint, if that is open floor.
@@ -232,14 +265,14 @@ function Walker.fidget(self: Walker, humanoid: Humanoid)
 end
 
 -- Not getting anywhere: try something else each time.
-function Walker.unstick(self: Walker, humanoid: Humanoid, root: BasePart)
+function Walker.unstick(self: Walker, humanoid: Humanoid)
 	self.tries += 1
 	self.stuckCount += 1
 	if self.tries >= Bots.StuckTries then
 		self:stop(0)
 	elseif self.tries == Bots.StuckTries - 1 then
 		self.direction = -self.direction -- a step back while the new route is worked out
-		self:detour(root)
+		self:detour()
 	else
 		humanoid.Jump = true
 		if self.tries > 1 then self.secondJumpAt = os.clock() + Bots.SecondJumpAfter end
@@ -289,7 +322,7 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 	-- Still running, but not getting any further along the route (it fell off, or circles around something).
 	local climb = climbing or route[self.index].Label == "Climb"
 	if now - self.progressAt > (if climb then Bots.ClimbPatience else Bots.Patience) then
-		self:detour(root)
+		self:detour()
 		return
 	end
 
@@ -298,9 +331,11 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 	-- Sharper turns close to the waypoint, or it would run in circles around it.
 	local turnSpeed = Bots.TurnSpeed * math.max(1, 6 / math.max(wanted.Magnitude, 0.5))
 	if wanted.Magnitude > 0.3 then
+		local near = wanted.Magnitude < FEELER
 		wanted = wanted.Unit
 		if not climbing then
 			local pushed = wanted + self:avoid(position)
+			if not near and not climb then pushed += self:round(position, wanted) end
 			if pushed.Magnitude > 0.1 then wanted = pushed.Unit end
 		end
 		local turned = self.direction:Lerp(wanted, 1 - math.exp(-turnSpeed * dt))
@@ -319,7 +354,7 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 		self.checkedAt, self.checkedPosition = now, position
 	elseif now - self.checkedAt > Bots.StuckTime then
 		self.checkedAt = now
-		self:unstick(humanoid, root)
+		self:unstick(humanoid)
 	end
 end
 
@@ -362,7 +397,7 @@ function Walker.step(self: Walker, dt: number)
 		self:stop(random:NextNumber(0.1, 0.8)) -- not all at the same moment
 		self.rollAt = now + between(Bots.RollEvery)
 		self.direction = if root then root.CFrame.LookVector else Vector3.zAxis
-		self.heading, self.look = self.direction, nil
+		self.heading, self.look, self.canClimb, self.wanderUntil = self.direction, nil, true, 0
 	end
 	if root == nil or root.Position.Y < self.startY - FALLEN then
 		humanoid.Health = 0 -- fell out of the world: SpawnService brings it back
@@ -381,6 +416,13 @@ function Walker.step(self: Walker, dt: number)
 	end
 
 	self:act(humanoid, root, dt)
+	-- Only the ladder on its route. Otherwise it also climbs railings, crates and other people, and hangs there.
+	local point = self.steer == nil and self.route and self.route[self.index]
+	local canClimb = point and (point.Label == "Climb" or humanoid:GetState() == Enum.HumanoidStateType.Climbing) or false
+	if canClimb ~= self.canClimb then
+		self.canClimb = canClimb
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, canClimb)
+	end
 	self:turnBody(humanoid, root, dt)
 end
 
@@ -402,8 +444,7 @@ function Walker.act(self: Walker, humanoid: Humanoid, root: BasePart, dt: number
 	elseif self.route and self.strayed then
 		local goal = self.goal -- the old route starts somewhere else
 		self:stop(0)
-		self.strayed = false
-		self:go(root, goal)
+		self.strayed, self.wish = false, goal
 		humanoid:Move(self.direction)
 		return
 	elseif self.route then
@@ -411,15 +452,19 @@ function Walker.act(self: Walker, humanoid: Humanoid, root: BasePart, dt: number
 		self:follow(humanoid, root, dt)
 		return
 	end
-	local rested = now >= self.restUntil
+	if now < self.wanderUntil then
+		humanoid:Move(self.direction)
+		return
+	end
+	local rested, grounded = now >= self.restUntil, humanoid.FloorMaterial ~= Enum.Material.Air
 	self.state = if self.asking then "Thinking" else "Standing"
-	if rested and (self.character :: Model):GetAttribute("Armed") == true and self.asking then
+	if rested and (self.character :: Model):GetAttribute("Armed") == true and (self.asking or not grounded) then
 		self.look = nil
 		humanoid:Move(self.direction) -- keeps running while the route is worked out (about 0.1 s)
 	else
 		self:stand(humanoid)
 	end
-	if rested and humanoid.FloorMaterial ~= Enum.Material.Air then self:go(root) end
+	if rested and grounded then self:go(root, self.wish) end
 end
 
 return Walker
