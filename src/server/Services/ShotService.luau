@@ -32,6 +32,7 @@ local RoundService = require(script.Parent:WaitForChild("RoundService") :: Modul
 local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
 local HitHistory = require(script.Parent:WaitForChild("HitHistory") :: ModuleScript)
 local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
+local MedalService = require(script.Parent:WaitForChild("MedalService") :: ModuleScript)
 
 local REPORT_KEEP = 1 -- seconds an early report waits for its shot
 local MAX_REPORTS_WAITING = 4 -- per player
@@ -46,6 +47,8 @@ type Shot = {
 	detectedClock: number, -- os.clock(), for the timeout
 	muzzle: Vector3, -- server's copy of the gun
 	torso: Vector3,
+	inAir: boolean, -- for medals: how the shooter was moving
+	rolled: boolean,
 }
 
 type Report = {
@@ -164,11 +167,13 @@ local function resolve(shot: Shot, report: Report?)
 	-- Elimination: any hit on a living enemy, wherever it lands (no headshot bonus), unless they have
 	-- spawn protection (a ForceField from SpawnService). The shot still stops on them.
 	local victim: Participants.Participant? = nil
+	local victimInAir = false
 	if victimModel then
 		local target = Participants.fromCharacter(victimModel)
 		local humanoid = victimModel:FindFirstChildOfClass("Humanoid")
 		local protected = victimModel:FindFirstChildOfClass("ForceField") ~= nil
 		if target and humanoid and humanoid.Health > 0 and Participants.enemies(shot.player, target) and not protected then
+			victimInAir = MedalService.inAir(victimModel)
 			humanoid.Health = 0
 			victim = target
 			reason ..= " (eliminated)"
@@ -182,6 +187,9 @@ local function resolve(shot: Shot, report: Report?)
 		RoundService.addKill(shot.player, victim)
 		-- The killer's equipped death, so every screen plays the same one (DeathController).
 		Remotes.get("Eliminated"):FireAllClients(shot.player, victim, LoadoutService.equipped(shot.player, "Eliminations"))
+		if RoundService.isPlaying() then
+			MedalService.onKill(shot.player, victim, { distance = (hitPosition - origin).Magnitude, inAir = shot.inAir, rolled = shot.rolled, victimInAir = victimInAir })
+		end
 	end
 
 	table.insert(notes, 1, string.format("rewind %d ms, gun from %s", math.round(longestRewind * 1000), if origin == shot.muzzle then "server" else "report"))
@@ -217,6 +225,8 @@ local function onShot(player: Participants.Participant, character: Model, root: 
 		detectedClock = os.clock(),
 		muzzle = muzzle.WorldPosition,
 		torso = torso.Position,
+		inAir = MedalService.inAir(character),
+		rolled = MedalService.rolled(character),
 	}
 	local report = waitingReports[key]
 	if Participants.isBot(player) then

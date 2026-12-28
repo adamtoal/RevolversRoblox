@@ -78,8 +78,8 @@ local function hide()
 	gui.Glow.ImageTransparency = 1
 end
 
-local function setWords(word: string, other: any)
-	content.Word.Text = word
+local function setWords(other: any)
+	content.Word.Text = "Eliminated"
 	content.Player.Text = Participants.displayName(other)
 	local team = if Round.mode() == "FreeForAll" then nil else TEAMS[Participants.team(other) or ""] -- no hat or star when outfits mean nothing
 	content.Icon.Visible = team ~= nil
@@ -182,7 +182,7 @@ local function showKill(victim: any)
 	local full, big = slot == FULL, slot == FULL or slot == FULL / 2
 	local heat = 0.75 + 0.05 * (slot - 1) -- the light grows with the streak
 
-	setWords(if full then "Six in a row!" elseif big then "Three in a row!" else "Eliminated", victim)
+	setWords(victim)
 	local cylinder = content.Cylinder
 	cylinder.UIStroke.Color = if full then GOLD else INK_CREAM
 	for i = 1, FULL do cylinder["Chamber" .. i].Round.Visible = i <= slot end

@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local NAMES: { string } = {
 	"ShotFired", -- server -> all clients: (shooter, hitPosition, hitNormal?, hitPart?) for shot effects
 	"Eliminated", -- server -> all clients: (killer, victim, deathName) deathName = the killer's equipped death (DeathController)
+	"Medals", -- server -> the killer: (ids) the medals the kill earned (Config/Medals), rarest first (MedalService).
 	"ShotReport", -- client -> server: (data) when your shot fired, your gun position and where you saw others. Checked by ShotService; never names a hit.
 	"HitDebugReport", -- client -> server, developer-only diagnostics (Config/HitDebug): (kind, data). Never affects outcomes.
 	"HitDebugLog", -- server -> one client, developer-only: (line) a diagnostics line to print in the tester's own Output.

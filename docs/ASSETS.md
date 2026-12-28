@@ -172,6 +172,10 @@ Hand-built. `AdminService` puts a copy in the owner's PlayerGui; it never goes t
 ## Death camera
 `DeathCameraController` finds your falling body by the attribute `DeathOf` (UserId), which `DeathEffects.play` puts on the copy it animates. Nothing to call.
 
+## Medals: `StarterGui.Medals`
+Built by adamtoal, driven by `MedalController`. `Row` sits under the score (its height on screen: `Templates` attribute `RowY`), `Templates.Medal` is cloned for each medal: `Picture` (`UIScale`, `UIGradient` for the shine), `Ring`, `Sparks.Spark`, `Title` (`Label`, `Shadow`, `UIScale`). Keep the template invisible: things in a folder of a ScreenGui are drawn.
+Names, pictures and all numbers are in `Config/Medals`, the rules in `Shared/Medals`; the server hands them out (`MedalService`, remote `Medals`, only to the killer).
+
 ## Kill feed: `StarterGui.KillFeed`
 Built by adamtoal, driven by `KillFeedController`. One line per `Eliminated`, newest on top, four at most, 5 seconds each. `Line` is the template.
 It sits under the player list (under its button on phones) and hides whenever the scoreboard does.
