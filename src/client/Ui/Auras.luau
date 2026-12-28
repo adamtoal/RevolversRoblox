@@ -16,6 +16,7 @@ local HAND = { "RightHand", "RightLowerArm", "Body", "Barrel" } -- the last two 
 
 local Auras = {}
 Auras.__index = Auras
+Auras.covered = {} :: { [Model]: boolean } -- bodies that show another outline right now (TeamOutlineController)
 
 local function emitter(part: BasePart, color: Color3): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
@@ -107,7 +108,6 @@ function Auras.update(self: any, dt: number, camera: Camera): boolean
 	local seen = (root.Position - camera.CFrame.Position).Magnitude < Config.Far and not (head and head.LocalTransparencyModifier > 0.9) -- own body in first person
 	if seen ~= self.seen then
 		self.seen = seen
-		self.edge.Enabled = seen
 		for _, list in { self.haze, self.embers } do
 			for _, e in list do
 				e.Enabled = seen and not self.stopping
@@ -115,6 +115,10 @@ function Auras.update(self: any, dt: number, camera: Camera): boolean
 			end
 		end
 	end
+
+	-- Roblox draws one Highlight per body, and even a disabled one can block the other: so it also lets go of the body.
+	local shown = seen and not Auras.covered[self.character]
+	self.edge.Enabled, self.edge.Adornee = shown, if shown then self.character else nil
 
 	local breath = 0.5 - 0.5 * math.cos(self.time / Config.Breath * math.pi * 2)
 	local flash = math.max(0, 1 - self.popped / Config.PopTime) ^ 2
