@@ -68,19 +68,15 @@ local function openShop()
 	if root.Visible then ShopController.setOpen(true) else say("The shop is open in the lobby") end
 end
 
--- From the Loadout, for something the player doesn't own yet: a death is in the shop, a skin in the first case that holds it.
+-- From the Loadout, for something the player doesn't own yet: a death or an outfit is in the shop, a skin in the first case that holds it.
 local function getLocked(tab: string, itemName: string)
-	if tab == "Characters" then
-		say("This outfit is coming soon") -- until the shop sells them
-		return
-	end
 	if not inLobby() then
 		say("You can get this in the lobby")
 		return
 	end
 	LoadoutController.closeMenu()
-	if tab == "Eliminations" then
-		ShopController.setOpen(true, "Deaths")
+	if tab ~= "Revolvers" then
+		ShopController.setOpen(true, if tab == "Characters" then "Outfits" else "Deaths")
 		return
 	end
 	local found: string? = nil

@@ -1,5 +1,5 @@
 --!strict
--- Sells what costs Robux (cases, bundles, deaths) and the deaths that cost Stars (all shop code: adamtoal). Cases for Stars: CaseService.
+-- Sells what costs Robux (cases, bundles, deaths, outfits) and the deaths and outfits that cost Stars (all shop code: adamtoal). Cases for Stars: CaseService.
 --   BuyItem(id) -> takes the Stars, or opens Roblox's own purchase window. Answered with Bought(id, problem?, test?).
 -- What was bought is only given in `receive`, when Roblox says it was paid, also if that was in another server or outside the
 --   game. The receipt is written into the player's data in the same step as what it gives and both are saved BEFORE Roblox is told
@@ -34,8 +34,8 @@ end
 
 -- Puts an item in the player's data. Never yields.
 local function give(player: Player, data: any, item: any)
-	if item.kind == "Death" then
-		LoadoutService.unlock(player, "Eliminations", item.id)
+	if item.tab then
+		LoadoutService.unlock(player, item.tab, item.id)
 	else
 		CaseService.give(player, data, item.case, item.count)
 	end
@@ -83,8 +83,8 @@ local function onBuyItem(player: Player, id: unknown)
 
 	local profile = PlayerDataService.get(player)
 	if profile == nil or not profile.saving then return answer(player, item.id, "NotLoaded") end
-	if item.kind == "Death" then
-		if LoadoutService.owns(player, "Eliminations", item.id) then return answer(player, item.id, "Owned") end
+	if item.tab then
+		if LoadoutService.owns(player, item.tab, item.id) then return answer(player, item.id, "Owned") end
 		if item.stars then return answer(player, item.id, buyWithStars(player, profile.data, item)) end
 	elseif not player:GetAttribute("PaidRandom") then
 		return answer(player, item.id, "Restricted")

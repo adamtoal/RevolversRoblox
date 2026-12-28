@@ -119,10 +119,11 @@ and optionally `PhonePosition`. `Templates.Quest` is one quest row; attributes o
 Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, Ranked 125750249660284, Shop 107328765909458, Settings 134833050363778, Wins 124221285914035, Stars coin 99275480082336.
 
 ## Shop: `StarterGui.Shop`
-Driven by `ShopController` (page, tabs, buying), `Ui/ShopArt` (scenery, what each case does, bundles) and `Ui/ShopDeaths` (the real deaths, live in a ViewportFrame).
-Everything is a card in `Menu.Page.List` with the attributes `Section`, `Kind` (Case, Bundle, Death), `Theme` and `Column`; its name is the id in `Config/Cases` or `Config/Shop`.
+Driven by `ShopController` (page, tabs, buying), `Ui/ShopArt` (scenery, what each case does, bundles) `Ui/ShopDeaths` (the real deaths, live in a ViewportFrame) and `Ui/ShopOutfits` (each outfit's own act; it changes team colour halfway, and `Teams` on the card shows which side is on). Both draw on `Ui/ShopStage`: one ViewportFrame per section, because Roblox redraws only one or two of them per frame. It splits each of those cards in two at the start (`<Name>Front` holds name, rim and button) and the card's own `Film` only marks the place.
+Everything is a card in `Menu.Page.List` with the attributes `Section`, `Kind` (Case, Bundle, Outfit, Death), `Theme` and `Column`; its name is the id in `Config/Cases` or `Config/Shop`.
 The attributes `Design` (size, or for `Prize` the place and size, in pixels of a 1600 x 900 screen) and `Page.Tall` are what the code uses: update them when resizing.
 Pictures: attributes `Sprites` (4 x 3 small ones) and `Swirl` on the ScreenGui; `Land_<Theme>`, `Curtain`, `Frame` (9-slice), `Ice`, `Coffin` in the images themselves. Sources: `Assets/UI/pieces/Shop_*.png` (PC), ids in `ids.json` next to them.
+Outfit backgrounds and tab icon: `Assets/shop_outfit_lands.py` and `hud_icons.py -- Outfits` (PC). The shop before the outfits is in `ServerStorage.OldShop`.
 `Menu.Confirm` is the bundles' window (`Panel`, and `Row`, the template of one skin's chance). In the Loadout, `Templates.Card.Lock` shows on what isn't owned.
 
 ## Scoreboard: `StarterGui.Scoreboard`

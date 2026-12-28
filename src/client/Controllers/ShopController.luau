@@ -1,5 +1,5 @@
 --!strict
--- The shop (UI and code: adamtoal). Drives the hand-built StarterGui.Shop; the look lives there, what moves is in Ui/ShopArt and Ui/ShopDeaths.
+-- The shop (UI and code: adamtoal). Drives the hand-built StarterGui.Shop; the look lives there, what moves is in Ui/ShopArt, Ui/ShopDeaths and Ui/ShopOutfits.
 -- One long page; the tabs jump to a part of it. HudController opens it.
 -- The server decides every purchase (CaseService for a case that costs Stars, ShopService for the rest); this shows what came of it.
 -- Whatever holds a random skin shows its exact chances before it can be paid with Robux: a case in the Cases menu, a bundle in Menu.Confirm.
@@ -29,10 +29,12 @@ local CaseSounds = require(Ui:WaitForChild("CaseSounds") :: ModuleScript) :: any
 local RobuxPrice = require(Ui:WaitForChild("RobuxPrice") :: ModuleScript) :: any
 local ShopArt = require(Ui:WaitForChild("ShopArt") :: ModuleScript) :: any
 local ShopDeaths = require(Ui:WaitForChild("ShopDeaths") :: ModuleScript) :: any
+local ShopStage = require(Ui:WaitForChild("ShopStage") :: ModuleScript) :: any
+local ShopOutfits = require(Ui:WaitForChild("ShopOutfits") :: ModuleScript) :: any
 local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 
-local SECTIONS = { "Featured", "Cases", "Bundles", "Deaths" }
+local SECTIONS = { "Featured", "Cases", "Bundles", "Outfits", "Deaths" }
 local HIDE = { "Hud", "Scoreboard", "Crosshair", "KillEffects", "KillFeed", "MapVote", "EliminatedBy" }
 local WIDE, HIGH, BAR = 1600, 900, 104 -- the screen this was drawn on, and its top bar
 local SCROLL = 0.45 -- seconds to a section
@@ -42,6 +44,19 @@ local ENTER = TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Ou
 local QUICK = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local STARS = { Color3.fromHex("ffd257"), Color3.fromHex("fff3b0"), Color3.fromHex("f59a0c") }
 local SAND = { Color3.fromHex("e8d0a0"), Color3.fromHex("d8b878") }
+local BEATS: { [string]: { any } } = { -- over an outfit's act: how many, what, colours, speed from and to, angle from and to, pull down, how high on the card
+	grave = { 14, "dust", { Color3.fromHex("2f6a62"), Color3.fromHex("14383a") }, 60, 300, -2.7, -0.44, 620, 0.76 },
+	moon = { 12, "dust", { Color3.fromHex("e6ebfa"), Color3.fromHex("aab4d6") }, 40, 210, -3, -0.14, 130, 0.76 },
+	stamp = { 8, "dust", SAND, 40, 190, -2.9, -0.24, 260, 0.76 },
+	star = { 18, "star", STARS, 120, 380, 0, 6.3, 120, 0.42 },
+	flower = { 26, "dust", { Color3.fromHex("f2b824"), Color3.fromHex("2fa7a0"), Color3.fromHex("e2452f"), Color3.fromHex("f07fb0") }, 160, 430, 0, 6.3, 380, 0.42 },
+	shot = { 1, "flash", { Color3.fromHex("fff3a8") }, 0, 0, 0, 1, 0, 0.4 },
+	steam = { 10, "puff", { Color3.new(1, 1, 1) }, 30, 150, -2.4, -0.7, -120, 0.24 },
+	cloud = { 34, "puff", { Color3.new(1, 1, 1) }, 20, 300, 0, 6.3, -60, 0.5 },
+	smoke = { 40, "puff", { Color3.fromHex("6d5f7a"), Color3.fromHex("4b4058") }, 20, 330, 0, 6.3, -60, 0.5 },
+	rock = { 12, "dust", { Color3.fromHex("8a6a50"), Color3.fromHex("5c4334") }, 120, 380, -2.8, -0.3, 900, 0.72 },
+	gold = { 30, "star", STARS, 160, 520, -2.9, -0.24, 700, 0.7 },
+}
 local GREY, PLAIN = Color3.fromHex("a8a8a8"), Color3.new(1, 1, 1)
 local PROBLEMS: { [string]: string } = {
 	NotLoaded = "Your data isn't loaded, so nothing was bought",
@@ -54,6 +69,7 @@ local PROBLEMS: { [string]: string } = {
 local ARRIVE: { [string]: any } = {
 	Hero = { 0, 0, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Outlaw = { -150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
 	DevilsDeal = { -90, 60, 0.92 }, FrontierPack = { 90, 60, 0.92 }, Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
+	BoneRider = { 0, 130, 0.96 }, StarRider = { 0, -120, 0.9 }, Vaquero = { 0, 0, 0.72 }, RodeoStar = { 130, -50, 0.94 }, Bandit = { -150, 0, 0.96 }, BountyHunter = { 0, 0, 1.12 }, Engineer = { 160, 0, 0.94 }, Prospector = { 0, 100, 0.88 },
 }
 
 local ShopController = {}
@@ -69,6 +85,7 @@ local scrolling: Tween? = nil
 local slide, slideAt, sliding = 0, 0, false
 local cards: { any } = {}
 local slides: { any } = {}
+local stages: { [string]: any } = {} -- by kind of card: where its figures are drawn
 local tops: { any } = {}
 local blur: BlurEffect
 local hidden: { ScreenGui } = {}
@@ -111,8 +128,9 @@ local function fit()
 	put(bar.Back, left, 1)
 	put(bar.Money, right - 174 * unit, 1)
 	local from, to = left + 80 * unit, right - 194 * unit
-	local k = math.min(1, (to - from) / (964 * unit))
-	put(bar.Tabs, math.max(from, math.min(size.X / 2 - 482 * unit * k, to - 964 * unit * k)), k)
+	local wide = bar.Tabs:GetAttribute("Design").X * unit
+	local k = math.min(1, (to - from) / wide)
+	put(bar.Tabs, math.max(from, math.min(size.X / 2 - wide * k / 2, to - wide * k)), k)
 	local panel = menu.Confirm.Panel
 	panel.Size = UDim2.fromOffset(panel:GetAttribute("Design").X * unit, panel:GetAttribute("Design").Y * unit)
 end
@@ -324,16 +342,17 @@ local function setCase(button: any, caseId: string, top: any)
 	end)
 end
 
-local function setDeath(button: any, id: string, top: any)
-	local price = Products.items[id].stars
-	local function owned(): boolean return Owned.get(player, "Eliminations", id) == true end
-	local function worn(): boolean return player:GetAttribute("EquippedEliminations") == id end
+-- Something that is owned once and then worn: a death or an outfit.
+local function setOnce(button: any, id: string, top: any)
+	local price, tab = Products.items[id].stars, Products.items[id].tab
+	local function owned(): boolean return Owned.get(player, tab, id) == true end
+	local function worn(): boolean return player:GetAttribute("Equipped" .. tab) == id end
 	setBuy(button, function()
 		if owned() then return if worn() then "Equipped" else "Equip", false, worn() end
 		return if price then commas(price) else RobuxPrice.text(id), price ~= nil
 	end, function()
 		if owned() then
-			if not worn() then Remotes.get("Equip"):FireServer("Eliminations", id) end
+			if not worn() then Remotes.get("Equip"):FireServer(tab, id) end
 		elseif price then
 			payStars(price, button, top, function() Remotes.get("BuyItem"):FireServer(id) end, owned)
 		else
@@ -392,7 +411,7 @@ local function onBought(id: string, problem: string?, test: boolean?)
 	end
 	local item, place = Products.items[id], places[id]
 	if confirming == id then closeConfirm() end
-	local what = if item.kind == "Death" then `{id} is yours` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
+	local what = if item.tab then `{page.List[id].ItemName.Text} is yours` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
 	ShopController.say(what .. (if test then " (test, no Robux paid)" else "!"))
 	if isOpen and place and buying == nil then
 		buying = place.button
@@ -434,6 +453,7 @@ local function render(dt: number)
 	local shine = (time % 5.5) / 0.9 -- a glint over the price buttons now and then
 	local mouse = UserInputService:GetMouseLocation() - GuiService:GetGuiInset() - menu.AbsolutePosition
 	local top, bottom = page.AbsolutePosition.Y, page.AbsolutePosition.Y + page.AbsoluteSize.Y
+	for _, stage in stages do stage.on = false end
 	for i, card in cards do
 		local frame = card.frame
 		local position, size = frame.AbsolutePosition, frame.AbsoluteSize
@@ -446,9 +466,16 @@ local function render(dt: number)
 			TweenService:Create(frame, info, { Position = card.home }):Play()
 			TweenService:Create(frame.UIScale, info, { Scale = 1 }):Play()
 		end
+		if card.front then
+			card.front.Position, card.front.UIScale.Scale = frame.Position, frame.UIScale.Scale
+			if y + size.Y * 0.18 < bottom and y + size.Y * 0.87 > top then card.stage.on = true end -- not when only its rim shows
+		end
 		if card.film then
 			(if on then ShopDeaths.play else ShopDeaths.stop)(card.film)
 			ShopDeaths.step(card.film, dt)
+		elseif card.wearer then
+			(if on then ShopOutfits.play else ShopOutfits.stop)(card.wearer)
+			ShopOutfits.step(card.wearer, dt, calm)
 		end
 		ShopArt.stepTop(card.top, dt)
 		if not on then continue end
@@ -462,6 +489,7 @@ local function render(dt: number)
 		if frame:FindFirstChild("Glint") then frame.Glint.UIStroke.UIGradient.Rotation = time * 72 % 360 end
 		if card.buy then card.buy.Top.Face.Shine.UIGradient.Offset = Vector2.new(math.clamp((shine - i * 0.25 % 1) * 2 - 1, -1, 1), 0) end
 	end
+	for _, stage in stages do stage.frame.Visible = stage.on end
 	for i, s in slides do
 		if not s.frame.Visible then continue end
 		ShopArt.stepScene(s.scene, if calm then 0 else dt, if calm then 0 else time, cards[1].lean * 0.5)
@@ -542,7 +570,12 @@ function ShopController.start()
 	blur.Name, blur.Size, blur.Enabled, blur.Parent = "ShopBlur", BLUR, false, Lighting
 	buildInput()
 
-	local films = 0
+	local films, outfits = 0, 0
+	for _, kind in { "Outfit", "Death" } do
+		local own = {}
+		for _, frame in page.List:GetChildren() do if frame:GetAttribute("Kind") == kind then table.insert(own, frame) end end
+		stages[kind] = ShopStage.new(own)
+	end
 	for _, frame in page.List:GetChildren() do
 		if frame:GetAttribute("Section") == nil then continue end
 		local top = ShopArt.top(frame.Top)
@@ -563,13 +596,27 @@ function ShopController.start()
 			card.pile = frame.Pile
 			frame.Amount.Text = "×" .. Shop.Bundles[id].Count
 			setBundle(frame.Buy, id)
+		elseif kind == "Outfit" then
+			outfits += 1
+			local teams = frame.Teams
+			card.wearer = ShopOutfits.film(stages.Outfit, frame.Film, id, outfits, function(what: string)
+				local b = BEATS[what]
+				ShopArt.spray(top, top.w * (if what == "steam" then 0.4 else 0.5), top.h * b[9], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], if what == "shot" then 0.14 else nil)
+			end, function(side: number)
+				for i, team in { teams.Cowboys, teams.Sheriffs } do
+					TweenService:Create(team, QUICK, { ImageTransparency = if i == side then 0 else 0.55 }):Play()
+					TweenService:Create(team.UIScale, QUICK, { Scale = if i == side then 1.15 else 0.8 }):Play()
+				end
+			end)
+			setOnce(frame.Buy, id, top)
 		else
 			films += 1
-			card.film = ShopDeaths.film(frame.Film, id, films, function()
+			card.film = ShopDeaths.film(stages.Death, frame.Film, id, films, function()
 				ShopArt.spray(top, top.w * 0.55, top.h - 178, 9, "dust", SAND, 40, 190, -2.9, -0.24, 260)
 			end)
-			setDeath(frame.Buy, id, top)
+			setOnce(frame.Buy, id, top)
 		end
+		if stages[kind] then card.stage, card.front = stages[kind], ShopStage.split(frame) end
 	end
 	for i = 1, 3 do
 		local frame = hero["Slide" .. i]
@@ -589,7 +636,7 @@ function ShopController.start()
 	dressAll()
 	RobuxPrice.changed:Connect(dressAll)
 	player.AttributeChanged:Connect(function(name: string)
-		if name == "PaidRandom" or name == "EquippedEliminations" or name == "OwnedVersion" then dressAll() end
+		if name == "PaidRandom" or name == "EquippedEliminations" or name == "EquippedCharacters" or name == "OwnedVersion" then dressAll() end
 	end)
 	Remotes.get("Bought").OnClientEvent:Connect(onBought)
 

@@ -264,7 +264,7 @@ local function refresh()
 	end
 	local worn = selected ~= nil and equipped[tab] == selected.Name
 	local label = canvas.Equip.Top.Label :: TextLabel
-	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif tab == "Revolvers" then "Win in Cases" elseif tab == "Characters" then "Coming Soon" else "Get in Shop"
+	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif tab == "Revolvers" then "Win in Cases" else "Get in Shop"
 	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
 	canvas.Fire.Visible = tab == "Revolvers"
 end

@@ -46,6 +46,9 @@ local FX: { [string]: any } = {
 	sparkle = { n = 18, c = { WHITE, H("ffe6ff"), H("fff3b0") }, vx = { -6, 6 }, vy = { -18, -5 }, s = { 14, 32 } },
 	dust = { n = 20, c = { H("fff2cc"), H("ffe0a0") }, vx = { 30, 95 }, vy = { -14, 6 }, s = { 2, 5 } },
 	card = { n = 11, c = { WHITE }, vx = { -14, 14 }, vy = { 40, 85 }, s = { 30, 46 } },
+	confetti = { n = 24, c = { H("f2b824"), H("2fa7a0"), H("e2452f"), H("f07fb0") }, vx = { -16, 16 }, vy = { 26, 70 }, s = { 4, 8 } },
+	gold = { like = "sparkle", n = 20, c = { H("ffd257"), H("fff3b0"), H("ffb52a") }, vx = { -4, 4 }, vy = { 4, 16 }, s = { 12, 28 } },
+	mist = { like = "fog", n = 8, c = { H("8fe8c8") }, vx = { 14, 34 }, vy = { -3, 3 }, s = { 150, 260 } },
 	fog = { n = 7, c = { H("b9b4ff") }, vx = { 14, 34 }, vy = { -3, 3 }, s = { 150, 260 } },
 }
 
@@ -105,6 +108,30 @@ local BUILD: { [string]: (Scene) -> () } = {
 			s.move[i] = line
 		end
 	end,
+	-- The outfits.
+	BoneRider = function(s) for i = 1, 4 do s.move[i] = sprite(s.back, GLOW, H("9dffd8")) end end, -- lost souls
+	StarRider = function(s)
+		s.move.earth = dot(s.back, H("4a9be0"))
+		s.move.night = dot(s.back, H("141a4a"))
+		for i = 1, 26 do s.move[i] = dot(s.back, WHITE) end
+		s.move.streak = Instance.new("Frame")
+		s.move.streak.BorderSizePixel, s.move.streak.BackgroundColor3, s.move.streak.Rotation = 0, WHITE, -24
+		local gradient = Instance.new("UIGradient")
+		gradient.Transparency = NumberSequence.new(0, 1)
+		gradient.Parent, s.move.streak.Parent = s.move.streak, s.back
+	end,
+	Vaquero = function(s) for i = 1, 5 do s.move[i] = sprite(s.front, GLOW, H("ffc060")) end end, -- lanterns
+	RodeoStar = function(s)
+		for i = 1, 5 do s.move[i] = sprite(s.front, STAR, WHITE) end -- cameras in the crowd
+		for i = 6, 7 do s.move[i] = sprite(s.back, BEAM, H("ffe6ff")) end
+	end,
+	Bandit = function(s) s.move.beam = sprite(s.back, BEAM, H("ffe9a8")) end, -- they are looking for him
+	BountyHunter = function(s)
+		for i = 1, 3 do s.move[i] = sprite(s.back, BIRD, H("4a2a1a")) end
+		s.move.weed = sprite(s.front, TUMBLEWEED, WHITE)
+	end,
+	Engineer = function(s) for i = 1, 8 do s.move[i] = sprite(s.back, GLOW, WHITE) end end, -- smoke
+	Prospector = function(s) s.move.lamp = sprite(s.front, GLOW, H("ffc860")) end,
 }
 
 local function birds(s: Scene, t: number, speed: number, high: number, size: number, flap: number)
@@ -176,13 +203,85 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 			at(s, line, (t * (620 + r * 700) + r * 3000) % (s.w + long * 2) - long * 2, s.h * ((i * 0.381) % 1) * 0.7, long, 2 + r * 4)
 		end
 	end,
+	BoneRider = function(s, t)
+		for i, soul in ipairs(s.move) do
+			local u = (t * 0.13 + i * 0.27) % 1
+			local size = (70 + i * 14) * (1 - 0.4 * u)
+			at(s, soul, s.w * (0.2 * i) + math.sin(t * 1.3 + i * 2) * 26, s.h * (0.72 - 0.62 * u), size * 0.7, size * 1.5)
+			soul.ImageTransparency = 1 - 0.55 * math.sin(u * math.pi)
+		end
+	end,
+	StarRider = function(s, t)
+		at(s, s.move.earth, s.w * 0.22, s.h * 0.27, 92, 92)
+		at(s, s.move.night, s.w * 0.22 + 26, s.h * 0.27 + 10, 88, 88)
+		for i = 1, 26 do
+			local star = s.move[i]
+			local size = 2 + (i * 0.618 % 1) * 3
+			at(s, star, s.w * (i * 0.754 % 1), s.h * 0.5 * (i * 0.569 % 1), size, size)
+			star.BackgroundTransparency = 0.45 + 0.45 * math.sin(t * (1 + i % 4) + i)
+		end
+		local u = t % 4.2 / 0.7
+		s.move.streak.Visible = u < 1
+		at(s, s.move.streak, s.w * (0.95 - 0.8 * u), s.h * (0.12 + 0.12 * u), 90, 3)
+	end,
+	Vaquero = function(s, t)
+		for i, lamp in ipairs(s.move) do
+			at(s, lamp, s.w * (0.2 * i - 0.1) + math.sin(t * 1.4 + i) * 5, s.h * (0.24 + 0.035 * math.sin(i * 1.05)), 74, 74)
+			lamp.ImageTransparency = 0.5 + 0.18 * math.sin(t * 3.1 + i * 2)
+		end
+	end,
+	RodeoStar = function(s, t)
+		for i = 1, 5 do
+			local round = math.floor(t * 1.1 + i * 0.37)
+			local u = (t * 1.1 + i * 0.37) % 1 / 0.22
+			s.move[i].Visible = u < 1
+			local size = 46 * math.sin(math.min(u, 1) * math.pi)
+			at(s, s.move[i], s.w * ((round * 0.618 + i * 0.29) % 1), s.h * (0.45 + 0.14 * ((round * 0.381 + i * 0.17) % 1)), size, size)
+		end
+		for i = 6, 7 do
+			local side = if i == 6 then 1 else -1
+			local turn = side * (-24 + 14 * math.sin(t * 0.9 + i))
+			local a, long = math.rad(turn), s.h * 0.95
+			at(s, s.move[i], s.w * (0.5 - side * 0.4) - math.sin(a) * long / 2, -20 + math.cos(a) * long / 2, s.h * 0.4, long)
+			s.move[i].Rotation, s.move[i].ImageTransparency = turn, 0.6
+		end
+	end,
+	Bandit = function(s, t)
+		local turn = 180 + 34 * math.sin(t * 0.7)
+		local a, long = math.rad(turn), s.h * 0.75
+		at(s, s.move.beam, s.w * 0.82 - math.sin(a) * long / 2, s.h * 0.5 + math.cos(a) * long / 2, s.h * 0.3, long)
+		s.move.beam.Rotation, s.move.beam.ImageTransparency = turn, 0.55
+	end,
+	BountyHunter = function(s, t)
+		for i = 1, 3 do -- vultures, round and round
+			local a = -t * 0.7 + i * 2.1
+			at(s, s.move[i], s.w * 0.62 + math.cos(a) * s.w * 0.2, s.h * 0.21 + math.sin(a) * s.h * 0.035, 34, 17 + 8 * math.sin(t * 2.4 + i))
+		end
+		local r, bounce = 24, math.abs(math.sin(t * 2.9))
+		at(s, s.move.weed, (1.25 - (t * 0.21) % 1.6) * s.w, s.h * 0.78 - bounce * 30, r * 2, r * 2)
+		s.move.weed.Rotation = -t * 240 % 360
+	end,
+	Engineer = function(s, t)
+		for i, puff in ipairs(s.move) do
+			local u = (t * 0.28 + i / 8) % 1
+			local size = 34 + 130 * u
+			at(s, puff, s.w * 0.62 - u * s.w * 0.42 + math.sin(i * 5) * 8, s.h * (0.42 - 0.3 * u ^ 0.7), size, size)
+			puff.ImageTransparency = 0.15 + 0.85 * u
+		end
+	end,
+	Prospector = function(s, t)
+		local size = 210 + 16 * math.sin(t * 7) + 10 * math.sin(t * 11.3)
+		at(s, s.move.lamp, s.w * 0.5, s.h * 0.41, size, size)
+		s.move.lamp.ImageTransparency = 0.42
+	end,
 }
 
 function ShopArt.scene(frame: any): Scene
 	local design = frame:GetAttribute("Design") :: Vector2
 	local kind = frame:GetAttribute("Fx") :: string
 	local fx = FX[kind]
-	local s: Scene = { theme = frame:GetAttribute("Theme"), w = design.X, h = design.Y, back = frame.Back, front = frame.Front, land = frame.Land, halo = frame.Halo, bits = {}, move = {} :: any, fx = kind }
+	local s: Scene = { theme = frame:GetAttribute("Theme"), w = design.X, h = design.Y, back = frame.Back, front = frame.Front, land = frame.Land, halo = frame.Halo, bits = {}, move = {} :: any, fx = fx.like or kind }
+	kind = s.fx
 	for i = 1, math.round(fx.n * math.clamp(s.w * s.h / 280000, 0.5, 1.6)) do
 		local color = fx.c[random:NextInteger(1, #fx.c)]
 		local object: any
@@ -239,11 +338,12 @@ function ShopArt.spray(top: Top, x: number, y: number, n: number, kind: string, 
 		if kind == "star" then object = sprite(top.frame, STAR, color)
 		elseif kind == "shard" then object = sprite(top.frame, SHARD, color)
 		elseif kind == "flash" then object = sprite(top.frame, FLASH, color)
+		elseif kind == "puff" then object = sprite(top.frame, GLOW, color)
 		elseif kind == "hole" then object = sprite(top.frame, HOLE, WHITE)
 		elseif kind == "card" then object = sprite(top.frame, Vector2.new(i % 4, 1), WHITE)
 		else object = dot(top.frame, color) end
 		local long = life or rnd(0.45, 0.95)
-		local size = if kind == "flash" then 110 elseif kind == "hole" then 76 elseif kind == "card" then rnd(34, 50) elseif kind == "star" then rnd(18, 40) elseif kind == "shard" then rnd(16, 34) else rnd(5, 13)
+		local size = if kind == "flash" then 110 elseif kind == "hole" then 76 elseif kind == "card" then rnd(34, 50) elseif kind == "star" then rnd(18, 40) elseif kind == "shard" then rnd(16, 34) elseif kind == "puff" then rnd(110, 210) else rnd(5, 13)
 		table.insert(top.bits, { object = object, x = x, y = y, vx = math.cos(a) * v, vy = math.sin(a) * v, g = gravity, left = long, life = long, r = rnd(0, 360), q = if v1 > 0 then rnd(-500, 500) else 0, s = size, kind = kind })
 	end
 end

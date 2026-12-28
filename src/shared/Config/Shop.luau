@@ -22,4 +22,16 @@ return table.freeze({
 		Spinout = table.freeze({ Stars = 1500 }),
 		Blowback = table.freeze({ Stars = 1500 }),
 	}) :: { [string]: { Robux: number?, Stars: number?, Product: number? } },
+
+	-- Names in Assets.Outfits, each in both team colours. The simpler ones cost Stars, the more detailed ones Robux (decided 2026-12-28; the amounts are placeholders).
+	Outfits = table.freeze({
+		BoneRider = table.freeze({ Robux = 499, Product = 0 }),
+		StarRider = table.freeze({ Robux = 499, Product = 0 }),
+		Vaquero = table.freeze({ Robux = 349, Product = 0 }),
+		RodeoStar = table.freeze({ Robux = 349, Product = 0 }),
+		Bandit = table.freeze({ Stars = 4000 }),
+		BountyHunter = table.freeze({ Stars = 4000 }),
+		Engineer = table.freeze({ Stars = 2500 }),
+		Prospector = table.freeze({ Stars = 2500 }),
+	}) :: { [string]: { Robux: number?, Stars: number?, Product: number? } },
 })
