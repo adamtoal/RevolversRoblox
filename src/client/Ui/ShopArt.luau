@@ -109,10 +109,8 @@ local BUILD: { [string]: (Scene) -> () } = {
 		end
 	end,
 	-- The outfits.
-	BoneRider = function(s) for i = 1, 4 do s.move[i] = sprite(s.back, GLOW, H("9dffd8")) end end, -- lost souls
+	BoneRider = function(s) for i = 1, 4 do s.move[i] = sprite(s.front, GLOW, H("9dffd8")) end end, -- lost souls
 	StarRider = function(s)
-		s.move.earth = dot(s.back, H("4a9be0"))
-		s.move.night = dot(s.back, H("141a4a"))
 		for i = 1, 26 do s.move[i] = dot(s.back, WHITE) end
 		s.move.streak = Instance.new("Frame")
 		s.move.streak.BorderSizePixel, s.move.streak.BackgroundColor3, s.move.streak.Rotation = 0, WHITE, -24
@@ -120,14 +118,14 @@ local BUILD: { [string]: (Scene) -> () } = {
 		gradient.Transparency = NumberSequence.new(0, 1)
 		gradient.Parent, s.move.streak.Parent = s.move.streak, s.back
 	end,
-	Vaquero = function(s) for i = 1, 5 do s.move[i] = sprite(s.front, GLOW, H("ffc060")) end end, -- lanterns
+	Vaquero = function(s) s.move.lamp = sprite(s.front, GLOW, H("ffc060")) end, -- the lantern in the arcade
 	RodeoStar = function(s)
 		for i = 1, 5 do s.move[i] = sprite(s.front, STAR, WHITE) end -- cameras in the crowd
-		for i = 6, 7 do s.move[i] = sprite(s.back, BEAM, H("ffe6ff")) end
+		for i = 6, 9 do s.move[i] = sprite(s.front, GLOW, H("ffe08a")) end -- light running up the arch
 	end,
 	Bandit = function(s) s.move.beam = sprite(s.back, BEAM, H("ffe9a8")) end, -- they are looking for him
 	BountyHunter = function(s)
-		for i = 1, 3 do s.move[i] = sprite(s.back, BIRD, H("4a2a1a")) end
+		for i = 1, 3 do s.move[i] = sprite(s.front, BIRD, H("4a2a1a")) end
 		s.move.weed = sprite(s.front, TUMBLEWEED, WHITE)
 	end,
 	Engineer = function(s) for i = 1, 8 do s.move[i] = sprite(s.back, GLOW, WHITE) end end, -- smoke
@@ -207,13 +205,11 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 		for i, soul in ipairs(s.move) do
 			local u = (t * 0.13 + i * 0.27) % 1
 			local size = (70 + i * 14) * (1 - 0.4 * u)
-			at(s, soul, s.w * (0.2 * i) + math.sin(t * 1.3 + i * 2) * 26, s.h * (0.72 - 0.62 * u), size * 0.7, size * 1.5)
+			at(s, soul, s.w * ({ 0.1, 0.88, 0.17, 0.95 })[i] + math.sin(t * 1.3 + i * 2) * 14, s.h * (0.72 - 0.62 * u), size * 0.7, size * 1.5)
 			soul.ImageTransparency = 1 - 0.55 * math.sin(u * math.pi)
 		end
 	end,
 	StarRider = function(s, t)
-		at(s, s.move.earth, s.w * 0.22, s.h * 0.27, 92, 92)
-		at(s, s.move.night, s.w * 0.22 + 26, s.h * 0.27 + 10, 88, 88)
 		for i = 1, 26 do
 			local star = s.move[i]
 			local size = 2 + (i * 0.618 % 1) * 3
@@ -225,10 +221,8 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 		at(s, s.move.streak, s.w * (0.95 - 0.8 * u), s.h * (0.12 + 0.12 * u), 90, 3)
 	end,
 	Vaquero = function(s, t)
-		for i, lamp in ipairs(s.move) do
-			at(s, lamp, s.w * (0.2 * i - 0.1) + math.sin(t * 1.4 + i) * 5, s.h * (0.24 + 0.035 * math.sin(i * 1.05)), 74, 74)
-			lamp.ImageTransparency = 0.5 + 0.18 * math.sin(t * 3.1 + i * 2)
-		end
+		at(s, s.move.lamp, s.w * 0.873, s.h * 0.45, 84, 84)
+		s.move.lamp.ImageTransparency = 0.45 + 0.12 * math.sin(t * 7) + 0.07 * math.sin(t * 11.3)
 	end,
 	RodeoStar = function(s, t)
 		for i = 1, 5 do
@@ -236,14 +230,14 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 			local u = (t * 1.1 + i * 0.37) % 1 / 0.22
 			s.move[i].Visible = u < 1
 			local size = 46 * math.sin(math.min(u, 1) * math.pi)
-			at(s, s.move[i], s.w * ((round * 0.618 + i * 0.29) % 1), s.h * (0.45 + 0.14 * ((round * 0.381 + i * 0.17) % 1)), size, size)
+			at(s, s.move[i], s.w * ((round * 0.618 + i * 0.29) % 1), s.h * (0.24 + 0.22 * ((round * 0.381 + i * 0.17) % 1)), size, size)
 		end
-		for i = 6, 7 do
-			local side = if i == 6 then 1 else -1
-			local turn = side * (-24 + 14 * math.sin(t * 0.9 + i))
-			local a, long = math.rad(turn), s.h * 0.95
-			at(s, s.move[i], s.w * (0.5 - side * 0.4) - math.sin(a) * long / 2, -20 + math.cos(a) * long / 2, s.h * 0.4, long)
-			s.move[i].Rotation, s.move[i].ImageTransparency = turn, 0.6
+		for i = 6, 9 do -- from bulb to bulb, up both sides; the top is behind her hat
+			local bulb = (math.floor(t * 7) + (i // 8) * 4) % 8 - 3
+			local a = math.rad(15 * math.max(bulb, 0))
+			local side = if i % 2 == 0 then -1 else 1
+			at(s, s.move[i], s.w / 2 + side * s.h * 0.24 * math.cos(a), s.h * (0.411 - 0.24 * math.sin(a) + 0.061 * math.max(-bulb, 0)), 52, 52)
+			s.move[i].ImageTransparency = 0.15
 		end
 	end,
 	Bandit = function(s, t)
@@ -255,7 +249,7 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 	BountyHunter = function(s, t)
 		for i = 1, 3 do -- vultures, round and round
 			local a = -t * 0.7 + i * 2.1
-			at(s, s.move[i], s.w * 0.62 + math.cos(a) * s.w * 0.2, s.h * 0.21 + math.sin(a) * s.h * 0.035, 34, 17 + 8 * math.sin(t * 2.4 + i))
+			at(s, s.move[i], s.w * 0.5 + math.cos(a) * s.w * 0.2, s.h * 0.172 + math.sin(a) * s.h * 0.018, 34, 17 + 8 * math.sin(t * 2.4 + i))
 		end
 		local r, bounce = 24, math.abs(math.sin(t * 2.9))
 		at(s, s.move.weed, (1.25 - (t * 0.21) % 1.6) * s.w, s.h * 0.78 - bounce * 30, r * 2, r * 2)
@@ -264,8 +258,8 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 	Engineer = function(s, t)
 		for i, puff in ipairs(s.move) do
 			local u = (t * 0.28 + i / 8) % 1
-			local size = 34 + 130 * u
-			at(s, puff, s.w * 0.62 - u * s.w * 0.42 + math.sin(i * 5) * 8, s.h * (0.42 - 0.3 * u ^ 0.7), size, size)
+			local size = 34 + 90 * u -- out of the chimney
+			at(s, puff, s.w * (0.82 - 0.62 * u) + math.sin(i * 5) * 6 * u, s.h * (0.19 - 0.15 * u ^ 0.7), size, size)
 			puff.ImageTransparency = 0.15 + 0.85 * u
 		end
 	end,

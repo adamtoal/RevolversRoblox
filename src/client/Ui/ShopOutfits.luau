@@ -248,7 +248,7 @@ local function newTool(kind: string?, world: WorldModel): { BasePart }
 			newPart(world, Vector3.new(0.2, 1.15, 0.24), "9aa6b4", Enum.Material.SmoothPlastic),
 		}
 	elseif kind == "Grave" then -- fresh earth in front of the feet, hiding what is under the ground
-		parts[1] = newPart(world, Vector3.new(4.9, 2.7, 2.6), "1c4546", Enum.Material.Ground)
+		parts[1] = newPart(world, Vector3.new(4.9, 2.7, 2.6), "347c70", Enum.Material.Sand)
 		local ball = Instance.new("SpecialMesh")
 		ball.MeshType, ball.Parent = Enum.MeshType.Sphere, parts[1]
 	end
