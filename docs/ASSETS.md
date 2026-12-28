@@ -146,6 +146,7 @@ Each map is a Model with:
   and 11 to the left as the camera sees it. It is in world space, so set it again if the map moves. Without it only the board is shown.
 
 First map: `Outpost`, in `ServerStorage.Maps` since 2026-12-22, centred on (0, 0, -1200). The server copies the winner of the vote to `Workspace.Map`.
+The model in `ServerStorage.Maps` is the finished one: cleaned up by hand on 2026-12-28. `ServerStorage.OutpostBuilder` still makes the version before that, so don't run it over the map.
 To edit it in Studio, move it to Workspace and put it back afterwards. Every indoor floor is 16 studs tall, which fits a normal 7.2 stud jump.
 
 ## Lobby: `Workspace.Lobby`
