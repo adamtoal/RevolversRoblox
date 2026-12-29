@@ -6,6 +6,7 @@
 --     Match.LobbyMinPlayers are on teams, which are evened out.
 --   Countdown: Match.Countdown seconds in the lobby with the map vote (MapService) open; then the winning
 --     map loads, and everyone with a team respawns at their team's spawns there with a revolver.
+--     They stand still for Match.IntroTime first (Waiting), while the camera shows the map and it counts down.
 --   Playing: each elimination is one point for the killer's team (addKill, from ShotService).
 --     Ends at once when a team, or in Free-for-All someone, reaches Match.ScoreCap (they win), or after
 --     Match.RoundDuration seconds (more kills wins; equal scores are a draw). The vote picks the mode (MapService).
@@ -129,10 +130,11 @@ local function resetStats(player: Participants.Participant)
 	player:SetAttribute("Streak", 0)
 end
 
--- The winner screen poses the winners at the map's WinnerSpot: have it streamed in on every device.
-local function streamWinnerSpot()
+-- A place the camera goes to, a CFrame attribute on the map: have it streamed in on every device. WinnerSpot is where the
+-- winner screen poses the winners, FlyTo is on the flight before the match.
+local function streamSpot(name: string)
 	local map = Workspace:FindFirstChild("Map")
-	local spot = map and map:GetAttribute("WinnerSpot")
+	local spot = map and map:GetAttribute(name)
 	if typeof(spot) ~= "CFrame" then return end
 	for _, player in Players:GetPlayers() do
 		if player.Team == nil then continue end
@@ -184,8 +186,15 @@ local function runRound()
 	end
 	folder:SetAttribute("Winner", "")
 	MapService.loadWinner()
-	setState("Playing", Match.RoundDuration[Round.mode()])
+	local wait = Match.EnterTime + Match.IntroTime
+	local startsAt = now() + wait
+	folder:SetAttribute("StartsAt", startsAt)
+	folder:SetAttribute("Waiting", true)
+	setState("Playing", wait + Match.RoundDuration[Round.mode()])
+	streamSpot("FlyTo")
 	respawnEveryone()
+	while now() < startsAt and enoughPlayers() do RunService.Heartbeat:Wait() end
+	folder:SetAttribute("Waiting", false)
 	waitState(function()
 		return capReached() ~= nil or not enoughPlayers()
 	end)
@@ -193,7 +202,7 @@ local function runRound()
 	local winner = capReached() or leader()
 	folder:SetAttribute("Winner", winner)
 	setState("Ended", Match.IntermissionDuration)
-	streamWinnerSpot()
+	streamSpot("WinnerSpot")
 	print(`[RoundService] Result: {Round.mode()}, {if winner == "Draw" then "Draw" else winner .. " won"} (Cowboys {score("Cowboys")} - Sheriffs {score("Sheriffs")})`)
 	waitState()
 

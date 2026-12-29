@@ -26,6 +26,7 @@ local TEAMS = {
 }
 -- Spawns pick randomly among this many of the safest points, so spawning isn't predictable.
 local SPAWN_CHOICES = 3
+local COUNT = 3 -- seconds before the match starts that the camera has flown down to them
 
 local SpawnService = {}
 
@@ -173,9 +174,10 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	character:SetAttribute("Side", side)
 	-- How they show off the gun as they appear (Config/Animations.Spawn): any but their last one.
 	local before = Participants.character(player)
+	local startsIn = Round.startsIn()
 	local entering = armed and (before == nil or before:GetAttribute("Armed") ~= true) -- from the saloon: they still see the loading screen
 	if armed then
-		if entering then character:SetAttribute("SpawnWait", Match.EnterTime) end
+		if entering then character:SetAttribute("SpawnWait", math.max(Match.EnterTime, startsIn - COUNT)) end -- as the camera gets to them
 		local last = lastMove[player]
 		local move = random:NextInteger(1, #Animations.Spawn - (if last then 1 else 0))
 		if last and move >= last then move += 1 end
@@ -200,9 +202,12 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	-- It ends only when the timer runs out, not on moving or shooting. Roblox's default bubble shows it.
 	-- Only in a match: nobody can shoot in the lobby.
 	if armed then
-		local shield = Instance.new("ForceField")
-		shield.Parent = character
-		task.delay(Match.SpawnProtection + (if entering then Match.EnterTime else 0), function()
+		-- Not during the countdown: nobody can shoot then, and it would cover them.
+		task.delay(math.max(startsIn - 0.1, 0), function()
+			if character.Parent == nil then return end
+			local shield = Instance.new("ForceField")
+			shield.Parent = character
+			task.wait(Match.SpawnProtection + (if entering and startsIn == 0 then Match.EnterTime else 0))
 			shield:Destroy()
 		end)
 	end

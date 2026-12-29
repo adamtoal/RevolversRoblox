@@ -37,6 +37,9 @@ CameraController.aimScreenPosition = Vector2.zero
 -- Studio-only test harness (HitDebugController): a world point to aim at instead of the crosshair.
 CameraController.aimOverride = nil :: (() -> Vector3?)?
 
+-- The flight before a match (MatchStartController): gets the normal view and gives the one to show instead, nil when it is over.
+CameraController.film = nil :: ((CFrame) -> CFrame?)?
+
 local yaw = 0
 local pitch = 0
 local firstPerson = false
@@ -50,6 +53,12 @@ end
 function CameraController.isFirstPerson(): boolean
 	return firstPerson
 end
+
+-- Looks level in this direction.
+function CameraController.face(direction: Vector3)
+	yaw, pitch = math.atan2(-direction.X, -direction.Z), 0
+end
+
 local zoom = Camera.ZoomDefault -- third-person camera distance
 local turning = false -- right mouse held in third person
 local gamepadLook = Vector2.zero
@@ -125,7 +134,7 @@ local function update(deltaTime: number)
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if camera == nil or character == nil or head == nil or root == nil then return end
 
-	firstPerson = wantsFirst and inMatch()
+	firstPerson = wantsFirst and inMatch() and CameraController.film == nil
 	local gamepad = usingGamepad()
 	local centreAim = firstPerson or gamepad
 
@@ -163,7 +172,10 @@ local function update(deltaTime: number)
 		local position = if hit then hit.Position + (origin - wanted).Unit * Camera.WallPadding else wanted
 		cameraCFrame = CFrame.new(position) * rotation
 	end
-	camera.CFrame = cameraCFrame
+	local film = CameraController.film
+	local shown = film and film(cameraCFrame)
+	if shown == nil then CameraController.film = nil end
+	camera.CFrame = shown or cameraCFrame
 	camera.Focus = CFrame.new(origin)
 
 	-- Once dead, the death animation (DeathController) decides what's drawn: the real body stays hidden

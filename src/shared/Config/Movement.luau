@@ -4,6 +4,7 @@
 return table.freeze({
 	-- Fixed running speed in studs/s. No sprint. 16 is the Roblox default.
 	WalkSpeed = 16,
+	JumpPower = 50, -- the normal jump, also the Roblox default
 
 	-- One cooldown shared by double jump and roll. Brief said 2.5-3 s; shortened to 1.5 s in playtest
 	-- (docs/ASSETS.md: the original's roll repeats every 1.2-1.5 s).

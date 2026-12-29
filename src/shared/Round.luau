@@ -3,6 +3,7 @@
 -- on the `ReplicatedStorage.Round` folder; everyone else only reads them:
 --   State: "Lobby" | "Countdown" | "Playing" | "Ended"
 --   EndsAt: Workspace:GetServerTimeNow() when the current state ends (0 = no timer)
+--   Waiting: true from the start of Playing until StartsAt (server time): the countdown on the map, everyone stands still
 --   CowboysScore, SheriffsScore: kills this round
 --   Mode: "TeamDeathmatch" | "FreeForAll", of the match being played (or the last one)
 --   Winner: once the round has ended the team name, in Free-for-All the winner's Participants.id, or "Draw"; "" otherwise
@@ -10,6 +11,7 @@
 -- Safe to call inside the simulation: it never yields.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Round = {}
 
@@ -43,10 +45,22 @@ function Round.readOption(option: string): (string, string)
 	return parts[1], parts[2] or "TeamDeathmatch"
 end
 
+-- The countdown on the map before the match begins (MatchStartController): nobody with a gun moves.
+function Round.waiting(): boolean
+	local folder = Round.folder()
+	return folder ~= nil and folder:GetAttribute("Waiting") == true and Round.state() == "Playing"
+end
+
+-- Seconds until the match begins; 0 once it has.
+function Round.startsIn(): number
+	local folder = Round.folder()
+	return if folder and Round.waiting() then math.max((folder:GetAttribute("StartsAt") :: number) - Workspace:GetServerTimeNow(), 0) else 0
+end
+
 -- Firing and abilities (roll, double jump) only work while a match is being played. In the lobby
 -- players have no gun anyway; after a match ends they keep it but can't use it.
 function Round.frozen(): boolean
-	return Round.state() ~= "Playing"
+	return Round.state() ~= "Playing" or Round.waiting()
 end
 
 return Round

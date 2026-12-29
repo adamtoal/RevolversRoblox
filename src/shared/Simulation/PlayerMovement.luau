@@ -165,13 +165,18 @@ local function simulateAbilities(player: any, humanoid: Humanoid, root: BasePart
 	root:SetAttribute("DoubleJumpUsed", doubleJumped)
 end
 
+-- The countdown on the map before a match: they stand where they spawned.
+local function still(root: BasePart): boolean
+	return Round.waiting() and (root.Parent :: Instance):GetAttribute("Armed") == true
+end
+
 local function simulateFacing(humanoid: Humanoid, root: BasePart, context: Instance)
 	local faceAction = getAction(context, "FaceCameraAction")
 	local look = cameraLook(context)
 	local faceCamera = faceAction ~= nil and faceAction:GetState() == true and look ~= nil
 	-- Roblox's own turn-toward-walking (also mid-roll, so steering turns the roll), unless facing the camera.
 	-- Set inside the simulation: writes from outside it get reset on predicted characters.
-	local autoRotate = not faceCamera
+	local autoRotate = not faceCamera and not still(root)
 	if humanoid.AutoRotate ~= autoRotate then
 		humanoid.AutoRotate = autoRotate
 	end
@@ -186,10 +191,10 @@ function group.SimulatePlayer(player: any, humanoid: Humanoid, root: BasePart, c
 	simulateAbilities(player, humanoid, root, context, deltaTime)
 	-- WalkSpeed is a predicted Humanoid property, so no attribute is needed. Set every step so nothing
 	-- (a client exploit, another script) can keep a different speed. Unchanged mid-roll: the roll adds on top.
-	local speed = Movement.WalkSpeed
-	if humanoid.WalkSpeed ~= speed then
-		humanoid.WalkSpeed = speed
-	end
+	local waiting = still(root)
+	local speed, jump = if waiting then 0 else Movement.WalkSpeed, if waiting then 0 else Movement.JumpPower
+	if humanoid.WalkSpeed ~= speed then humanoid.WalkSpeed = speed end
+	if humanoid.JumpPower ~= jump then humanoid.JumpPower = jump end
 	simulateFacing(humanoid, root, context)
 end
 

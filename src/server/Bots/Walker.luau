@@ -415,6 +415,12 @@ function Walker.step(self: Walker, dt: number)
 		self:press("JumpAction")
 	end
 
+	if Round.waiting() and character:GetAttribute("Armed") then -- the countdown: it isn't stuck
+		self.checkedAt, self.progressAt = now, now
+		humanoid:Move(Vector3.zero)
+		return
+	end
+
 	self:act(humanoid, root, dt)
 	-- Only the ladder on its route. Otherwise it also climbs railings, crates and other people, and hangs there.
 	local point = self.steer == nil and self.route and self.route[self.index]

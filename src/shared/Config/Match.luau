@@ -23,5 +23,6 @@ return table.freeze({
 	SpawnReuse = 3, -- seconds a spawn point counts as taken after someone appeared there
 	LoadWait = 60, -- seconds after which someone counts as loaded even if their game never said so
 	EnterTime = 0.9, -- seconds the first spawn of a match waits for the loading screen to open: the gun flick starts then, and SpawnProtection lasts this much longer
+	IntroTime = 7, -- seconds everyone stands still while the camera flies over the map and it counts down (Config/MatchStart). Not part of RoundDuration
 	SpawnProtection = 2, -- seconds; ends only when the timer runs out, not on movement
 })

@@ -98,7 +98,7 @@ local function drawScore()
 	gui.Score.Sheriffs.Label.Text = tostring(round:GetAttribute("SheriffsScore") or 0)
 	-- Once the round has ended EndsAt counts the intermission, so the clock stays where it stopped.
 	if round:GetAttribute("State") == "Playing" then
-		local left = math.max(math.ceil((round:GetAttribute("EndsAt") or 0) - Workspace:GetServerTimeNow()), 0)
+		local left = math.clamp(math.ceil((round:GetAttribute("EndsAt") or 0) - Workspace:GetServerTimeNow()), 0, Match.RoundDuration[Round.mode()]) -- it stands still during the countdown on the map
 		gui.Score.Clock.Time.Text = string.format("%d:%02d", left // 60, left % 60)
 	end
 end

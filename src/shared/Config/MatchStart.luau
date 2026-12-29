@@ -1,0 +1,23 @@
+--!strict
+-- The camera flight and the countdown before a match (MatchStartController), in seconds unless it says otherwise.
+-- How long it all takes: Match.IntroTime. The last three seconds of that are 3, 2, 1.
+
+return table.freeze({
+	Glide = 2.8, -- over the map, with its name
+	Dive = 1.4, -- down to you; it lands just after the 3
+	-- Where the dive comes in from, seen from the normal view: right, up, back in studs. The first one with nothing in the way is used.
+	Above = table.freeze({ Vector3.new(0, 24, -8), Vector3.new(0, 14, 4), Vector3.new(-10, 16, 0), Vector3.new(10, 16, 0), Vector3.new(0, 8, 8), Vector3.new(0, 45, 0) }),
+	Checks = 24, -- rays along each of those
+
+	TitleIn = 0.5,
+	TitleOut = 0.4,
+	TitleSlide = 0.06, -- of the screen's width
+
+	Slam = 0.9, -- a number starts this much bigger
+	SlamTime = 0.2,
+	Out = 0.25,
+	WordTime = 0.9, -- Draw!
+	RingTime = 0.45,
+	RingFrom = 0.08, -- of the screen's height
+	RingTo = 0.4,
+})

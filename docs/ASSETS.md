@@ -185,6 +185,7 @@ Each map is a Model with:
 - `Spawns`: invisible, non-colliding Parts facing the way the player should look.
   String attribute `Team` = `Cowboys`, `Sheriffs` or `Any`
 - `Bounds`: one invisible Part around the playable area
+- Attributes `FlyFrom` and `FlyTo` (CFrames) on the Model: the camera glides from one to the other before a match, then dives to the player. About 45 studs up, looking down at the middle of the map. Without them there is only the countdown.
 - Attribute `WinnerSpot` (CFrame) on the Model: where the winners pose, a point on the ground facing the camera. Needs about 11 studs free in front
   and 11 to the left as the camera sees it. It is in world space, so set it again if the map moves. Without it only the board is shown.
 
@@ -237,6 +238,9 @@ Names, pictures and all numbers are in `Config/Medals`, the rules in `Shared/Med
 
 ## Killstreak auras
 Nothing in Studio to edit: `Ui/Auras` makes them from `Config/Auras` (one soft glow picture), `AuraController` puts them on. It reads the attribute `Streak` on each participant (kills without dying, set by `RoundService`). The first-person glow sits on the parts `RightHand`, `RightLowerArm`, `Body` and `Barrel` of the viewmodel, so keep those names in new gun skins.
+
+## Match start: `StarterGui.MatchStart`
+Built by adamtoal, driven by `MatchStartController`, times in `Config/MatchStart` and `Match.IntroTime`. `Count3`, `Count2`, `Count1` and `Draw` each hold `Scale`, `Label` and `Shade` (the dark copy behind it). `Ring` spreads from each. `Title` holds `Map` and `Tags` (`TeamDeathmatch`, `FreeForAll`, `Goal`, `Cowboys`, `Sheriffs`: code shows the ones that apply); its attribute `Place` is where it stops sliding. Plain Frames, no CanvasGroup (blurry).
 
 ## Inspect hint: `StarterGui.InspectHint`
 Built by adamtoal, driven by `InspectHintController`, times in `Config/Hints`. `Pill` is a CanvasGroup (faded out in Studio: `GroupTransparency` 1). `Key` is the F key; on a controller `Picture` shows its X button instead.

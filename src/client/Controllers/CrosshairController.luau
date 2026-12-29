@@ -145,6 +145,7 @@ function CrosshairController.start()
 	RunService:BindToRenderStep("RevolverCrosshair", Enum.RenderPriority.Camera.Value + 2, function()
 		local p = CameraController.aimScreenPosition
 		root.Position = UDim2.fromOffset(p.X, p.Y)
+		root.Visible = CameraController.film == nil
 
 		-- Kick: full extra gap right after a shot, easing back to normal over CrosshairKickRecover.
 		local t = math.clamp((os.clock() - kickedAt) / Camera.CrosshairKickRecover, 0, 1)
