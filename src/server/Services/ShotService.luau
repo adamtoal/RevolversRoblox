@@ -23,6 +23,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Combat = require(Shared:WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript)
+local Charm = require(Shared:WaitForChild("Charm") :: ModuleScript)
+local Mastery = require(Shared:WaitForChild("Mastery") :: ModuleScript)
 local HitBoxes = require(Shared:WaitForChild("HitBoxes") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
@@ -32,6 +34,7 @@ local RoundService = require(script.Parent:WaitForChild("RoundService") :: Modul
 local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
 local HitHistory = require(script.Parent:WaitForChild("HitHistory") :: ModuleScript)
 local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
+local MasteryService = require(script.Parent:WaitForChild("MasteryService") :: ModuleScript)
 local MedalService = require(script.Parent:WaitForChild("MedalService") :: ModuleScript)
 
 local REPORT_KEEP = 1 -- seconds an early report waits for its shot
@@ -201,6 +204,12 @@ local function resolve(shot: Shot, report: Report?)
 		-- The killer's equipped death, so every screen plays the same one (DeathController).
 		Remotes.get("Eliminated"):FireAllClients(shot.player, victim, LoadoutService.equipped(shot.player, "Eliminations"))
 		if RoundService.isPlaying() then
+			local gun = character:FindFirstChild("Revolver") -- the one in the hand: a newly equipped one comes with the next spawn
+			local skin = gun and gun:GetAttribute("Skin")
+			if gun and not bot and type(skin) == "string" then
+				MasteryService.addKill(shot.player, skin)
+				Charm.count(gun, (Mastery.get(shot.player, skin)))
+			end
 			MedalService.onKill(shot.player, victim, { distance = (hitPosition - origin).Magnitude, inAir = shot.inAir, rolled = shot.rolled, victimInAir = victimInAir })
 		end
 	end

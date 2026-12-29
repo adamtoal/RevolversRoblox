@@ -17,6 +17,7 @@ local Workspace = game:GetService("Workspace")
 
 local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("RoundRewards") :: ModuleScript) :: any
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
+local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
@@ -141,6 +142,7 @@ local function pose(player: Participants.Participant, index: number, at: CFrame)
 	for _, d in gun:GetDescendants() do
 		if d:IsA("BasePart") then d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = false, false, false, false end
 	end
+	Charm.hang(gun, player, skin or "Base")
 	local hand = character.RightHand
 	local motor = Instance.new("Motor6D")
 	motor.Part0, motor.Part1 = hand, gun.Frame

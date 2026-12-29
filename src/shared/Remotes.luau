@@ -17,6 +17,7 @@ local NAMES: { string } = {
 	"SaveSettings", -- client -> server: (settings) everything in the Settings menu, by name (Config/Settings); checked by SettingsService.
 	"MapVote", -- client -> server: (option) a vote for one of the cards, a map with a mode (Round.option), offered in ReplicatedStorage.Round (MapService).
 	"Equip", -- client -> server: (tab, itemName) tab "Revolvers" or "Eliminations"; checked by LoadoutService. Answered through the player attributes EquippedRevolvers / EquippedEliminations.
+	"HangCharm", -- client -> server: (gun, charm) the charm to hang from one of your guns, "" for none; checked by MasteryService. Answered through Shared/Mastery.
 	"OpenCase", -- client -> server: (caseId, method, requestId, count?) method "Owned"; checked by CaseService.
 	"CaseOpened", -- server -> one client: (requestId, openings?, problem?) the saved results of OpenCase (a list), or why there are none.
 	"CaseState", -- server -> one client: (cases, skins) how many of each case the player owns, and the skins won. On join and after every change.

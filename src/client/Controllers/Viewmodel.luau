@@ -13,6 +13,8 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
+local Charms = require(Config:WaitForChild("Charms") :: ModuleScript)
+local charmSwing = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("CharmSwing") :: ModuleScript)
 local Revolver = require(Config.Parent:WaitForChild("Revolver") :: ModuleScript) :: any
 
 -- How fast the sway blends between "follow the arm fully" (while Fire plays) and FirstPersonSway.
@@ -22,7 +24,7 @@ local ROLL_SETTLE = 0.3
 
 local ARM_PARTS = { "RightUpperArm", "RightLowerArm", "RightHand" }
 -- Keep only what draws the part's surface; joints and attachments would tie the copy to the character.
-local KEEP_CHILDREN = { SurfaceAppearance = true, Decal = true, Texture = true, SpecialMesh = true }
+local KEEP_CHILDREN = { SurfaceAppearance = true, Decal = true, Texture = true, SpecialMesh = true, SurfaceGui = true }
 
 type Tracked = { source: BasePart, view: BasePart }
 
@@ -32,6 +34,9 @@ local model: Model? = nil
 local builtFor: Model? = nil
 local tracked: { Tracked } = {} -- arm parts and the revolver Frame: follow their camera-relative pose
 local gunParts: { Tracked } = {} -- other revolver parts: follow the Frame, keeping their own animation
+local charm: Tracked? = nil -- what hangs from the gun swings by itself (Shared/Charm)
+local plate: Tracked? = nil -- the sheet with the kills on a badge
+local swing: charmSwing.Swing? = nil
 local viewFrame: BasePart? = nil
 local sourceFrame: BasePart? = nil
 local rest: { [BasePart]: CFrame } = {}
@@ -52,12 +57,18 @@ local function prepare(part: BasePart)
 	part.LocalTransparencyModifier = 0
 end
 
+-- An offset within the charm, at the size it has in your hand.
+local function smaller(offset: CFrame): CFrame
+	return offset - offset.Position * (1 - Charms.FirstPersonScale)
+end
+
 local function clear()
 	if model then
 		model:Destroy()
 	end
 	model, builtFor, viewFrame, sourceFrame = nil, nil, nil, nil
 	tracked, gunParts, rest = {}, {}, {}
+	charm, plate, swing = nil, nil, nil
 end
 
 local function build(character: Model): boolean
@@ -96,6 +107,15 @@ local function build(character: Model): boolean
 			if source == frame then
 				table.insert(tracked, { source = source, view = view })
 				viewFrame, sourceFrame = view, source
+			elseif source.Name == "Charm" then
+				charm, swing = { source = source, view = view }, charmSwing(Charms.FirstPersonYaw)
+				view:RemoveTag("Charm")
+				view.Size *= Charms.FirstPersonScale
+			elseif source.Name == "Plate" then
+				plate = { source = source, view = view };
+				(view :: any).Gui.Enabled = true;
+				(view :: any).Gui.PixelsPerStud /= Charms.FirstPersonScale
+				view.Size *= Charms.FirstPersonScale
 			else
 				table.insert(gunParts, { source = source, view = view })
 			end
@@ -196,7 +216,17 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	-- Hammer, cylinder and trigger keep their animated position relative to the gun's Frame.
 	local frameCFrame = sourceFrame.CFrame
 	for _, item in gunParts do
-		item.view.CFrame = viewFrame.CFrame * frameCFrame:ToObjectSpace(item.source.CFrame)
+		local shift = if item.source.Name == "CharmBracket" then Charms.FirstPersonShift else CFrame.identity
+		item.view.CFrame = viewFrame.CFrame * shift * frameCFrame:ToObjectSpace(item.source.CFrame)
+	end
+
+	if charm and swing then
+		local loop = viewFrame.CFrame * Charms.FirstPersonShift * swing(viewFrame.CFrame, deltaTime)
+		charm.view.CFrame = loop * smaller(charm.source.PivotOffset:Inverse())
+		if plate then
+			plate.view.CFrame = charm.view.CFrame * smaller(charm.source.CFrame:ToObjectSpace(plate.source.CFrame));
+			(plate.view :: any).Gui.Kills.Text = (plate.source :: any).Gui.Kills.Text
+		end
 	end
 
 	model.Parent = Workspace.CurrentCamera

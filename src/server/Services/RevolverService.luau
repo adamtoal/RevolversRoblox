@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
+local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
 local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
 
 local RevolverService = {}
@@ -44,6 +45,8 @@ local function attach(character: Model?)
 	motor.Part1 = frame
 	motor.C0 = handGrip.CFrame
 	motor.C1 = grip.CFrame
+
+	if player then Charm.hang(revolver, player, skin) end
 
 	-- Place it in the hand before parenting so it doesn't flash at the template's position.
 	revolver:PivotTo(hand.CFrame * motor.C0 * motor.C1:Inverse() * frame.CFrame:ToObjectSpace(revolver:GetPivot()))

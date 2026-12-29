@@ -23,6 +23,7 @@ local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") 
 local isAdmin = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Admin") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
+local MasteryService = require(script.Parent:WaitForChild("MasteryService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local ProgressService = require(script.Parent:WaitForChild("ProgressService") :: ModuleScript)
 
@@ -194,14 +195,15 @@ local function onGiveCases(player: Player)
 	ProgressService.publish(player)
 end
 
--- The owner: forget every case, skin and death won or bought, level, Stars, quests and the daily case, to test again from nothing.
+-- The owner: forget every case, skin and death won or bought, level, Stars, quests, gun kills and the daily case, to test again from nothing.
 local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isAdmin(player) or profile == nil or busy[player] then return end
 	profile.data.owned, profile.data.openings, profile.data.cases = {}, {}, {}
-	profile.data.progress = nil
+	profile.data.progress, profile.data.guns = nil, nil
 	PlayerDataService.markDirty(player)
 	sendState(player)
+	MasteryService.publish(player)
 	ProgressService.publish(player)
 end
 

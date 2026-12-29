@@ -20,7 +20,9 @@ local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
 local LevelRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LevelRewards") :: ModuleScript)
+local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
+local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
@@ -50,6 +52,7 @@ local TABS: { [string]: any } = {
 }
 
 local LoadoutController = {}
+LoadoutController.openMastery = function(_gun: string) end -- the charms of a gun; set by MasteryController
 LoadoutController.getLocked = function(_tab: string, _itemName: string) end -- goes to where a locked item can be had; set by HudController
 
 local player = Players.LocalPlayer
@@ -161,6 +164,7 @@ end
 local function showRevolver(item: Instance)
 	local gun = (item :: Model):Clone()
 	gun.Name = "Revolver"
+	Charm.hang(gun, player, item.Name)
 	for _, d in gun:GetDescendants() do
 		if d:IsA("BasePart") then d.CanCollide, d.CanQuery, d.CanTouch = false, false, false end
 	end
@@ -269,6 +273,7 @@ local function refresh()
 	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif level then `Reach level {level}` elseif tab == "Revolvers" then "Win in Cases" else "Get in Shop"
 	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
 	canvas.Fire.Visible = tab == "Revolvers"
+	canvas.Mastery.Visible = tab == "Revolvers" and selected ~= nil and not locked(selected) and inLobby()
 end
 
 local function select(item: Instance)
@@ -512,6 +517,12 @@ function LoadoutController.start()
 	buttonFx(canvas.Back, function() setOpen(false) end)
 	buttonFx(canvas.Fire, fire)
 	buttonFx(canvas.Equip, equip)
+	buttonFx(canvas.Mastery, function()
+		local shown = selected
+		if shown == nil then return end
+		LoadoutController.closeMenu()
+		LoadoutController.openMastery(shown.Name)
+	end)
 	for name in equipped do player:GetAttributeChangedSignal("Equipped" .. name):Connect(readEquipped) end
 	readEquipped()
 	player.AttributeChanged:Connect(function(name: string) if isOpen and name == "OwnedVersion" then refresh() end end)
