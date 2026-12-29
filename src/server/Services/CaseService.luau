@@ -212,12 +212,17 @@ local function onSellGun(player: Player, skin: unknown)
 	ProgressService.publish(player)
 end
 
--- The owner: some of every case and Stars, to test with.
+-- The owner: every gun out of a case that isn't in their data yet, some of every case and Stars, to test with.
+-- They may use every gun anyway (LoadoutService.owns); this makes them really theirs, so they can be traded.
 local function onGiveCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isAdmin(player) or profile == nil then return end
 	local cases = ownedCases(profile.data)
-	for caseId in Cases.Cases do cases[caseId] = (cases[caseId] or 0) + Cases.GiveAmount end
+	local owned = ownedSkins(profile.data)
+	for caseId, case in Cases.Cases do
+		cases[caseId] = (cases[caseId] or 0) + Cases.GiveAmount
+		for _, skin in case.Skins do owned[skin] = true end
+	end
 	ProgressService.of(profile.data).stars += Progress.GiveStars
 	PlayerDataService.markDirty(player)
 	CaseService.sendState(player)
