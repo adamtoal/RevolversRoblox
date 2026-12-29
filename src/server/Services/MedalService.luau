@@ -18,6 +18,7 @@ local MedalService = {}
 local tracker = Medals.new()
 local ground = RaycastParams.new()
 ground.FilterType = Enum.RaycastFilterType.Exclude
+ground.CollisionGroup = Participants.BODIES -- nobody stands on somebody
 
 -- Really off the ground, not just stepping down a stair.
 function MedalService.inAir(character: Model): boolean

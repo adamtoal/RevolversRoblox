@@ -25,7 +25,7 @@ end
 
 export type Participant = any -- Player | Folder
 
-local Participants = { folder = folder }
+local Participants = { folder = folder, BODIES = "Characters" } -- BODIES: collision group of every character (SpawnService)
 
 function Participants.isBot(who: Participant): boolean
 	return not who:IsA("Player")

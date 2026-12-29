@@ -106,6 +106,7 @@ local function watch(character: Model)
 
 	local ground = RaycastParams.new()
 	ground.FilterType, ground.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, { character }
+	ground.CollisionGroup = Participants.BODIES
 	local w: Watched = {
 		character = character,
 		root = root,

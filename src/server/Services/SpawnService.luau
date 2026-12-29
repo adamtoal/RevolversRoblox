@@ -5,6 +5,7 @@
 -- Roblox's auto-spawning is off; this service spawns each player once they've finished loading, and
 -- again RespawnDelay seconds after they die: in the lobby (no gun) or, during a match, at the map (MapService).
 
+local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Teams = game:GetService("Teams")
@@ -213,6 +214,10 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 		end)
 	end)
 
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then part.CollisionGroup = Participants.BODIES end
+	end
+
 	local old = Participants.character(player)
 	Participants.setCharacter(player, character)
 	character.Parent = Workspace
@@ -284,6 +289,10 @@ end
 function SpawnService.start()
 	Players.CharacterAutoLoads = false
 	ensureTeams()
+	-- Characters walk through each other. Each screen shows others a moment late, so bumping into one happened in another place
+	-- than on the server: every step was corrected and worked out again, up to 400 a second (2026-12-29).
+	PhysicsService:RegisterCollisionGroup(Participants.BODIES)
+	PhysicsService:CollisionGroupSetCollidable(Participants.BODIES, Participants.BODIES, false)
 	Remotes.get("Play").OnServerEvent:Connect(onPlay)
 	Remotes.get("LeaveMatch").OnServerEvent:Connect(onLeave)
 	Players.PlayerAdded:Connect(onPlayer)

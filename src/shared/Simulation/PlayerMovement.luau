@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = script.Parent.Parent
 local Animations = require(Shared:WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
 local Movement = require(Shared:WaitForChild("Config"):WaitForChild("Movement") :: ModuleScript)
+local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
 
@@ -56,6 +57,7 @@ local WALL_GAP = 0.1 -- stop this far short of a wall
 local SIDE_ROLL = 0.7
 local castParams = RaycastParams.new()
 castParams.FilterType = Enum.RaycastFilterType.Exclude
+castParams.CollisionGroup = Participants.BODIES -- walls stop a roll, other characters don't
 
 local function getAction(context: Instance, name: string): InputAction?
 	return context:FindFirstChild(name) :: InputAction?

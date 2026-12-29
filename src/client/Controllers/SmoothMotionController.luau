@@ -1,10 +1,12 @@
 --!strict
--- Other players and bots glide instead of stepping: their real position only changes about 60 times a second or less, and Roblox
+-- Bots glide instead of stepping: their real position only changes about 60 times a second or less, and Roblox
 -- doesn't fill in the frames between for characters this client doesn't predict. Only on this screen; the next update from the
 -- server replaces it. Everything that reads a root afterwards this frame (camera, names, effects) gets the drawn position, also
 -- ShotReportController, so the server judges a shot by exactly what was on screen.
+-- Never real players: one write to a player's root and the server's updates for them stop showing, so they stand still and then
+-- jump (measured with two clients, 2026-12-29: still in up to 99% of the frames; left alone 6%). Shifting the body on its root
+-- instead is no use: Roblox only applies that 60 times a second.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -25,8 +27,7 @@ function SmoothMotionController.start()
 		local camera = Workspace.CurrentCamera
 		if camera == nil then return end
 		local roots: { BasePart }, frames: { CFrame } = {}, {}
-		for _, who in Participants.all() do
-			if who == Players.LocalPlayer then continue end
+		for _, who in Participants.bots() do
 			local character = Participants.character(who)
 			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root == nil or not root:IsDescendantOf(Workspace) then continue end
