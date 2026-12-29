@@ -45,6 +45,8 @@ local function onSave(player: Player, raw: unknown)
 	profile.data.settings = values
 	PlayerDataService.markDirty(player)
 	bindRoll(player, values.RollKey :: string)
+	local folder = player:FindFirstChild(FOLDER_NAME)
+	if folder then folder:SetAttribute("Trading", values.Trading) end -- the one that other players' screens read
 end
 
 function SettingsService.start()

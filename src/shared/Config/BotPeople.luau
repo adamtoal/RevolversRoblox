@@ -15,6 +15,11 @@ return table.freeze({
 	Skins = table.freeze({ Common = 0.35, Rare = 0.2 }) :: { [string]: number },
 	Deaths = table.freeze({ Spinout = 0.08, Blowback = 0.08 }) :: { [string]: number }, -- the rest: the free one
 
+	-- What their profile says, made up from their level: part of its XP that came from kills, wins per match, and the best streak (this times the square root of the level, more or less).
+	KillShare = 0.6,
+	WinRate = table.freeze({ 0.25, 0.5 }),
+	Streak = 3,
+
 	LeaveChance = 0.12, -- of each bot leaving after a match; another one takes its place
 
 	-- Chat: only these lines, when something happens. Never answers anyone and never says what it is.

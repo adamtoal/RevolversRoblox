@@ -7,7 +7,7 @@ local Charms = require(script.Parent:WaitForChild("Config"):WaitForChild("Charms
 
 local Mastery = {}
 
--- Kills with this gun, and the Id of its charm (nil: none). A bot has neither.
+-- Kills with this gun, and the Id of its charm (nil: none). A bot has made-up kills (Bots/Identity) and no charm.
 function Mastery.get(who: Instance, gun: string): (number, string?)
 	local folder = who:FindFirstChild("Mastery")
 	local value = folder and folder:FindFirstChild(gun) :: IntValue?
@@ -24,9 +24,9 @@ function Mastery.earned(kills: number, charm: string): boolean
 end
 
 -- Server only.
-function Mastery.set(player: Player, gun: string, kills: number, charm: string?)
-	local folder = player:FindFirstChild("Mastery") or Instance.new("Folder")
-	folder.Name, folder.Parent = "Mastery", player
+function Mastery.set(who: Instance, gun: string, kills: number, charm: string?)
+	local folder = who:FindFirstChild("Mastery") or Instance.new("Folder")
+	folder.Name, folder.Parent = "Mastery", who
 	local value = (folder:FindFirstChild(gun) or Instance.new("IntValue")) :: IntValue
 	value.Name, value.Value = gun, kills
 	value:SetAttribute("Charm", charm)

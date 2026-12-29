@@ -20,6 +20,7 @@ local DEFAULTS: { [string]: Value } = {
 	Crosshair = 1,
 	Names = true, -- above heads
 	KillFeed = true,
+	Trading = true, -- others may ask to trade
 	Music = 0.6,
 	MusicOn = true,
 	Effects = 1,

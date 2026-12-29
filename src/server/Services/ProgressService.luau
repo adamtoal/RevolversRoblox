@@ -1,7 +1,7 @@
 --!strict
 -- Levels, Stars, daily quests, weekly bounties and medal counts (adamtoal). XP only makes levels, Stars are only money: neither ever gives the other. Amounts and the attributes the HUD reads: Config/Progress.
 -- Listens to what RoundService publishes: RoundKills and RoundDeaths on players, State and Winner on ReplicatedStorage.Round. MedalService reports medals.
--- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, week, bounties = { [Id] = progress in that week }, medals = { [Id] = how many ever }, dailyCase = day of the last punch, punches = how many on this punch card (CaseService; dailyCase is named after the free case that came before it), rewarded = level (RewardService) }.
+-- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, week, bounties = { [Id] = progress in that week }, medals = { [Id] = how many ever }, dailyCase = day of the last punch, punches = how many on this punch card (CaseService; dailyCase is named after the free case that came before it), rewarded = level (RewardService), wins, bestStreak = for the profile, counted since 2026-12-29 }.
 -- Everything here changes the player's data in memory without yielding; PlayerDataService saves it with the rest.
 
 local Players = game:GetService("Players")
@@ -27,7 +27,7 @@ end
 function ProgressService.of(data: any): any
 	if type(data.progress) ~= "table" then data.progress = {} end
 	local progress = data.progress
-	for _, name in { "xp", "stars", "day", "week", "dailyCase", "punches", "rewarded" } do
+	for _, name in { "xp", "stars", "day", "week", "dailyCase", "punches", "rewarded", "wins", "bestStreak" } do
 		if type(progress[name]) ~= "number" then progress[name] = 0 end
 	end
 	local today = ProgressService.today()
@@ -57,6 +57,8 @@ function ProgressService.publish(player: Player)
 	local medals = {}
 	for _, medal in Medals.List do table.insert(medals, tostring(progress.medals[medal.Id] or 0)) end
 	player:SetAttribute("Medals", table.concat(medals, ",")) -- one attribute, like Bounties
+	player:SetAttribute("Wins", progress.wins)
+	player:SetAttribute("BestStreak", progress.bestStreak)
 	player:SetAttribute("XP", progress.xp)
 	player:SetAttribute("Level", (Levels.of(progress.xp)))
 end
@@ -88,6 +90,7 @@ local function earn(player: Player, earned: Earned)
 	local progress = ProgressService.of(profile.data)
 	progress.xp += earned.xp
 	progress.stars += earned.stars
+	progress.wins += earned.counts.Wins or 0
 	for _, quest in advance(Progress.Quests, progress.quests, earned.counts) do
 		progress.stars += quest.Stars
 		addToRound(player, "RoundQuestStars", quest.Stars)
@@ -119,6 +122,14 @@ local function onKills(player: Player)
 	if new > 0 then earn(player, { xp = new * Progress.KillXP, stars = new * Progress.KillStars, counts = { Kills = new } }) end
 end
 
+local function onStreak(player: Player)
+	local profile, streak = PlayerDataService.get(player), (player:GetAttribute("RoundStreak") or 0) :: number
+	if profile == nil or streak <= ProgressService.of(profile.data).bestStreak then return end
+	profile.data.progress.bestStreak = streak
+	PlayerDataService.markDirty(player)
+	player:SetAttribute("BestStreak", streak)
+end
+
 -- ponytail: two people can still farm this together; add a per-day cap on match rewards if that shows up.
 local function onMatchEnd(winner: string)
 	for _, player in Players:GetPlayers() do
@@ -147,6 +158,7 @@ function ProgressService.start()
 	local function watch(player: Player)
 		seenKills[player] = (player:GetAttribute("RoundKills") or 0) :: number
 		player:GetAttributeChangedSignal("RoundKills"):Connect(function() onKills(player) end)
+		player:GetAttributeChangedSignal("RoundStreak"):Connect(function() onStreak(player) end)
 	end
 	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do watch(player) end

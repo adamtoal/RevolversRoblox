@@ -1,5 +1,5 @@
 --!strict
--- Gives a new bot its name, level and looks, as attributes on its record. It keeps them until it leaves; nothing is saved.
+-- Gives a new bot its name, level, looks and what its profile says, as attributes on its record. It keeps them until it leaves; nothing is saved.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local BotPeople = require(Config:WaitForChild("BotPeople") :: ModuleScript)
 local Data = require(Config:WaitForChild("Data") :: ModuleScript) :: any
+local Levels = require(Shared:WaitForChild("Levels") :: ModuleScript) :: any
+local Mastery = require(Shared:WaitForChild("Mastery") :: ModuleScript)
+local Progress = require(Config:WaitForChild("Progress") :: ModuleScript) :: any
 local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript)
 
 local Identity = {}
@@ -60,11 +63,30 @@ local function skin(own: number): string
 	return if #fitting > 0 then fitting[random:NextInteger(1, #fitting)] else Data.DefaultEquipped.Revolvers
 end
 
+-- Numbers that fit the level: its XP is what the kills and matches would have paid.
+local function history(bot: Instance, own: number, gun: string)
+	local low, high = Levels.total(own), Levels.total(own + 1)
+	local xp = random:NextNumber(low, high)
+	local kills = math.floor(xp * BotPeople.KillShare / Progress.KillXP)
+	local matches = xp * (1 - BotPeople.KillShare) / (Progress.MatchXP + Progress.WinXP / 2)
+	bot:SetAttribute("Wins", math.floor(matches * random:NextNumber(BotPeople.WinRate[1], BotPeople.WinRate[2])))
+	bot:SetAttribute("BestStreak", math.min(kills, math.round(BotPeople.Streak * math.sqrt(own) * random:NextNumber(0.8, 1.3))))
+	local left = kills
+	for _, name in { gun, Data.DefaultEquipped.Revolvers, skin(own) } do -- the same gun twice just has more of them
+		local part = math.ceil(left * random:NextNumber(0.5, 0.85))
+		if part > 0 then Mastery.set(bot, name, (Mastery.get(bot, name)) + part) end
+		left -= part
+	end
+	if left > 0 then Mastery.set(bot, gun, (Mastery.get(bot, gun)) + left) end
+end
+
 function Identity.give(bot: Instance)
 	bot:SetAttribute("DisplayName", nextName())
 	local own = level()
 	bot:SetAttribute("Level", own)
-	bot:SetAttribute("EquippedRevolvers", skin(own))
+	local gun = skin(own)
+	bot:SetAttribute("EquippedRevolvers", gun)
+	history(bot, own, gun)
 	bot:SetAttribute("EquippedEliminations", roll(BotPeople.Deaths) or Data.DefaultEquipped.Eliminations)
 end
 

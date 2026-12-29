@@ -11,7 +11,7 @@ local SETTLE = 0.25 -- seconds without a menu that count as closed: going from o
 
 local MenuController = {}
 
-local function anyOpen(): boolean
+function MenuController.isOpen(): boolean
 	for _, context in ReplicatedStorage:GetChildren() do
 		if context:IsA("InputContext") and context.Enabled and context.Name:sub(-4) == "Menu" then return true end
 	end
@@ -22,7 +22,7 @@ function MenuController.start()
 	local remote = Remotes.get("InMenu")
 	local told, openAt = false, -math.huge
 	RunService.Heartbeat:Connect(function()
-		if anyOpen() then openAt = os.clock() end
+		if MenuController.isOpen() then openAt = os.clock() end
 		local open = os.clock() - openAt < SETTLE
 		if open == told then return end
 		told = open
