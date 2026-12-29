@@ -23,6 +23,7 @@ local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local lobbyScreen = require(Ui:WaitForChild("LobbyScreen") :: ModuleScript) :: any
 local portrait = require(Ui:WaitForChild("Portrait") :: ModuleScript) :: any
+local TradeController = require(script.Parent:WaitForChild("TradeController") :: ModuleScript) :: any
 local MenuController = require(script.Parent:WaitForChild("MenuController") :: ModuleScript) :: any
 
 local WAIST = 0.9 -- studs under the middle of the body, where the hint is
@@ -105,12 +106,7 @@ end
 local function trade()
 	local who = shown
 	if who == nil then return end
-	local settings = who:FindFirstChild("Settings")
-	if Participants.isBot(who) or (settings and settings:GetAttribute("Trading") == false) then
-		say("This user has disabled trading")
-	else
-		say("Trading is coming soon") -- the trade itself is the next step
-	end
+	if Participants.isBot(who) then say("This user has disabled trading") else TradeController.ask(who) end
 end
 
 ---------------------------------------------------------------- pointing at someone
@@ -188,6 +184,11 @@ function ProfileController.start()
 	open, close = lobbyScreen(gui, board.Trade)
 	buttonFx(board.Close, function() close() end)
 	buttonFx(board.Trade, trade)
+	TradeController.say = function(text: string): boolean -- over the profile while one is open
+		if gui.Enabled then say(text) end
+		return gui.Enabled
+	end
+	TradeController.opened = close
 
 	light = Instance.new("Highlight")
 	light.Name, light.Enabled, light.DepthMode = "ProfileLight", false, Enum.HighlightDepthMode.Occluded

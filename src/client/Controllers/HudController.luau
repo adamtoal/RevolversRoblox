@@ -29,6 +29,7 @@ local LoadoutController = require(script.Parent:WaitForChild("LoadoutController"
 local MapVoteController = require(script.Parent:WaitForChild("MapVoteController") :: ModuleScript) :: any
 local PunchCardController = require(script.Parent:WaitForChild("PunchCardController") :: ModuleScript) :: any
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript) :: any
+local TradeController = require(script.Parent:WaitForChild("TradeController") :: ModuleScript) :: any
 local ShopController = require(script.Parent:WaitForChild("ShopController") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, and the quests start folded
@@ -285,6 +286,7 @@ function HudController.start()
 	player.PlayerGui:WaitForChild("MapVote"):WaitForChild("Root"):WaitForChild("Sign")
 
 	ShopController.say = say
+	TradeController.message = say
 	LoadoutController.getLocked = getLocked
 	buildQuests()
 	buildTopBar()

@@ -2,13 +2,15 @@
 -- Saves and loads each player's data in a DataStore (Config/Data). Only this module touches DataStores;
 -- everyone else reads and changes the in-memory copy through get/set.
 --   Key: "User_<UserId>", with the user ID attached to every write (right-to-be-forgotten).
---   Record: { version, data = { equipped = { Revolvers, Eliminations }, owned?, openings?, cases? (CaseService), progress? (ProgressService), guns? (MasteryService), receipts? (ShopService), settings? (SettingsService), codes? (CodeService) }, lock = { server, at }? }
+--   Record: { version, data = { equipped = { Revolvers, Eliminations }, owned?, openings?, cases? (CaseService), progress? (ProgressService), guns? (MasteryService), receipts? (ShopService), settings? (SettingsService), codes? (CodeService), trades? (TradeGuns) }, lock = { server, at }? }
 --   Session safety: loading claims the record for this server (lock); a record claimed by another
 --     server is not loaded until that server releases it or its claim goes stale (Data.LockTimeout).
 --     Autosaves renew the claim; leaving and shutting down save and release it. A save never overwrites
 --     a record another server has claimed since.
 --   If loading fails (DataStores down, or the record stays claimed), the player plays on defaults and
 --     nothing is ever saved for them in this session, so their saved data is never overwritten.
+--   Trades change two records at once, so each has one of its own that says whether it happened (decide), in the store
+--     Data.TradeStoreName. Loading finishes any trade a server died in the middle of (TradeGuns).
 -- Every DataStore call is retried with backoff. UpdateAsync transforms stay pure (they can run twice).
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -18,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
+local TradeGuns = require(script.Parent.Parent:WaitForChild("TradeGuns") :: ModuleScript)
 
 export type Profile = {
 	data: { [string]: any },
@@ -33,8 +36,10 @@ local PlayerDataService = {}
 local SERVER_ID = if game.JobId ~= "" then game.JobId else "Studio-" .. HttpService:GenerateGUID(false)
 
 local store: DataStore? = nil
+local tradeStore: DataStore? = nil
 local profiles: { [Player]: Profile } = {} -- plain table, cleared on leave (Roblox can drop weak Instance keys early)
 local loadedCallbacks: { (Player, Profile) -> () } = {}
+local leaving: { [number]: number } = {} -- last saves of players who left that are still on their way, by user ID
 local shuttingDown = false
 
 local function deepCopy<T>(value: T): T
@@ -83,7 +88,29 @@ local function migrate(record: any): any
 	return record
 end
 
+-- Settles a trade for good, whoever asks first: with a record it happened, without one it is cancelled from now on. Everyone who
+-- asks gets the same answer, on any server. nil when the DataStore doesn't answer: then nobody knows yet, so change nothing.
+function PlayerDataService.decide(id: string, record: any?, userIds: { number }?): any?
+	local answer: any = nil
+	local ok = tradeStore ~= nil and withRetry(Data.SaveAttempts, `Trade {id}`, function()
+		(tradeStore :: DataStore):UpdateAsync(id, function(old: any)
+			answer = old or record or { cancelled = true }
+			if old ~= nil then return nil end -- already decided
+			return answer, userIds
+		end)
+	end)
+	return if ok then answer else nil
+end
+
+-- Once both players' data has been saved with the trade in it, its record is no longer needed.
+function PlayerDataService.forgetTrade(id: string)
+	if tradeStore then
+		withRetry(1, `Forgetting trade {id}`, function() (tradeStore :: DataStore):RemoveAsync(id) end)
+	end
+end
+
 local function load(player: Player, profile: Profile)
+	while leaving[player.UserId] do task.wait() end -- back on the same server before their last save landed
 	local loaded: { [string]: any }? = nil
 	local ok = false
 	if store then
@@ -112,6 +139,19 @@ local function load(player: Player, profile: Profile)
 			if attempt < Data.LoadAttempts and player.Parent then
 				task.wait(math.min(Data.RetryDelay * 2 ^ (attempt - 1), Data.MaxRetryDelay))
 			end
+		end
+	end
+
+	if ok and loaded then
+		-- Trades a server died in the middle of. One that can't be looked up now counts as a failed load: guns must never be guessed.
+		for id in table.clone(loaded.trades or {}) do
+			local record = PlayerDataService.decide(id)
+			if record == nil then
+				ok = false
+				break
+			end
+			TradeGuns.settle(loaded, id, record, player.UserId)
+			print(`[PlayerDataService] Finished trade {id} for {player.Name}: {if record.cancelled then "it never happened" else "it happened"}`)
 		end
 	end
 
@@ -225,7 +265,10 @@ local function onPlayerRemoving(player: Player)
 	-- Still loading: onPlayerAdded saves and releases it when the load finishes.
 	if profile == nil or not profile.ready then return end
 	if not shuttingDown then
+		local userId = player.UserId
+		leaving[userId] = (leaving[userId] or 0) + 1
 		save(player, profile, true)
+		leaving[userId] = if leaving[userId] > 1 then leaving[userId] - 1 else nil
 	end
 	profiles[player] = nil
 end
@@ -233,6 +276,7 @@ end
 function PlayerDataService.start()
 	local ok, problem = pcall(function()
 		store = DataStoreService:GetDataStore(Data.StoreName)
+		tradeStore = DataStoreService:GetDataStore(Data.TradeStoreName)
 	end)
 	if not ok then
 		warn(`[PlayerDataService] No DataStore ({problem}); in Studio, turn on Game Settings > Security > Enable Studio Access to API Services`)

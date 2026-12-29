@@ -70,7 +70,8 @@ local function ownedCases(data: any): { [string]: number }
 	return data.cases
 end
 
-local function sendState(player: Player)
+-- Tells the player's menus what they own now. Call it whenever their cases or guns changed.
+function CaseService.sendState(player: Player)
 	local profile = PlayerDataService.get(player)
 	if profile and player.Parent then
 		Remotes.get("CaseState"):FireClient(player, ownedCases(profile.data), ownedSkins(profile.data))
@@ -147,7 +148,7 @@ local function onOpenCase(player: Player, caseId: unknown, method: unknown, requ
 
 	local openings, problem = CaseService.open(player, caseId :: string, method :: string, requestId :: string, many)
 	if player.Parent then
-		sendState(player)
+		CaseService.sendState(player)
 		ProgressService.publish(player)
 		Remotes.get("CaseOpened"):FireClient(player, requestId, openings, problem)
 	end
@@ -158,7 +159,7 @@ function CaseService.give(player: Player, data: any, caseId: string, count: numb
 	local cases = ownedCases(data)
 	if count > 0 then cases[caseId] = (cases[caseId] or 0) + count end
 	PlayerDataService.markDirty(player)
-	sendState(player)
+	CaseService.sendState(player)
 	ProgressService.publish(player)
 end
 
@@ -200,14 +201,14 @@ local function onSellGun(player: Player, skin: unknown)
 	if now - (lastSellAt[player] or -math.huge) < Cases.SellCooldown then return end
 	lastSellAt[player] = now
 	local profile = PlayerDataService.get(player)
-	if profile == nil or not profile.saving then return end
+	if profile == nil or not profile.saving or profile.data.trades then return end -- trades: one is being saved (Server/TradeGuns)
 	local spares, price = spareSkins(profile.data), CaseOdds.sellPrice(skin :: string)
 	local extra = spares[skin :: string] or 0
 	if extra < 1 or price <= 0 then return end
 	spares[skin :: string] = if extra > 1 then extra - 1 else nil
 	ProgressService.of(profile.data).stars += price
 	PlayerDataService.markDirty(player)
-	sendState(player)
+	CaseService.sendState(player)
 	ProgressService.publish(player)
 end
 
@@ -219,7 +220,7 @@ local function onGiveCases(player: Player)
 	for caseId in Cases.Cases do cases[caseId] = (cases[caseId] or 0) + Cases.GiveAmount end
 	ProgressService.of(profile.data).stars += Progress.GiveStars
 	PlayerDataService.markDirty(player)
-	sendState(player)
+	CaseService.sendState(player)
 	ProgressService.publish(player)
 end
 
@@ -242,12 +243,12 @@ end
 -- Deaths, outfits and packs bought with Robux stay, and so do the settings and the receipts.
 local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
-	if not isAdmin(player) or profile == nil or busy[player] then return end
+	if not isAdmin(player) or profile == nil or busy[player] or profile.data.trades then return end
 	profile.data.owned, profile.data.openings, profile.data.cases = paidItems(profile.data.owned), {}, {}
 	profile.data.spares = nil
 	profile.data.progress, profile.data.guns, profile.data.codes = nil, nil, nil
 	PlayerDataService.markDirty(player)
-	sendState(player)
+	CaseService.sendState(player)
 	MasteryService.publish(player)
 	ProgressService.publish(player)
 end
@@ -280,7 +281,7 @@ function CaseService.start()
 	Remotes.get("SellGun").OnServerEvent:Connect(onSellGun)
 	Remotes.get("GiveCases").OnServerEvent:Connect(onGiveCases)
 	Remotes.get("ResetCases").OnServerEvent:Connect(onResetCases)
-	PlayerDataService.onLoaded(sendState)
+	PlayerDataService.onLoaded(CaseService.sendState)
 end
 
 return CaseService

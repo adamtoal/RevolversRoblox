@@ -3,6 +3,7 @@
 
 return table.freeze({
 	StoreName = "PlayerData",
+	TradeStoreName = "Trades", -- one short-lived record per trade (Server/TradeGuns)
 	-- Key = KeyPrefix .. UserId, the pattern Roblox's right-to-be-forgotten deletion can match
 	-- (register "User_{UserId}" in Creator Hub > Data Stores Manager > RTBF Deletion).
 	KeyPrefix = "User_",

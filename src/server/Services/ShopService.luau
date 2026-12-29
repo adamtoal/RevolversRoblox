@@ -118,7 +118,10 @@ local function checkPolicy(player: Player)
 	for attempt = 1, Shop.PolicyAttempts do
 		local ok, policy = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
 		if ok then
-			if player.Parent then player:SetAttribute("PaidRandom", policy.ArePaidRandomItemsRestricted == false) end
+			if player.Parent then
+				player:SetAttribute("PaidRandom", policy.ArePaidRandomItemsRestricted == false)
+				player:SetAttribute("MayTrade", policy.IsPaidItemTradingAllowed == true) -- TradeService
+			end
 			return
 		end
 		task.wait(2 ^ attempt)
