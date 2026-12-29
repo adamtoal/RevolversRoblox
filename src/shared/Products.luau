@@ -1,5 +1,5 @@
 --!strict
--- Everything the shop sells, from Config/Cases and Config/Shop, by id (a case's, bundle's, Star pack's, death's or outfit's name; they are all different).
+-- Everything the shop sells, from Config/Cases and Config/Shop, by id (a case's, bundle's, pack's, Star pack's, death's or outfit's name; they are all different).
 -- product: the developer product that charges the Robux price; 0 until it exists (then Studio pretends to buy it: ShopService).
 
 local Config = script.Parent:WaitForChild("Config")
@@ -8,9 +8,10 @@ local Shop = require(Config:WaitForChild("Shop") :: ModuleScript) :: any
 
 export type Item = {
 	id: string,
-	kind: "Case" | "Bundle" | "Stars" | "Death" | "Outfit",
+	kind: "Case" | "Bundle" | "Pack" | "Stars" | "Death" | "Outfit",
 	tab: string?, -- where a Death or Outfit is in the Loadout: it is bought once and then owned
 	case: string?, -- what a Case or Bundle gives
+	gives: { { string } }?, -- what a Pack gives: { Loadout tab, name }, each owned for good
 	count: number, -- how many of it; of a Star pack, the Stars
 	robux: number?,
 	stars: number?,
@@ -36,6 +37,9 @@ end
 for id, bundle in Shop.Bundles do
 	add({ id = id, kind = "Bundle", case = bundle.Case, count = bundle.Count, robux = bundle.Robux, product = bundle.Product })
 end
+for id, pack in Shop.Packs do
+	add({ id = id, kind = "Pack", gives = pack.Gives, count = 1, robux = pack.Robux, product = pack.Product })
+end
 for id, pack in Shop.Stars do
 	add({ id = id, kind = "Stars", count = pack.Stars, robux = pack.Robux, product = pack.Product })
 end
@@ -44,6 +48,14 @@ for id, death in Shop.Deaths do
 end
 for id, outfit in Shop.Outfits do
 	add({ id = id, kind = "Outfit", tab = "Characters", count = 1, robux = outfit.Robux, stars = outfit.Stars, product = outfit.Product or 0 })
+end
+
+-- The pack that holds an item, or nil.
+function Products.packWith(tab: string, itemName: string): string?
+	for id, pack in Shop.Packs do
+		for _, gift in pack.Gives do if gift[1] == tab and gift[2] == itemName then return id end end
+	end
+	return nil
 end
 
 return Products

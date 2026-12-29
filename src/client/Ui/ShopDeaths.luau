@@ -34,8 +34,8 @@ function ShopDeaths.film(stage: ShopStage.Stage, frame: ViewportFrame, name: str
 	return { frame = frame, name = name, place = place, floor = floor, world = world, onDust = onDust, thread = nil, view = view, body = nil, x = 0, high = high, stage = stage, copied = nil, copy = nil, twins = {} }
 end
 
-local function newVictim(film: Film): Model
-	local template = (ReplicatedStorage :: any).Assets.Characters.Cowboy
+-- A character that stands and breathes. feet: the ground under it, and which way it looks.
+function ShopDeaths.figure(template: any, world: Instance, feet: CFrame): any
 	local victim = template:Clone()
 	victim:SetAttribute("Template", template.Name)
 	local idle = Instance.new("Animation")
@@ -47,11 +47,10 @@ local function newVictim(film: Film): Model
 	humanoid.EvaluateStateMachine = false
 	humanoid.DisplayDistanceType, humanoid.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
 	local root = victim.HumanoidRootPart :: BasePart
-	victim:PivotTo(CFrame.new(film.place + Vector3.yAxis * (humanoid.HipHeight + root.Size.Y / 2)) * CFrame.Angles(0, math.pi, 0) * root.CFrame:ToObjectSpace(victim:GetPivot()))
-	victim.Parent = film.world
+	victim:PivotTo(feet * CFrame.new(0, humanoid.HipHeight + root.Size.Y / 2, 0) * root.CFrame:ToObjectSpace(victim:GetPivot()))
+	victim.Parent = world
 	local animator = victim:FindFirstChildWhichIsA("Animator", true)
 	if animator then animator:LoadAnimation(idle):Play(0) end
-	film.body, film.x = victim, 0
 	return victim
 end
 
@@ -121,7 +120,8 @@ function ShopDeaths.play(film: Film)
 	local death = require(effects[film.name]) :: any
 	film.thread = task.spawn(function()
 		while true do
-			local victim = newVictim(film)
+			local victim = ShopDeaths.figure((ReplicatedStorage :: any).Assets.Characters.Cowboy, film.world, CFrame.new(film.place) * CFrame.Angles(0, math.pi, 0))
+			film.body, film.x = victim, 0
 			task.wait(STAND)
 			local body = require(effects).play(victim, film.place + Vector3.new(-10, 3, 3), film.name)
 			victim:Destroy()

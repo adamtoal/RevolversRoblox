@@ -49,6 +49,7 @@ local FX: { [string]: any } = {
 	confetti = { n = 24, c = { H("f2b824"), H("2fa7a0"), H("e2452f"), H("f07fb0") }, vx = { -16, 16 }, vy = { 26, 70 }, s = { 4, 8 } },
 	gold = { like = "sparkle", n = 20, c = { H("ffd257"), H("fff3b0"), H("ffb52a") }, vx = { -4, 4 }, vy = { 4, 16 }, s = { 12, 28 } },
 	mist = { like = "fog", n = 8, c = { H("8fe8c8") }, vx = { 14, 34 }, vy = { -3, 3 }, s = { 150, 260 } },
+	spores = { like = "ember", n = 16, c = { H("8dff4a"), H("d9ff7a") }, vx = { -12, 12 }, vy = { -34, -10 }, s = { 3, 6 } },
 	fog = { n = 7, c = { H("b9b4ff") }, vx = { 14, 34 }, vy = { -3, 3 }, s = { 150, 260 } },
 }
 
@@ -144,6 +145,7 @@ local BUILD: { [string]: (Scene) -> () } = {
 			s.move[i] = line
 		end
 	end,
+	Portal = function(s) for i = 1, 3 do s.move[i] = sprite(s.back, BIRD, H("4a2a1a")) end end,
 	-- The outfits.
 	BoneRider = function(s) for i = 1, 4 do s.move[i] = sprite(s.front, GLOW, H("9dffd8")) end end, -- lost souls
 	StarRider = function(s)
@@ -326,6 +328,7 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 		at(s, s.move.lamp, s.w * 0.5, s.h * 0.41, size, size)
 		s.move.lamp.ImageTransparency = 0.42
 	end,
+	Portal = function(s, t) birds(s, t, 0.03, 0.06, 30, 7) end,
 	Handful = function(s, t) hop(s, t, 0.42, 0.12) end,
 	Sack = function(s, t)
 		hop(s, t, 0.38, 0.3)

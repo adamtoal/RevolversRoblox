@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Products = require(Shared:WaitForChild("Products") :: ModuleScript) :: any
 local Cases = require(Shared.Config:WaitForChild("Cases") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
@@ -85,6 +86,10 @@ local function getLocked(tab: string, itemName: string)
 	LoadoutController.closeMenu()
 	if LevelRewards.levelOf(tab, itemName) then
 		LevelRewardsController.open(itemName)
+		return
+	end
+	if Products.packWith(tab, itemName) then
+		ShopController.setOpen(true, "Bundles")
 		return
 	end
 	if tab ~= "Revolvers" then

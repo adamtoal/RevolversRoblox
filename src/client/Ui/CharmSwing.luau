@@ -20,13 +20,14 @@ local function inside(direction: Vector3, gunDown: Vector3): Vector3
 	return gunDown * MIN_UP + side.Unit * SIDE
 end
 
-return function(yaw: number): Swing
+return function(yaw: number, up: number?): Swing
+	local mount = Charms.Mount + Vector3.new(0, up or 0, 0)
 	local turn = CFrame.Angles(0, math.rad(yaw), 0)
 	local at: Vector3?, moving = nil, Vector3.zero -- of the loop
 	local hanging, speed = DOWN, Vector3.zero -- where the charm is from the loop (length 1), and how fast that changes
 
 	return function(frame: CFrame, dt: number): CFrame
-		local loop = (frame * Charms.Mount).Position
+		local loop = (frame * mount).Position
 		dt = math.clamp(dt, 1 / 1000, 0.1)
 		local was = at or loop
 		local now = moving:Lerp((loop - was) / dt, 1 - math.exp(-Charms.Smoothing * dt))

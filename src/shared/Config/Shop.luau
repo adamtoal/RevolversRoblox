@@ -15,6 +15,11 @@ return table.freeze({
 		FrontierPack = table.freeze({ Case = "Outlaw", Count = 5, Robux = 499, Product = 3752483580 }),
 	}) :: { [string]: { Case: string, Count: number, Robux: number, Product: number } },
 
+	-- Sets that are only sold together and never at random: whoever buys one owns all of it for good. Gives: { Loadout tab, name }.
+	Packs = table.freeze({
+		PortalPack = table.freeze({ Gives = table.freeze({ { "Revolvers", "Portal" }, { "Eliminations", "Portal" } }), Robux = 799, Product = 3754965865 }),
+	}) :: { [string]: { Gives: { { string } }, Robux: number, Product: number } },
+
 	-- Stars for Robux (approved by adamtoal 2026-12-28). About what a case costs either way: 15 to 17 Stars per Robux.
 	Stars = table.freeze({
 		Handful = table.freeze({ Stars = 1000, Robux = 79, Product = 3754668087 }),

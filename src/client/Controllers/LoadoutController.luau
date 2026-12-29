@@ -19,11 +19,14 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
+local Products = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Products") :: ModuleScript) :: any
 local LevelRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LevelRewards") :: ModuleScript)
 local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
+local RobuxPrice = require((script.Parent :: any).Parent.Ui:WaitForChild("RobuxPrice") :: ModuleScript) :: any
+local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
 local OPEN_KEY = Enum.KeyCode.L
@@ -34,7 +37,7 @@ local FLOOR_DROP = 3.1 -- floor below STAGE for characters
 local DRAG_SPEED = 0.006 -- radians per pixel on a 900 pixel tall screen
 local STICK_SPEED = 3 -- radians per second
 local FIRST_SHOT_DELAY = 0.45
-local GUN_CENTRE = Vector3.new(0, 0.22, -0.85) -- middle of a revolver, from its Frame
+local GUN_CENTRE = Vector3.new(0, 0.22, -0.85) -- middle of a revolver, from its Frame; a gun of another shape has its own (attribute Centre, and Fit: how much more room it needs)
 
 local RARITY: { [string]: { Color3 } } = { -- light, middle, dark
 	Common = { Color3.fromHex("b9c6d2"), Color3.fromHex("7f90a1"), Color3.fromHex("4d5b69") },
@@ -65,6 +68,7 @@ local base = CFrame.identity -- which way the stage faces: the starting camera h
 local isOpen = false
 local tab = "Revolvers"
 local selected: Instance? = nil
+local pack: string? = nil -- the shop's pack that is being looked at (openPack): then the row holds only what is in it
 local equipped: { [string]: string } = { Revolvers = "Base", Eliminations = "Dramatic", Characters = "Default" }
 local cards: { [Instance]: any } = {}
 
@@ -135,7 +139,8 @@ local function gunFrame(): CFrame
 	-- Recoil: a quick kick up around the grip that settles again.
 	local t = os.clock() - firedAt
 	local kick = if t < 0.05 then t / 0.05 elseif t < 0.4 then (1 - (t - 0.05) / 0.35) ^ 2 else 0
-	return CFrame.new(STAGE) * base * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(-GUN_CENTRE) * CFrame.new(0, 0, 0.12 * kick) * CFrame.Angles(math.rad(13) * kick, 0, 0)
+	local centre = (model and model:GetAttribute("Centre") or GUN_CENTRE) :: Vector3
+	return CFrame.new(STAGE) * base * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(-centre) * CFrame.new(0, 0, 0.12 * kick) * CFrame.Angles(math.rad(13) * kick, 0, 0)
 end
 
 local function fire()
@@ -220,6 +225,7 @@ local function render(deltaTime: number)
 	local size, middle = area.AbsoluteSize, area.AbsolutePosition + area.AbsoluteSize / 2 - menu.AbsolutePosition + (view - menu.AbsoluteSize) / 2 -- the view leaves out a phone's notch, the menu doesn't
 	local tan = math.tan(math.rad(FIELD_OF_VIEW / 2))
 	local distance = math.max(spec.fit.X / (size.X / view.Y), spec.fit.Y / (size.Y / view.Y)) / (2 * tan)
+	if tab == "Revolvers" and model then distance *= (model:GetAttribute("Fit") or 1) :: number end
 	local studs = 2 * distance * tan / view.Y -- per pixel
 	local offset = Vector3.new((middle.X - view.X / 2) * studs, (view.Y / 2 - middle.Y) * studs, -distance)
 	local orbit = CFrame.new(STAGE) * base * CFrame.Angles(0, yaw + sway, 0) * CFrame.Angles(pitch, 0, 0)
@@ -239,9 +245,21 @@ end
 
 ---------------------------------------------------------------- menu
 
+local function folderOf(name: string): any
+	return if name == "Revolvers" then assets.Revolvers elseif name == "Characters" then assets.Outfits else effects.DeathEffects
+end
+
+local function tabOf(item: Instance): string
+	return if item.Parent == assets.Revolvers then "Revolvers" elseif item.Parent == assets.Outfits then "Characters" else "Eliminations"
+end
+
 local function items(name: string): { Instance }
-	local folder = if name == "Revolvers" then assets.Revolvers elseif name == "Characters" then assets.Outfits else effects.DeathEffects
 	local list = {}
+	if pack then
+		for _, gift in Products.items[pack].gives do table.insert(list, folderOf(gift[1])[gift[2]]) end
+		return list
+	end
+	local folder = folderOf(name)
 	for _, item in folder:GetChildren() do -- someone else's gift stays hidden
 		if item:GetAttribute("OnlyFor") == nil or Owned.get(player, name, item.Name) then table.insert(list, item) end
 	end
@@ -259,7 +277,7 @@ end
 
 -- Not won or bought yet (LoadoutService). It can be looked at, not worn.
 local function locked(item: Instance): boolean
-	return Owned.get(player, tab, item.Name) == false
+	return Owned.get(player, tabOf(item), item.Name) == false
 end
 
 local function refresh()
@@ -267,20 +285,20 @@ local function refresh()
 		card.Lock.Visible = locked(item)
 		local on = item == selected
 		card.Ring.Visible = on
-		card.Check.Visible = equipped[tab] == item.Name
+		card.Check.Visible = equipped[tabOf(item)] == item.Name
 		tween(card, 0.16, { Position = UDim2.fromScale(card.Position.X.Scale, if on then card:GetAttribute("Up") else card:GetAttribute("Down")) }, Enum.EasingStyle.Back)
 	end
 	local worn = selected ~= nil and equipped[tab] == selected.Name
 	local label = canvas.Equip.Top.Label :: TextLabel
 	local level = selected and LevelRewards.levelOf(tab, selected.Name)
-	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif level then `Reach level {level}` elseif tab == "Revolvers" then "Win in Cases" else "Get in Shop"
+	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif pack then RobuxPrice.text(pack) elseif level then `Reach level {level}` elseif tab == "Revolvers" and not Products.packWith(tab, (selected :: Instance).Name) then "Win in Cases" else "Get in Shop"
 	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
 	canvas.Fire.Visible = tab == "Revolvers"
-	canvas.Mastery.Visible = tab == "Revolvers" and selected ~= nil and not locked(selected) and inLobby()
+	canvas.Mastery.Visible = tab == "Revolvers" and selected ~= nil and not locked(selected) and inLobby() and pack == nil
 end
 
 local function select(item: Instance)
-	selected = item
+	selected, tab = item, tabOf(item)
 	local rarity = info(item, "Rarity", "Common")
 	canvas.ItemName.Text = info(item, "DisplayName", item.Name)
 	canvas.Description.Text = info(item, "Description", "")
@@ -342,6 +360,10 @@ end
 local function equip()
 	if selected == nil or equipped[tab] == nil or equipped[tab] == selected.Name then return end
 	if locked(selected) then
+		if pack then
+			Remotes.get("BuyItem"):FireServer(pack)
+			return
+		end
 		LoadoutController.getLocked(tab, selected.Name)
 		return
 	end
@@ -359,6 +381,7 @@ local function showTab(name: string)
 	tab = name
 	for _, card in cards do card:Destroy() end
 	table.clear(cards)
+	canvas.Tabs.Visible, canvas.Case.Visible = pack == nil, pack == nil
 	for _, button in canvas.Tabs:GetChildren() do
 		if button:IsA("GuiButton") then
 			local on = button.Name == name
@@ -395,7 +418,7 @@ local function showTab(name: string)
 
 	local first = list[1]
 	for _, item in list do
-		if item.Name == equipped[name] then first = item end
+		if item.Name == equipped[name] and pack == nil then first = item end
 	end
 	if first then select(first) end
 end
@@ -419,6 +442,7 @@ local function setOpen(open: boolean)
 	else
 		clearPreview()
 		backdrop.Parent, floor.Parent, dragging = nil, nil, nil
+		pack, canvas.Title.Text = nil, "Loadout"
 		GuiService.SelectedObject = nil
 		local back = whenClosed
 		whenClosed = nil
@@ -437,6 +461,13 @@ function LoadoutController.openMenu(newTab: string?, itemName: string?, closed: 
 		local row, edge = canvas.Row, gui.Templates.Card:GetAttribute("Edge") :: number
 		row.CanvasPosition = Vector2.new(card.AbsolutePosition.X - row.AbsolutePosition.X - edge * row.AbsoluteSize.X, 0)
 	end
+end
+-- From the shop: only what is in one pack, with its price on the button. closed: runs once when the menu closes again.
+function LoadoutController.openPack(id: string, title: string, closed: () -> ())
+	setOpen(false)
+	pack, tab, canvas.Title.Text = id, Products.items[id].gives[1][1], title
+	setOpen(true)
+	whenClosed = closed
 end
 function LoadoutController.closeMenu()
 	whenClosed = nil
@@ -563,7 +594,7 @@ function LoadoutController.start()
 
 	-- After CameraController (+1) and before the skins' moving parts (+4).
 	RunService:BindToRenderStep("Loadout", Enum.RenderPriority.Camera.Value + 3, render)
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { gui, backdropGui, (ReplicatedStorage :: any).Assets.Revolvers, (ReplicatedStorage :: any).Assets.Effects.Skins, (ReplicatedStorage :: any).Assets.Characters }) -- or a gun or an outfit is grey the first time
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { gui, backdropGui, (ReplicatedStorage :: any).Assets.Revolvers, (ReplicatedStorage :: any).Assets.Effects.Skins, (ReplicatedStorage :: any).Assets.Effects.DeathProps, (ReplicatedStorage :: any).Assets.Characters }) -- or a gun or an outfit is grey the first time
 end
 
 return LoadoutController

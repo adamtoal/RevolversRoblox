@@ -108,7 +108,7 @@ local function build(character: Model): boolean
 				table.insert(tracked, { source = source, view = view })
 				viewFrame, sourceFrame = view, source
 			elseif source.Name == "Charm" then
-				charm, swing = { source = source, view = view }, charmSwing(Charms.FirstPersonYaw)
+				charm, swing = { source = source, view = view }, charmSwing(Charms.FirstPersonYaw, source:GetAttribute("Up") :: number?)
 				view:RemoveTag("Charm")
 				view.Size *= Charms.FirstPersonScale
 			elseif source.Name == "Plate" then

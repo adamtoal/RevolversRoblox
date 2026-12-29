@@ -26,7 +26,7 @@ function CharmController.start()
 				swings[charm] = nil
 				continue
 			end
-			local swing = swings[charm] or charmSwing(Charms.Yaw)
+			local swing = swings[charm] or charmSwing(Charms.Yaw, charm:GetAttribute("Up"))
 			swings[charm] = swing
 			hang.C0 = swing(hang.Part0.CFrame, dt)
 		end

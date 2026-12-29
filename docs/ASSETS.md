@@ -293,3 +293,9 @@ Sounds: `SoundService.Shots` is in the place; `Music` and `Effects` are made at 
 ## Lighting
 
 `Config/Looks` changes `Lighting` and its children `Atmosphere`, `Bloom`, `ColorCorrection` and `SunRays` by name; keep those names. A map needs its `Bounds` part (centre and size of the map) for its look to come on.
+
+## Portal pack (Studio)
+A gun that isn't a revolver and its elimination, sold only together (`Config/Shop.Packs.PortalPack`). Both are called `Portal`; the names players see are attributes.
+- `Assets.Revolvers.Portal`, `Assets.Effects.Skins.Portal`, `Assets.Effects.SkinFx.Portal`, `Assets.Effects.DeathEffects.Portal`, `Assets.Effects.DeathProps.Portal`.
+- `StarterGui.Shop.Menu.Page.List.PortalPack`: `Buy`, `Inspect`, `Open` (the whole card), `Film` (a ViewportFrame; `Ui/ShopPack` plays the shot and the elimination in it) and `Scene.Land`. The camera in `ShopPack` is the one `Land` was rendered with: change both or neither.
+- An item in a pack counts as locked until the pack is bought. A gun in no case, no level, no pack and without `OnlyFor` is free for everyone.

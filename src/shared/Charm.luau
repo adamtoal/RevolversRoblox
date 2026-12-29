@@ -33,8 +33,11 @@ function Charm.hang(gun: Instance, who: Instance, skin: string)
 	if frame == nil or mesh == nil then return end
 	local bracket, charm = meshes.Bracket:Clone(), mesh:Clone()
 	bracket.Name, charm.Name = "CharmBracket", "Charm"
-	weld(frame, bracket, Charms.Mount * CFrame.Angles(0, math.pi / 2, 0))
-	weld(frame, charm, Charms.Mount * CFrame.Angles(0, math.rad(Charms.Yaw), 0))
+	local up = gun:GetAttribute("CharmUp") or 0 -- a gun of another shape: how much higher its underside is
+	local mount = Charms.Mount + Vector3.new(0, up :: number, 0)
+	charm:SetAttribute("Up", up)
+	weld(frame, bracket, mount * CFrame.Angles(0, math.pi / 2, 0))
+	weld(frame, charm, mount * CFrame.Angles(0, math.rad(Charms.Yaw), 0))
 	charm:AddTag("Charm")
 	bracket.Parent, charm.Parent = gun, gun
 	Charm.count(gun, kills)

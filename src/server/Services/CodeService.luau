@@ -1,5 +1,5 @@
 --!strict
--- Codes for free things, each once per player (adamtoal). RedeemCode(text) -> CodeResult(worked, message).
+-- Codes for free things, each once per player unless it says Unlimited (adamtoal). RedeemCode(text) -> CodeResult(worked, message).
 -- The codes come from the live configs, where only the server can read them (Config/Codes, docs/CODES.md); a change there reaches
 -- running servers within minutes. A code with a mistake in it gives nothing and isn't used up; the mistake is in the server Output.
 -- Saved: data.codes[CODE] = true, in the same step as what the code gives, so it is never given twice or lost.
@@ -58,7 +58,12 @@ local function find(codes: any, code: string): any
 end
 
 local function whole(value: any): number
-	assert(type(value) == "number" and value > 0 and value % 1 == 0 and value < 1e9, `{value} is not a whole number above 0`)
+	assert(type(value) == "number" and value > 0 and value % 1 == 0 and value < 2 ^ 53, `{value} is not a whole number above 0`)
+	return value
+end
+
+local function amountOf(value: any): number
+	assert(whole(value) < 1e9, `{value} is too much`)
 	return value
 end
 
@@ -69,14 +74,19 @@ local function read(gift: any): ({ string }, { (Player, any) -> () })
 	for kind, value in gift do
 		if kind == "Ends" then
 			continue
+		elseif kind == "Only" then
+			assert(type(value) == "table" and #value > 0, "Only is not a list of user IDs")
+			for _, id in value do whole(id) end
+		elseif kind == "Unlimited" then
+			assert(type(value) == "boolean", "Unlimited is not true or false")
 		elseif kind == "Stars" or kind == "XP" then
-			local amount, field = whole(value), if kind == "Stars" then "stars" else "xp"
+			local amount, field = amountOf(value), if kind == "Stars" then "stars" else "xp"
 			table.insert(names, `{amount} {kind}`)
 			table.insert(steps, function(_, data) ProgressService.of(data)[field] += amount end)
 		elseif kind == "Cases" then
 			for id, count in value do
 				local case = assert(Cases.Cases[id], `no case "{id}"`)
-				local many = whole(count)
+				local many = amountOf(count)
 				table.insert(names, `{many} {case.DisplayName} {if many == 1 then "Case" else "Cases"}`)
 				table.insert(steps, function(player, data) CaseService.give(player, data, id, many) end)
 			end
@@ -103,10 +113,14 @@ local function redeem(player: Player, code: string): (boolean, string)
 	local profile = PlayerDataService.get(player)
 	if codes == nil or profile == nil or not profile.saving then return false, "Can't check codes right now. Try again soon." end
 	local gift = find(codes, code)
-	if gift == nil then return false, "That code doesn't exist." end
+	-- Someone else's code looks like no code. A mistake in Only shuts everyone out.
+	if gift == nil or (type(gift) == "table" and gift.Only ~= nil and not (type(gift.Only) == "table" and table.find(gift.Only, player.UserId))) then
+		return false, "That code doesn't exist."
+	end
 	local data = profile.data
 	if type(data.codes) ~= "table" then data.codes = {} end
-	if data.codes[code] then return false, "You already used that code." end
+	local unlimited = type(gift) == "table" and gift.Unlimited == true
+	if data.codes[code] and not unlimited then return false, "You already used that code." end
 	local ok, over, names, steps = pcall(function() return ended(gift), read(gift) end)
 	if not ok then
 		warn(`[CodeService] {code}: {over}`)
@@ -115,7 +129,7 @@ local function redeem(player: Player, code: string): (boolean, string)
 	if over then return false, "That code has ended." end
 
 	-- No yielding from here on.
-	data.codes[code] = true
+	if not unlimited then data.codes[code] = true end
 	for _, step in steps do step(player, data) end
 	PlayerDataService.markDirty(player)
 	ProgressService.publish(player)

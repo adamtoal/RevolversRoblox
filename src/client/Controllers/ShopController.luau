@@ -30,9 +30,11 @@ local CaseSounds = require(Ui:WaitForChild("CaseSounds") :: ModuleScript) :: any
 local RobuxPrice = require(Ui:WaitForChild("RobuxPrice") :: ModuleScript) :: any
 local ShopArt = require(Ui:WaitForChild("ShopArt") :: ModuleScript) :: any
 local ShopDeaths = require(Ui:WaitForChild("ShopDeaths") :: ModuleScript) :: any
+local ShopPack = require(Ui:WaitForChild("ShopPack") :: ModuleScript) :: any
 local ShopStage = require(Ui:WaitForChild("ShopStage") :: ModuleScript) :: any
 local ShopOutfits = require(Ui:WaitForChild("ShopOutfits") :: ModuleScript) :: any
 local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
+local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 
 local SECTIONS = { "Featured", "Cases", "Bundles", "Outfits", "Deaths", "Stars" }
@@ -58,6 +60,7 @@ local BEATS: { [string]: { any } } = { -- over an outfit's act: how many, what, 
 	rock = { 12, "dust", { Color3.fromHex("8a6a50"), Color3.fromHex("5c4334") }, 120, 380, -2.8, -0.3, 900, 0.72 },
 	gold = { 30, "star", STARS, 160, 520, -2.9, -0.24, 700, 0.7 },
 }
+local GOO = { Color3.fromHex("8dff4a"), Color3.fromHex("d9ff7a"), Color3.new(1, 1, 1) }
 local GET_STARS, GET_TIME = "Get Stars", 4 -- on a button that costs more than the player has, for so many seconds
 local GREY, PLAIN = Color3.fromHex("a8a8a8"), Color3.new(1, 1, 1)
 local PROBLEMS: { [string]: string } = {
@@ -70,7 +73,7 @@ local PROBLEMS: { [string]: string } = {
 -- How a card arrives: pixels it comes from, and its first size.
 local ARRIVE: { [string]: any } = {
 	Hero = { 0, 0, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Mythic = { 0, 120, 0.96 }, Outlaw = { -150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
-	DevilsDeal = { -90, 60, 0.92 }, FrontierPack = { 90, 60, 0.92 }, Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
+	PortalPack = { 0, -100, 0.95 }, DevilsDeal = { -90, 60, 0.92 }, FrontierPack = { 90, 60, 0.92 }, Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
 	BoneRider = { 0, 130, 0.96 }, StarRider = { 0, -120, 0.9 }, Vaquero = { 0, 0, 0.72 }, RodeoStar = { 130, -50, 0.94 }, Handful = { 0, 90, 0.94 }, Sack = { 0, 0, 0.75 }, Strongbox = { 0, -90, 0.94 }, Vault = { 130, 0, 0.94 }, Bandit = { -150, 0, 0.96 }, BountyHunter = { 0, 0, 1.12 }, Engineer = { 160, 0, 0.94 }, Prospector = { 0, 100, 0.88 },
 }
 
@@ -381,6 +384,26 @@ local function setOnce(button: any, id: string, top: any)
 	end)
 end
 
+-- A pack: bought once, everything in it is owned for good. Its card and its second button open it for a close look.
+local function setPack(frame: any, id: string)
+	local function look()
+		ShopController.setOpen(false)
+		LoadoutController.openPack(id, frame:GetAttribute("DisplayName"), function() ShopController.setOpen(true, "Bundles") end)
+	end
+	local function owned(): boolean
+		for _, gift in Products.items[id].gives do if Owned.get(player, gift[1], gift[2]) ~= true then return false end end
+		return true
+	end
+	setBuy(frame.Buy, function()
+		if owned() then return "Owned", false, true end
+		return RobuxPrice.text(id), false
+	end, function()
+		if owned() then look() else Remotes.get("BuyItem"):FireServer(id) end
+	end)
+	buttonFx(frame.Inspect, look)
+	frame.Open.Activated:Connect(look)
+end
+
 ---------------------------------------------------------------- the bundles' window
 
 local function closeConfirm()
@@ -432,7 +455,7 @@ local function onBought(id: string, problem: string?, test: boolean?)
 	end
 	local item, place = Products.items[id], places[id]
 	if confirming == id then closeConfirm() end
-	local what = if item.tab then `{page.List[id].ItemName.Text} is yours` elseif item.kind == "Stars" then `You got {commas(item.count)} Stars` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
+	local what = if item.tab then `{page.List[id].ItemName.Text} is yours` elseif item.kind == "Pack" then "The gun and the elimination are yours" elseif item.kind == "Stars" then `You got {commas(item.count)} Stars` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
 	ShopController.say(what .. (if test then " (test, no Robux paid)" else "!"))
 	if isOpen and place and buying == nil then
 		buying = place.button
@@ -505,6 +528,9 @@ local function render(dt: number)
 		if card.film then
 			(if on then ShopDeaths.play else ShopDeaths.stop)(card.film)
 			ShopDeaths.step(card.film, dt)
+		elseif card.pack then
+			(if on then ShopPack.play else ShopPack.stop)(card.pack)
+			ShopPack.step(card.pack, dt)
 		elseif card.wearer then
 			(if on then ShopOutfits.play else ShopOutfits.stop)(card.wearer)
 			ShopOutfits.step(card.wearer, dt, calm)
@@ -564,7 +590,10 @@ function ShopController.setOpen(open: boolean, at: string?)
 		if scrolling then scrolling:Cancel() end
 		scrolling = nil
 		ShopArt.stop(tops)
-		for _, card in cards do if card.film then ShopDeaths.stop(card.film) end end
+		for _, card in cards do
+			if card.film then ShopDeaths.stop(card.film) end
+			if card.pack then ShopPack.stop(card.pack) end
+		end
 		for _, other in hidden do other.Enabled = true end
 		table.clear(hidden)
 	end
@@ -632,6 +661,11 @@ function ShopController.start()
 			card.pile = frame.Pile
 			frame.Amount.Text = "×" .. Shop.Bundles[id].Count
 			setBundle(frame.Buy, id)
+		elseif kind == "Pack" then
+			card.pack = ShopPack.film(frame.Film, function()
+				ShopArt.spray(top, top.w * 0.82, top.h * 0.54, 22, "dust", GOO, 80, 420, 0, 6.3, 420)
+			end)
+			setPack(frame, id)
 		elseif kind == "Stars" then
 			frame.Amount.Label.Text = commas(Shop.Stars[id].Stars)
 			setBuy(frame.Buy, function() return RobuxPrice.text(id), false end, function() Remotes.get("BuyItem"):FireServer(id) end)
