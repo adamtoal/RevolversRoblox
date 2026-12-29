@@ -33,6 +33,12 @@ Each skin is a Model. The first one is `Base`.
 - Reload animations fit themselves to `Config.Combat.FireCooldown`, so that module and name must stay where they are.
 - Visual only: same muzzle, fire rate and hit checks as `Base`.
 
+### Gifts
+`Rift`: made for one player. The attribute `OnlyFor` on the model holds their user IDs, with commas between.
+- Only they and the game's owner can equip it (`LoadoutService.owns`); nobody else sees it in the Loadout.
+- Set `OnlyFor` before publishing: a gun in no case and without it is free for everyone.
+- Its armour plates are in `Effects.Skins.Rift`, moved by `SkinFx.Rift`. Keep the part names.
+
 ### Wraps
 `Supernova`, `Meltdown`, `Prism`, `Stormcaller`, `Toxic`, `Glitch`, `Blackout`, `Whiteout`: `Base`'s own meshes with a new surface.
 - Each visible part has a SurfaceAppearance `Wrap` (glows through `EmissiveStrength`) and Textures `Flow`, one for each side, that slide over it. Keep those names: `SkinFx.Wrap` moves them.

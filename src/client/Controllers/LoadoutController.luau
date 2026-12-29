@@ -241,7 +241,10 @@ end
 
 local function items(name: string): { Instance }
 	local folder = if name == "Revolvers" then assets.Revolvers elseif name == "Characters" then assets.Outfits else effects.DeathEffects
-	local list = folder:GetChildren()
+	local list = {}
+	for _, item in folder:GetChildren() do -- someone else's gift stays hidden
+		if item:GetAttribute("OnlyFor") == nil or Owned.get(player, name, item.Name) then table.insert(list, item) end
+	end
 	table.sort(list, function(a: any, b: any)
 		return (a:GetAttribute("Order") or 100) < (b:GetAttribute("Order") or 100)
 	end)

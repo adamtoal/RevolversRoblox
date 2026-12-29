@@ -10,6 +10,8 @@
 --   spawn. SpawnService puts the outfit on: at once in the lobby, in a match on the next spawn. ShotService sends the killer's elimination with Eliminated.
 -- Outfits, skins that are in a case, deaths that are in the shop and level rewards must be won, bought or earned first (data.owned[tab][itemName]); everything else
 --   is free. The menus read what a player owns from Shared/Owned.
+-- A gift for certain players: the attribute OnlyFor on its model, their user IDs with commas between. Only they and the game's owner
+--   can have it, whatever is saved, and nobody else sees it in the Loadout.
 -- Attributes are set to the defaults on join, then to the saved choices once they've loaded; a saved item
 -- that no longer exists is replaced by the default.
 
@@ -72,6 +74,9 @@ end
 
 -- Whether the player may equip this item. Every check of ownership goes through here.
 function LoadoutService.owns(player: Player, tab: string, itemName: string): boolean
+	local item = LoadoutService.item(tab, itemName)
+	local onlyFor = item and item:GetAttribute("OnlyFor")
+	if onlyFor ~= nil then return isAdmin(player) or table.find(string.split(tostring(onlyFor), ","), tostring(player.UserId)) ~= nil end
 	if itemName == Data.DefaultEquipped[tab] or not forSale(tab, itemName) then return true end
 	if tab == "Revolvers" and isAdmin(player) then return true end -- the game's owner has every gun; nothing is saved for it
 	local profile = PlayerDataService.get(player)
