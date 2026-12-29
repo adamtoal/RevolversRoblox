@@ -5,7 +5,6 @@
 -- What the kill paid (Stars and XP, Config/Progress) slams in next to the crosshair.
 -- Who eliminated them is EliminatedByController's. Drives the hand-built StarterGui.KillEffects; the look lives there.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -14,6 +13,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
@@ -139,7 +139,7 @@ local function makeSounds()
 		sound.Parent = gui
 		sounds[i] = sound
 	end
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, sounds)
+	Downloads.later(Downloads.MATCH, sounds)
 end
 
 local function playKill()

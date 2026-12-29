@@ -3,9 +3,9 @@
 -- One Sound per name, so a sound cuts itself off instead of piling up.
 --   from = where in the recording it starts, hold = seconds at full volume, fade = seconds to silence after that
 
-local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local QuietShots = require(script.Parent:WaitForChild("QuietShots") :: ModuleScript) :: any
 
 type Clip = { id: number, from: number, hold: number, fade: number, volume: number, speed: number }
@@ -87,7 +87,7 @@ function CaseSounds.build(parent: Instance)
 		sounds[name] = sound
 		table.insert(all, sound)
 	end
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, all)
+	Downloads.later(Downloads.MENUS, all)
 end
 
 return CaseSounds

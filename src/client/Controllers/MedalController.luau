@@ -2,12 +2,12 @@
 -- Medals for your own special kills, under the score: each slams in, throws a few sparks, gets a shine, then all drift up and fade.
 -- The server decides who earned what (MedalService). Drives the hand-built StarterGui.Medals; the look lives there.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Config = require(Shared:WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
@@ -119,7 +119,7 @@ function MedalController.start()
 
 	local pictures = {}
 	for _, medal in Config.List do table.insert(pictures, medal.Image) end
-	ContentProvider:PreloadAsync(pictures)
+	Downloads.later(Downloads.MATCH, pictures)
 end
 
 return MedalController

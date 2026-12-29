@@ -6,7 +6,6 @@
 -- A player whose country restricts that (attribute PaidRandom) sees no Robux price on them, and no Stars for sale: that section is the last
 -- one on the page, so it is simply cut off.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -16,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Cases = require(Config:WaitForChild("Cases") :: ModuleScript) :: any
 local Shop = require(Config:WaitForChild("Shop") :: ModuleScript) :: any
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes") :: ModuleScript) :: any
@@ -742,7 +742,7 @@ function ShopController.start()
 		table.insert(more, image)
 	end
 	table.insert(more, screen)
-	ContentProvider:PreloadAsync(more)
+	Downloads.later(Downloads.MENUS, more)
 end
 
 return ShopController

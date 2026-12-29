@@ -32,6 +32,7 @@ local SpawnService = {}
 local spawnCounts: { [Participants.Participant]: number } = {} -- cleared on leave (not weak: Roblox can drop Instance keys early)
 local lastMove: { [Participants.Participant]: number } = {} -- index in Animations.Spawn; cleared on leave
 local lastPlayAt: { [Player]: number } = {} -- cleared on leave
+local loaded: { [Player]: boolean } = {} -- their game has downloaded the saloon (or never said so for Match.LoadWait); cleared on leave
 local leftTeam: { [Player]: string } = {} -- of a match someone walked out of: they can only come back on that side. Until the next match
 local random = Random.new()
 
@@ -83,7 +84,7 @@ end
 function SpawnService.fillTeams()
 	table.clear(leftTeam)
 	for _, who in Participants.all() do
-		if Participants.team(who) == nil and Participants.character(who) then assignTeam(who) end
+		if Participants.team(who) == nil and Participants.character(who) and (Participants.isBot(who) or loaded[who]) then assignTeam(who) end
 	end
 	local cowboys, sheriffs = members("Cowboys"), members("Sheriffs")
 	local more, fewer = cowboys, "Sheriffs"
@@ -171,7 +172,10 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	character:SetAttribute("Armed", armed)
 	character:SetAttribute("Side", side)
 	-- How they show off the gun as they appear (Config/Animations.Spawn): any but their last one.
+	local before = Participants.character(player)
+	local entering = armed and (before == nil or before:GetAttribute("Armed") ~= true) -- from the saloon: they still see the loading screen
 	if armed then
+		if entering then character:SetAttribute("SpawnWait", Match.EnterTime) end
 		local last = lastMove[player]
 		local move = random:NextInteger(1, #Animations.Spawn - (if last then 1 else 0))
 		if last and move >= last then move += 1 end
@@ -198,7 +202,7 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	if armed then
 		local shield = Instance.new("ForceField")
 		shield.Parent = character
-		task.delay(Match.SpawnProtection, function()
+		task.delay(Match.SpawnProtection + (if entering then Match.EnterTime else 0), function()
 			shield:Destroy()
 		end)
 	end
@@ -282,6 +286,9 @@ end
 local function onPlayer(player: Player)
 	player:GetAttributeChangedSignal("EquippedCharacters"):Connect(function() dress(player) end)
 	whenLoaded(player, function()
+		task.delay(Match.LoadWait, function()
+			if player.Parent then loaded[player] = true end
+		end)
 		SpawnService.spawn(player)
 	end)
 end
@@ -293,13 +300,14 @@ function SpawnService.start()
 	-- than on the server: every step was corrected and worked out again, up to 400 a second (2026-12-29).
 	PhysicsService:RegisterCollisionGroup(Participants.BODIES)
 	PhysicsService:CollisionGroupSetCollidable(Participants.BODIES, Participants.BODIES, false)
+	Remotes.get("Loaded").OnServerEvent:Connect(function(player: Player) loaded[player] = true end)
 	Remotes.get("Play").OnServerEvent:Connect(onPlay)
 	Remotes.get("LeaveMatch").OnServerEvent:Connect(onLeave)
 	Players.PlayerAdded:Connect(onPlayer)
 	Participants.onRemoved(function(who)
 		spawnCounts[who] = nil
 		lastMove[who] = nil
-		lastPlayAt[who], leftTeam[who] = nil, nil
+		lastPlayAt[who], leftTeam[who], loaded[who] = nil, nil, nil
 	end)
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)

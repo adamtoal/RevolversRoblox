@@ -2,11 +2,11 @@
 -- The "You were eliminated by:" poster (UI: adamtoal): the killer's character, name, revolver skin and a wax seal in
 -- their team's colour. Shows from just after you die until you respawn. Drives the hand-built StarterGui.EliminatedBy.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
@@ -110,7 +110,7 @@ function EliminatedByController.start()
 		seal.Image = team.seal
 		table.insert(images, seal)
 	end
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images)
+	Downloads.later(Downloads.MATCH, images)
 	Remotes.get("Eliminated").OnClientEvent:Connect(function(killer: any, victim: any)
 		if victim == player and killer then show(killer) end
 	end)

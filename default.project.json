@@ -3,6 +3,9 @@
   "servePlaceIds": [135538148047894],
   "tree": {
     "$className": "DataModel",
+    "ReplicatedFirst": {
+      "First": { "$path": "src/first" }
+    },
     "ReplicatedStorage": {
       "Shared": { "$path": "src/shared" }
     },

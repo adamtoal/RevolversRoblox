@@ -8,7 +8,6 @@
 -- Equip asks the server with the Equip remote (tab, item name); what is worn is read back from the player's attributes
 -- EquippedRevolvers, EquippedEliminations and EquippedCharacters. Until the server has that remote, Equip only changes this menu.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -18,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
 local Products = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Products") :: ModuleScript) :: any
 local LevelRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LevelRewards") :: ModuleScript)
@@ -594,7 +594,13 @@ function LoadoutController.start()
 
 	-- After CameraController (+1) and before the skins' moving parts (+4).
 	RunService:BindToRenderStep("Loadout", Enum.RenderPriority.Camera.Value + 3, render)
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { gui, backdropGui, (ReplicatedStorage :: any).Assets.Revolvers, (ReplicatedStorage :: any).Assets.Effects.Skins, (ReplicatedStorage :: any).Assets.Effects.DeathProps, (ReplicatedStorage :: any).Assets.Characters }) -- or a gun or an outfit is grey the first time
+	-- Or a gun or an outfit is grey the first time. One by one, after everything you need sooner.
+	local assets = (ReplicatedStorage :: any).Assets
+	Downloads.later(Downloads.MENUS, { gui, backdropGui })
+	Downloads.later(Downloads.GAME, { assets.Effects.Coffin }) -- a death's, like DeathProps
+	for _, folder in { assets.Effects.DeathProps, assets.Characters, assets.Revolvers, assets.Effects.Skins } do
+		Downloads.later(Downloads.GAME, folder:GetChildren())
+	end
 end
 
 return LoadoutController

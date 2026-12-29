@@ -7,12 +7,12 @@
 -- FireCooldown is longer than CrosshairKickRecover.)
 -- Below it, a horseshoe fills with gold while the shared movement cooldown runs, then flashes and fades (UI: adamtoal).
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 local Movement = require(Config:WaitForChild("Movement") :: ModuleScript)
@@ -139,7 +139,7 @@ function CrosshairController.start()
 	local glow = newImage(shoe, SHOE_GLOW)
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { shoe }) -- or the gold is missing the first time
+	Downloads.later(Downloads.MATCH, { shoe }) -- or the gold is missing the first time
 
 	-- After the camera step, so the crosshair matches this frame's aim.
 	RunService:BindToRenderStep("RevolverCrosshair", Enum.RenderPriority.Camera.Value + 2, function()

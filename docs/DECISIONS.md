@@ -119,6 +119,15 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - 2026-12-21: Systems are one ModuleScript each in `Server/Services` or `Client/Controllers`, started
   by the `Main` scripts. All tunables in `Shared/Config`. All remotes declared in `Shared/Remotes`.
 - 2026-12-21: Animations play in place; code moves the character. The server never waits on animations.
+- 2026-12-29: The game's name is Western RoVolvers; logo and saloon sign say so. Loading screens on joining, into a match and back to the
+  saloon: the logo's cylinder loads, fills and bursts when ready, about 1.2 s in all. They only cover real waiting. The first spawn of a match
+  is protected 0.9 s longer (`Match.EnterTime`) and its gun flick waits for the screen to open.
+  On joining it also waits for what is on screen in the saloon (models, pictures, menus), at most 25 s, and the logo only appears whole.
+  Maps are plain parts: nothing to download.
+- 2026-12-29: A real first join (Roblox's saved files set aside) showed a grey saloon for half a minute: every gun, effect and outfit was asked for at once.
+  Now `src/first/Downloads` keeps one line: saloon, who is in the next match, deaths, outfits, guns, menus. Controllers use `Downloads.later`, never `PreloadAsync`.
+  Roblox can't preload a SurfaceAppearance (43 wrapped guns stayed white for up to 2 s), so Downloads first draws one small part of each in a 4-pixel corner (all parts made it stutter).
+  Nobody gets a team before their game says `Loaded` (or `Match.LoadWait` seconds), so the countdown no longer runs while you load.
 
 ## Open (decide before the milestone that needs it)
 - Avatar accessories (hats, back items) still show on players. The brief wants standard silhouettes;

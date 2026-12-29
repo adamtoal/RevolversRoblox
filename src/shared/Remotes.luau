@@ -12,6 +12,7 @@ local NAMES: { string } = {
 	"ShotReport", -- client -> server: (data) when your shot fired, your gun position and where you saw others. Checked by ShotService; never names a hit.
 	"HitDebugReport", -- client -> server, developer-only diagnostics (Config/HitDebug): (kind, data). Never affects outcomes.
 	"HitDebugLog", -- server -> one client, developer-only: (line) a diagnostics line to print in the tester's own Output.
+	"Loaded", -- client -> server: () the saloon is there, once after joining. Only then a player is put in a match (SpawnService).
 	"Play", -- client -> server: () join the match that is running, for someone who joined the game during it. Checked by SpawnService, answered through player.Team.
 	"LeaveMatch", -- client -> server: () back to the saloon in the middle of a match. Checked by SpawnService, answered through player.Team.
 	"SaveSettings", -- client -> server: (settings) everything in the Settings menu, by name (Config/Settings); checked by SettingsService.

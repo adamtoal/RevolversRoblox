@@ -12,13 +12,13 @@
 2. `rojo serve`
 3. Studio > Rojo plugin > Connect (localhost, port 34872).
 4. Before accepting, check the listed changes are only inside `ReplicatedStorage.Shared`,
-   `ServerScriptService.Server` and `StarterPlayer.StarterPlayerScripts.Client`. Anything else: Cancel.
+   `ServerScriptService.Server`, `StarterPlayer.StarterPlayerScripts.Client` and `ReplicatedFirst.First`. Anything else: Cancel.
 5. When done: commit and push, then stop `rojo serve` (Ctrl+C).
 
 ## Who works where
 - Code (vrzxc): `src/` only, through Rojo and Git. Never edit those scripts in Studio.
 - Art (adamtoal): models, maps and animations in Studio only, under the names in `docs/ASSETS.md`.
-  Never put anything inside the three Rojo folders above; a sync would delete it.
+  Never put anything inside the four Rojo folders above; a sync would delete it.
 
 ## Until vrzxc can push
 vrzxc commits locally and runs `git bundle create revolvers.bundle --all`, then sends the file to adamtoal,

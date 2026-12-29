@@ -8,6 +8,7 @@ each running their own Rojo server and Claude Code on their own PC.
   - `src/shared` -> `ReplicatedStorage.Shared`
   - `src/server` -> `ServerScriptService.Server`
   - `src/client` -> `StarterPlayer.StarterPlayerScripts.Client`
+  - `src/first` -> `ReplicatedFirst.First` (only the loading screen: it runs before the rest of the game is there)
 - **Map, models, terrain, lighting, hand-built UI: Studio only** (Team Create). Not in Git.
 - Never edit Rojo-managed scripts in Studio or through MCP; the next sync overwrites them.
 - Never add Workspace, Lighting or other service properties to `default.project.json`; Rojo would
@@ -17,7 +18,7 @@ each running their own Rojo server and Claude Code on their own PC.
 ## Workflow
 Both Rojo servers push into one place, and the last sync wins with no warning.
 1. `git pull` before `rojo serve`. First time only: `rokit install`.
-2. Before accepting a sync in the Rojo plugin, check it only touches the three folders above.
+2. Before accepting a sync in the Rojo plugin, check it only touches the four folders above.
 3. Commit and push when done.
 4. Split work by folder/system. Don't both edit the same files.
 

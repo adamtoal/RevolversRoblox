@@ -10,12 +10,12 @@
 --   (AbilityEndsAt + RollAnimation, DoubleJumpUsed, ShotCount).
 -- Locomotion animations come from the character's own Animate script, so Adam's run animation is used.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Animations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Animations") :: ModuleScript)
 
@@ -241,7 +241,7 @@ function RemoteAnimationController.start()
 				table.insert(list, animation(move.Id))
 			end
 		end
-		ContentProvider:PreloadAsync(list)
+		Downloads.later(Downloads.MATCH, list)
 	end)
 	RunService.Heartbeat:Connect(update)
 end

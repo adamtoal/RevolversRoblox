@@ -8,7 +8,6 @@
 -- The wheel only shows the server's answer. The other cards on it are drawn with the case's real odds, so rare skins
 -- never roll past more often than they should.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -18,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local CaseOdds = require(Shared:WaitForChild("CaseOdds") :: ModuleScript) :: any
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
@@ -735,7 +735,7 @@ function CaseController.start()
 			table.insert(pictures, picture)
 		end
 	end
-	ContentProvider:PreloadAsync(pictures)
+	Downloads.later(Downloads.MENUS, pictures)
 end
 
 return CaseController

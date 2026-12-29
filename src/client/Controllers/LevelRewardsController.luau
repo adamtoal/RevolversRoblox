@@ -4,7 +4,6 @@
 -- Only shows things: the server (RewardService) has already given them. Reads the player attributes XP and Level.
 -- An item's large picture is its attribute Picture, else its card's Icon. Items without a model yet are left out.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -16,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Rewards = require(Shared:WaitForChild("Config"):WaitForChild("LevelRewards") :: ModuleScript) :: any
@@ -388,7 +388,7 @@ function LevelRewardsController.start()
 	menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	player:GetAttributeChangedSignal("XP"):Connect(function() if mode == "Menu" then drawProgress() end end)
 	RunService:BindToRenderStep("LevelRewards", Enum.RenderPriority.Camera.Value + 3, render)
-	ContentProvider:PreloadAsync({ gui })
+	Downloads.later(Downloads.MENUS, { gui })
 end
 
 return LevelRewardsController

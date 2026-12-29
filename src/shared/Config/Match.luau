@@ -21,5 +21,7 @@ return table.freeze({
 	IntermissionDuration = 8, -- seconds the winner is shown before the next round
 	RespawnDelay = 2.5, -- seconds; brief says about 2-3
 	SpawnReuse = 3, -- seconds a spawn point counts as taken after someone appeared there
+	LoadWait = 60, -- seconds after which someone counts as loaded even if their game never said so
+	EnterTime = 0.9, -- seconds the first spawn of a match waits for the loading screen to open: the gun flick starts then, and SpawnProtection lasts this much longer
 	SpawnProtection = 2, -- seconds; ends only when the timer runs out, not on movement
 })

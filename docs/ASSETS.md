@@ -129,6 +129,15 @@ Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/Ma
   Both come from vrzxc's MapService, so this needs that code too. `MapVoteTestController` can go once it is synced.
 - Vote by clicking, tapping or pressing 1, 2, 3. N shows or hides the sign.
 - A map's picture and shown name: attributes `Icon` and `DisplayName` on `ReplicatedStorage.Assets.MapCards.<MapName>` (same name as the map).
+  `Loading` is its big picture (2048 x 1152) for the loading screen.
+
+## Loading screen: `ReplicatedFirst.LoadingScreen`
+Next to the Rojo folder `First`, not in it. Code: `src/first` (screen, facts and times) and `Client/Controllers/LoadingController`.
+- `Canvas` (a plain Frame: a CanvasGroup blurs everything in it) > `Zoom` (grows when it opens) > `Join` (orange), `Picture` (attribute `Saloon`; `Shade`), `Logo`;
+  `Text` > `Map` (`Label`, a tag per mode), `Fact`; `Flash`. The code fades each piece itself.
+- `Logo` attributes `Place` and `MatchPlace`: how far down, and how big. `Western`, `RoV` and `lvers` are the name without its second o; `Cylinder` is that o
+  (`Plate`, `Rotor` with `Hole1`-`6`, `Bullet1`-`6`, `Streak`, `Smear` for a fast turn); `Burst` is behind the letters (`Glow`, `Ring`, `Arm1`-`16` with a `Spark`, attribute `Reach`).
+- Mockup `Assets/UI/Loading mockup/Loading 3.html`; picture ids `Assets/Export/loading/ids.json`. The saloon sign comes from `Assets/saloon_design.py`.
   Without them the card shows a plain sunset and the map's own name.
 
 ## Lobby HUD: `StarterGui.Hud`, `StarterGui.HudMessage`
