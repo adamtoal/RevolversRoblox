@@ -41,7 +41,10 @@ Each skin is a Model. The first one is `Base`.
 - Its armour plates are in `Effects.Skins.Rift`, moved by `SkinFx.Rift`. Keep the part names.
 
 ### Wraps
-`Supernova`, `Meltdown`, `Prism`, `Stormcaller`, `Toxic`, `Glitch`, `Blackout`, `Whiteout`, `Leviathan`, `Wyrm`, `Aurora`, `Quicksilver`, `Phantom`, `Sundown`, `Toon`, `Blossom`, `Koi`, `Porcelain`, `Morpho`, `Cathedral`, `ThinIce`, `Frostfire`, `Knitwear`, `Waddle`, `JackFrost`, `FairyLights`, `HotRod`, `EvilEye`: `Base`'s own meshes with a new surface.
+`Supernova`, `Meltdown`, `Prism`, `Stormcaller`, `Toxic`, `Glitch`, `Blackout`, `Whiteout`, `Leviathan`, `Wyrm`, `Aurora`, `Quicksilver`, `Phantom`, `Sundown`, `Toon`, `Blossom`, `Koi`, `Porcelain`, `Morpho`, `Cathedral`, `ThinIce`, `Frostfire`, `Knitwear`, `Waddle`, `JackFrost`, `FairyLights`, `HotRod`, `EvilEye`, `Wanted`, `Bandana`, `Denim`, `Cowhide`, `BigMoney`, `Tuxedo`, `BigCat`, `ArtDeco`, `Brilliant`, `Oasis`, `Dunes`, `MagicCarpet`, `Mosaic`, `Kaleidoscope`: `Base`'s own meshes with a new surface.
+- Moving parts of the 45 newest Outlaw, High Roller and Mirage guns are together in `SkinFx.OutlawGuns`, `HighRollerGuns`, `MirageGuns`, their shots in `OutlawShots`, `HighRollerShots`, `MirageShots`; each skin's own module only points there.
+- `Chameleon`'s body parts have a SurfaceAppearance that is recoloured while it moves.
+- A gun's `Description` stays under 50 characters, or Roblox drops it.
 - The pictures in the shots of Leviathan to Blossom and Koi to Cathedral are listed in `Effects.SkinFx.Pics`.
 - Each visible part has a SurfaceAppearance `Wrap` (glows through `EmissiveStrength`) and Textures `Flow`, one for each side, that slide over it. Keep those names: `SkinFx.Wrap` moves them.
 - `Flow` must be a Texture, not a Decal (only Textures repeat). Its saved offsets line the parts up with each other.

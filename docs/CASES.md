@@ -77,7 +77,7 @@ What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-
 ## 20 guns in every case (user, 2026-12-29)
 The goal: 20 guns in each case, all fitting its theme, each gun in one case only. Frostbite is first and full: 3 Legendary, 8 Epic, 9 Rare; Overcharge and Singularity taken out, odds Rare 55, Epic 30, Legendary 15 (as High Roller, which costs the same).
 Hellfire is complete with 20: 1 Mythic, 4 Legendary, 7 Epic, 8 Rare, odds unchanged; Overcharge, Singularity, High Roller and Twister taken out (they stay in their other cases).
-The other cases still share guns; those go to the one case they fit best once that case has new ones.
+Outlaw, High Roller and Mirage are complete too: every case has 20 guns and no gun is in two cases.
 
 ## The Mythic case (user, 2026-12-28)
 Only the twenty wraps (Koi, Porcelain, Morpho and Cathedral last, 2026-12-29), each 1 in 20; 499 Robux or 25,000 Stars; a repeat pays 2,000 Stars (`Duplicate` in `Config/Cases`, instead of `DuplicateStars`).

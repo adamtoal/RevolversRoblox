@@ -19,18 +19,18 @@ return table.freeze({
 	--   share its part. Skins of the same rarity are equally likely.
 	-- Duplicate: Stars for a skin the player already has, instead of DuplicateStars.
 	-- Price: buys one case. Product: the developer product that charges the Robux price (0 = not made yet, see Shared/Products).
-	-- PLACEHOLDERS: every name, odd and price. Contents: approved by adamtoal 2026-12-25.
+	-- PLACEHOLDERS: every name, odd and price. Contents: 20 guns each, every gun in one case only (adamtoal 2026-12-29).
 	Cases = table.freeze({
 		Outlaw = table.freeze({
 			DisplayName = "Outlaw", Order = 1, Model = "Outlaw",
 			Odds = table.freeze({ Common = 60, Rare = 27, Epic = 10, Legendary = 3 }) :: { [string]: number },
-			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "PricklyPear", "ShortFuse", "IronHorse", "Longhorn", "Prospector", "QueenBee", "TinStar", "Barbwire", "Sideshow" }),
+			Skins = table.freeze({ "Longhorn", "Prospector", "TinStar", "Barbwire", "Wanted", "Bandana", "Denim", "Lasso", "QueenBee", "Cowhide", "BankJob", "Jailbreak", "Banjo", "Windmill", "Sideshow", "Raccoon", "Stagecoach", "Vulture", "Twister", "Gatling" }),
 			Price = table.freeze({ Stars = 1200, Robux = 79, Product = 3752483403 }),
 		}),
 		HighRoller = table.freeze({
 			DisplayName = "High Roller", Order = 2, Model = "HighRoller",
 			Odds = table.freeze({ Rare = 55, Epic = 30, Legendary = 15 }) :: { [string]: number },
-			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "ShortFuse", "IronHorse", "Sidewinder", "QueenBee", "Ragtime", "Sideshow", "Timekeeper" }),
+			Skins = table.freeze({ "Overcharge", "BigMoney", "Tuxedo", "BigCat", "Pearls", "Vinyl", "Trophy", "Typewriter", "BoxOffice", "Ragtime", "Disco", "TopHat", "Jazz", "Chandelier", "ArtDeco", "Brilliant", "HighRoller", "Timekeeper", "CrownJewels", "Peacock" }),
 			Price = table.freeze({ Stars = 2500, Robux = 149, Product = 3752483565 }),
 		}),
 		Hellfire = table.freeze({
@@ -48,7 +48,7 @@ return table.freeze({
 		Mirage = table.freeze({
 			DisplayName = "Mirage", Order = 5, Model = "Mirage",
 			Odds = table.freeze({ Rare = 60, Epic = 30, Legendary = 9, Mythic = 1 }) :: { [string]: number },
-			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "HighNoon", "PricklyPear", "Sidewinder", "Ragtime", "Twister", "Timekeeper" }),
+			Skins = table.freeze({ "PricklyPear", "Oasis", "Dunes", "MagicCarpet", "Mosaic", "Caravan", "Fossil", "Hourglass", "Fennec", "Singularity", "Genie", "Scorpion", "Scarab", "Chameleon", "Kaleidoscope", "Stargazer", "Sidewinder", "Pharaoh", "Sandworm", "HighNoon" }),
 			Price = table.freeze({ Stars = 4000, Robux = 249, Product = 3752483575 }),
 		}),
 		Mythic = table.freeze({ -- only Mythics, each 1 in 20 (adamtoal 2026-12-29)

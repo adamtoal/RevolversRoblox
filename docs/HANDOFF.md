@@ -6,7 +6,7 @@ Running list, kept by adamtoal's Claude since 2026-12-22. It becomes one prompt 
 Both sides' code is on GitHub since 2026-12-22.
 adamtoal does all UI and its code, including the crosshair, and the whole case system, server code included (docs/CASES.md). Everything else here is for vrzxc.
 
-## In progress: the last 49 gun skins (user, 2026-12-29)
+## Done: the last 49 gun skins (user, 2026-12-29)
 Goal: 20 guns per case, all fitting its theme, each gun in one case only. Frostbite and Hellfire are full.
 User: make them all in one go, then one collage of every skin. High quality, professional, sleek, satisfying to play with.
 **Picking up after a break: a gun is made when `Assets/Guns/<Name>.blend` and `Assets/Renders/guns/<Name>_hero.png` exist and its picture was looked at (ticked here).**
@@ -18,10 +18,11 @@ Scripts: `Assets/guns_design15.py` (wraps, on pictures from `guns_art15.py`), `g
 - [x] Mirage, 16. Rare: Oasis (w), Dunes (w), MagicCarpet (w), Mosaic (w), Caravan, Fossil, Hourglass, Fennec. Epic: Genie, Scorpion, Scarab, Chameleon, Kaleidoscope (w), Stargazer. Legendary: Pharaoh, Sandworm.
 - [x] Collage of every skin, by case: `Assets/Renders/guns/All skins.jpg` (`Assets/guns_collage.py`)
 - [x] User approved all 49 designs and one case per gun (2026-12-29).
-- [ ] Per case, Mythic first: moving layers, shots (Mythics also kill scenes), show the user, upload (needs the user's OK), Studio, `Config/Cases`. Trim guns well over 20,000 triangles before export.
+- [x] Per case, Mythic first: moving layers, shots (Mythics also kill scenes), show the user, upload (needs the user's OK), Studio, `Config/Cases`. Trim guns well over 20,000 triangles before export.
   - Mythic: menu pictures, sliding layers and shot pictures made (`guns_pictures15.py`), moving preview `Assets/Renders/guns/Mythic effects preview.html`. 20 pictures uploaded (ids in `Assets/mythic2_ids.txt`), four guns and `SkinFx` modules built in Studio, sizes toned down and checked on dummies, all four in the Mythic case (20 guns, 2026-12-29). Still: the user fires them in a real match.
+  - Outlaw, High Roller, Mirage: all 45 in Studio and in `Config/Cases` (ids `Assets/new45_ids.txt`, text `Assets/import45.py`, moving parts `Assets/SkinFx/<Case>Guns`, shots `<Case>Shots`). Tested: all 45 fired twice without errors, all 45 equip, the three cases open, 13 seen in first person in a match. Left for the user: a match with friends.
 
-Each case keeps (proposal, the guns are still shared today): Outlaw Longhorn, Prospector, TinStar, Barbwire, QueenBee, Sideshow, Twister; High Roller Overcharge, Ragtime, HighRoller, Timekeeper; Mirage PricklyPear, Singularity, Sidewinder, HighNoon. Kill scenes only on Mythics.
+Each case keeps (in the game since 2026-12-29): Outlaw Longhorn, Prospector, TinStar, Barbwire, QueenBee, Sideshow, Twister; High Roller Overcharge, Ragtime, HighRoller, Timekeeper; Mirage PricklyPear, Singularity, Sidewinder, HighNoon. Kill scenes only on Mythics.
 
 ## Added by adamtoal
 
@@ -39,6 +40,7 @@ Each case keeps (proposal, the guns are still shared today): Outlaw Longhorn, Pr
 | Frostbite set, last seven (2026-12-29): Sleigh Ride, Hot Cocoa, Fairy Lights (Rare), Narwhal, Nutcracker, Jack Frost (Epic), Ice Castle (Legendary); Jack Frost and Fairy Lights are wraps | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` | in Studio, in the Frostbite case; shots and kills looked at on a test range, Ice Castle also fired in a match. Studio only: save and publish together with the code |
 | Hellfire set (2026-12-29): Forge, Hot Sauce, Smokehouse, Hot Rod (Rare), Lil' Devil, Jack-o'-Lantern, Eruption, Evil Eye (Epic), Cerberus, Phoenix (Legendary); Hot Rod and Evil Eye are wraps | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` | in Studio, in the Hellfire case; shots and kills looked at on a test range, Cerberus, Phoenix, Eruption and Smokehouse also on bots in a match. Their kill scenes, and those of the Frostbite sets above, were taken out again the same day (see DECISIONS). Studio only: save and publish together with the code |
 | Hellfire set 2 (2026-12-29): Matchstick, Campfire, Fire Engine (Rare), Witch's Brew, Gargoyle (Epic), Reaper (Legendary); no kill scenes | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` | in Studio, in the Hellfire case; shots looked at on a test range, all six in first person in a match; Witch's Brew, Reaper, Fire Engine and Campfire also killed bots. Studio only: save and publish together with the code |
+| Last 45 skins (2026-12-29): 13 Outlaw, 16 High Roller, 16 Mirage; no kill scenes | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` (`OutlawGuns`, `HighRollerGuns`, `MirageGuns`) | in Studio, in their cases; fired on a test range, some also in a match |
 | Level outfits (2026-12-28): Ranch Hand (Rare, level 10), Trapper (Epic, 30), Grand Marshal (Legendary, 50), in both team colours | `Assets.Characters`, `Assets.Outfits` | in Studio; run, roll and a death looked at, Grand Marshal worn in a real match. Not in the shop |
 | Loadout menu | `StarterGui.Loadout`, `LoadoutController` | done: Equip works and saves (M4) |
 | Death preview fix: picking another death stops the old one | `LoadoutController`, `DeathEffects.play` now returns the copy | on GitHub |
