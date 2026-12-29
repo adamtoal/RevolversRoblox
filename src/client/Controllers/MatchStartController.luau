@@ -7,6 +7,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -25,6 +27,9 @@ local gui: any
 local counts: { any } = {}
 local faded: { [any]: { Part } } = {}
 local running = false
+local sounds: { [string]: Sound } = {}
+local fades: { [string]: Tween } = {}
+local heard = 0 -- how many of 3, 2, 1, Draw! have sounded
 
 local function clamp(x: number): number
 	return math.clamp(x, 0, 1)
@@ -126,6 +131,22 @@ local function drawRing(t: number)
 	gui.Ring.Line.Transparency = x
 end
 
+-- `due`: how many of 3, 2, 1, Draw! have come.
+local function playUpTo(due: number)
+	if due > heard then
+		local name = if due > #counts then "Draw" else "Count"
+		local sound, clip = sounds[name], Start.Sounds[name]
+		if fades[name] then fades[name]:Cancel() end
+		sound:Stop() -- it would not start over while it is still playing
+		sound.Volume = clip.Volume
+		sound:Play()
+		sound.TimePosition = clip.From
+		fades[name] = TweenService:Create(sound, TweenInfo.new(clip.Fade, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, clip.Hold), { Volume = 0 })
+		fades[name]:Play()
+	end
+	heard = due
+end
+
 local function draw(t: number)
 	local seen = clamp(t / Start.TitleIn) * (1 - smooth((t - Start.Glide + Start.TitleOut) / Start.TitleOut))
 	show(gui.Title, seen)
@@ -134,6 +155,7 @@ local function draw(t: number)
 	local since = t - (Match.IntroTime - #counts)
 	for i, item in counts do drawBig(item, since - (i - 1), 1) end
 	drawBig(gui.Draw, since - #counts, Start.WordTime)
+	playUpTo(math.clamp(math.floor(since) + 1, 0, #counts + 1))
 	drawRing(if since < 0 then -1 elseif since < #counts then since % 1 else since - #counts)
 end
 
@@ -158,7 +180,7 @@ local function run()
 		local map = Workspace:FindFirstChild("Map")
 		local from, to = map and map:GetAttribute("FlyFrom"), map and map:GetAttribute("FlyTo")
 		if typeof(from) == "CFrame" and typeof(to) == "CFrame" then CameraController.film = newFilm(from, to, clock) end
-		gui.Enabled = true
+		gui.Enabled, heard = true, 0
 		while armed() and Round.state() == "Playing" and clock() < Match.IntroTime + Start.WordTime do
 			draw(clock())
 			RunService.RenderStepped:Wait()
@@ -174,6 +196,12 @@ function MatchStartController.start()
 	gui = me:WaitForChild("PlayerGui"):WaitForChild("MatchStart")
 	gui.Enabled = false
 	for i = 3, 1, -1 do table.insert(counts, gui:WaitForChild(`Count{i}`)) end
+	for name, clip in Start.Sounds do
+		local sound = Instance.new("Sound") -- SoundController puts it under the Effects volume
+		sound.Name, sound.SoundId, sound.Volume, sound.PlaybackSpeed = "MatchStart" .. name, `rbxassetid://{clip.Id}`, clip.Volume, clip.Speed
+		sound.Parent = SoundService
+		sounds[name] = sound
+	end
 	local function changed()
 		if Round.waiting() and me.Team then run() end
 	end

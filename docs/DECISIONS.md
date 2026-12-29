@@ -137,4 +137,4 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - (TDM: tie at timeout = Draw, minimum 2 players with one per team, decided 2026-12-22.)
 - (Decided 2026-12-22: Milestone 3 runs the lobby and the match on one server; separate match places can come later.)
 - 2026-12-29: Loading screen sounds, picked by ear by the user: relay click per bullet, ratchet wrench for the spin, gun bolt + cloth as it opens. In `src/first/Config.Sounds`; they follow the Effects volume.
-- 2026-12-29: A match starts with 7 seconds in which nobody moves, bots included: the camera flies over the map and down to you, then small gold 3, 2, 1, "Draw!". The match clock starts at Draw!. Joining a running match skips it. No sounds yet.
+- 2026-12-29: A match starts with 7 seconds in which nobody moves, bots included: the camera flies over the map and down to you, then small gold 3, 2, 1, "Draw!". The match clock starts at Draw!. Joining a running match skips it. Sounds, picked by ear by the user: gun bolt on 3, 2, 1, church bell on Draw!. No music during loading screens and the countdown.

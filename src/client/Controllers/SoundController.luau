@@ -10,14 +10,17 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Music = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Music") :: ModuleScript)
+local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
 
 local SoundController = {}
 
--- Match music while this player is in a running match, Lobby music otherwise; none during the winner screen.
+-- Match music while this player is in a running match, Lobby music otherwise; none during a loading screen, the countdown
+-- before a match and the winner screen.
 -- Every time music starts, and whenever a song ends, it is the next song's turn.
 local function playMusic(group: SoundGroup)
 	local me, round = Players.LocalPlayer, ReplicatedStorage:WaitForChild("Round")
+	local loading = me:WaitForChild("PlayerGui"):WaitForChild("LoadingScreen") :: ScreenGui
 	local sounds: { [string]: { Sound } } = {}
 	local turn: { [string]: number } = {}
 	local current: string?
@@ -52,7 +55,7 @@ local function playMusic(group: SoundGroup)
 
 	local function update()
 		local state = round:GetAttribute("State")
-		local wanted = if me.Team == nil then "Lobby" elseif state == "Playing" then "Match" elseif state == "Ended" then nil else "Lobby"
+		local wanted = if loading.Enabled then nil elseif me.Team == nil then "Lobby" elseif Round.waiting() then nil elseif state == "Playing" then "Match" elseif state == "Ended" then nil else "Lobby"
 		if wanted == current then return end
 		local old = current
 		current = wanted
@@ -63,6 +66,8 @@ local function playMusic(group: SoundGroup)
 		end
 		if wanted then playNext(wanted) end
 	end
+	loading:GetPropertyChangedSignal("Enabled"):Connect(update)
+	round:GetAttributeChangedSignal("Waiting"):Connect(update)
 	round:GetAttributeChangedSignal("State"):Connect(update)
 	me:GetPropertyChangedSignal("Team"):Connect(update)
 	update()

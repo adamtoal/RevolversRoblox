@@ -20,4 +20,10 @@ return table.freeze({
 	RingTime = 0.45,
 	RingFrom = 0.08, -- of the screen's height
 	RingTo = 0.4,
+
+	-- Real recordings (Pro Sound Effects, Creator Store). From: where in it it starts; Hold: seconds at full volume; Fade: to silence after that.
+	Sounds = table.freeze({
+		Count = { Id = 9116357355, From = 0.09, Hold = 0.3, Fade = 0.2, Volume = 0.24, Speed = 1 }, -- 3, 2, 1: a gun bolt
+		Draw = { Id = 9113804175, From = 0, Hold = 2, Fade = 1.2, Volume = 0.55, Speed = 0.75 }, -- a church bell
+	}),
 })
