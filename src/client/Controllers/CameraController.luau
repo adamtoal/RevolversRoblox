@@ -104,9 +104,9 @@ local function onInputChanged(input: InputObject, processed: boolean)
 	end
 end
 
--- Hide the whole real body in first person (Viewmodel draws the gun arm instead); show it in shoulder view.
-local function updateVisibility(character: Model)
-	local hidden = if firstPerson then 1 else 0
+-- Hide the whole real body in first person (Viewmodel draws the gun arm instead); in shoulder view it fades when the camera gets close.
+local function updateVisibility(character: Model, distance: number)
+	local hidden = if firstPerson then 1 else math.clamp((Camera.FadeFrom - distance) / (Camera.FadeFrom - Camera.FadeTo), 0, 1)
 	for _, part in bodyParts(character).parts do
 		part.LocalTransparencyModifier = hidden
 	end
@@ -171,7 +171,7 @@ local function update(deltaTime: number)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local alive = humanoid ~= nil and humanoid.Health > 0
 	if alive then
-		updateVisibility(character)
+		updateVisibility(character, (cameraCFrame.Position - origin).Magnitude)
 	end
 	if firstPerson and alive then
 		Viewmodel.update(character, cameraCFrame, deltaTime)

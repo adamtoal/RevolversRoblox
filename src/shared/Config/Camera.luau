@@ -12,6 +12,9 @@ return table.freeze({
 	ZoomStep = 1.5,
 	-- How far the camera stays off a wall it would otherwise go into.
 	WallPadding = 0.5,
+	-- Your own body fades when a wall pushes the camera close to it: studs from the head where that starts and where it is gone.
+	FadeFrom = 4,
+	FadeTo = 2,
 
 	-- First person (mouse locked, aim at screen centre): extra camera offset from the head (camera space).
 	FirstPersonOffset = Vector3.new(0, 0, 0),
