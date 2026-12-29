@@ -42,7 +42,7 @@ return table.freeze({
 		Frostbite = table.freeze({
 			DisplayName = "Frostbite", Order = 4, Model = "Frostbite",
 			Odds = table.freeze({ Rare = 55, Epic = 30, Legendary = 15 }) :: { [string]: number },
-			Skins = table.freeze({ "ColdSnap", "SnowGlobe", "Timberwolf", "Snowman", "IceFisher", "Gingerbread", "Icebreaker", "Mammoth", "Yeti", "ThinIce", "Frostfire", "Knitwear", "Waddle" }),
+			Skins = table.freeze({ "ColdSnap", "SnowGlobe", "Timberwolf", "Snowman", "IceFisher", "Gingerbread", "Icebreaker", "Mammoth", "Yeti", "ThinIce", "Frostfire", "Knitwear", "Waddle", "IceCastle", "Narwhal", "Nutcracker", "JackFrost", "SleighRide", "HotCocoa", "FairyLights" }),
 			Price = table.freeze({ Stars = 2500, Robux = 149, Product = 3752483569 }),
 		}),
 		Mirage = table.freeze({
