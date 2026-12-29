@@ -72,10 +72,14 @@ The owner can also equip every gun; that is not saved as owned, so a case still 
 
 ## Decided 2026-12-24 (user)
 The menu stays as it is: cases are owned and can pile up, and both buy buttons stay. Each case has one price, Robux or the in-game currency.
-What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-25. Each Mythic is in one case only: Hellmouth in Hellfire, High Noon in Mirage, the eight wraps in Mythic.
+What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-25. Each Mythic is in one case only: Hellmouth in Hellfire, High Noon in Mirage, the sixteen wraps in Mythic.
+
+## 20 guns in every case (user, 2026-12-29)
+The goal: 20 guns in each case, all fitting its theme, each gun in one case only. Frostbite is first: 13 of its own, Overcharge and Singularity taken out, odds Rare 55, Epic 30, Legendary 15 (as High Roller, which costs the same).
+The other cases still share guns; those go to the one case they fit best once that case has new ones.
 
 ## The Mythic case (user, 2026-12-28)
-Only the eight wraps, each 1 in 8; 499 Robux or 25,000 Stars; a repeat pays 2,000 Stars (`Duplicate` in `Config/Cases`, instead of `DuplicateStars`).
+Only the sixteen wraps (the second eight since 2026-12-29), each 1 in 16; 499 Robux or 25,000 Stars; a repeat pays 2,000 Stars (`Duplicate` in `Config/Cases`, instead of `DuplicateStars`).
 First in the case list and the wide card on top of the shop's Cases, the only card with both prices (`Buy` and `BuyStars`). Also the first Featured slide (`Hero.Slide1`; the shop makes a slide for every dot in `Hero.Dots`).
 Model: parts named `..._NeonPrism...` have a SurfaceAppearance `Wrap` that `CaseBox` makes glow, `Shard1` to `Shard10` float and burst, `Emblem...` must stay DoubleSided.
 Made by `Assets/cases_design2.py` (`Mythic`), backdrop by `Assets/shop_mythic_land.py`.
