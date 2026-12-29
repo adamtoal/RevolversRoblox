@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CaseOdds = require(Shared:WaitForChild("CaseOdds") :: ModuleScript)
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
+local Products = require(Shared:WaitForChild("Products") :: ModuleScript)
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local isAdmin = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Admin") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
@@ -198,11 +199,27 @@ local function onGiveCases(player: Player)
 	ProgressService.publish(player)
 end
 
--- The owner: forget every case, skin and death won or bought, level, Stars, quests, gun kills, used codes and the punch card, to test again from nothing.
+-- What the player owns of the things that are sold for Robux by name: deaths, outfits and packs.
+local function paidItems(owned: any): { [string]: { [string]: boolean } }
+	local kept: { [string]: { [string]: boolean } } = {}
+	for _, item in Products.items do
+		if item.robux == nil then continue end
+		for _, gift in item.gives or (if item.tab then { { item.tab, item.id } } else {}) do
+			local tab, name = gift[1], gift[2]
+			if type(owned) ~= "table" or type(owned[tab]) ~= "table" or not owned[tab][name] then continue end
+			kept[tab] = kept[tab] or {}
+			kept[tab][name] = true
+		end
+	end
+	return kept
+end
+
+-- The owner: forget every case, skin, level, Star, quest, gun kill, used code and the punch card, to test again from nothing.
+-- Deaths, outfits and packs bought with Robux stay, and so do the settings and the receipts.
 local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isAdmin(player) or profile == nil or busy[player] then return end
-	profile.data.owned, profile.data.openings, profile.data.cases = {}, {}, {}
+	profile.data.owned, profile.data.openings, profile.data.cases = paidItems(profile.data.owned), {}, {}
 	profile.data.progress, profile.data.guns, profile.data.codes = nil, nil, nil
 	PlayerDataService.markDirty(player)
 	sendState(player)
