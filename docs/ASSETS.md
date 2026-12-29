@@ -25,6 +25,7 @@ Each skin is a Model. The first one is `Base`.
 `Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`, `IronHorse`, `ShortFuse`, `Sidewinder`, `ColdSnap`, `Boneyard`, `PricklyPear`, `Longhorn`, `Prospector`, `QueenBee`, `Ragtime`, `Twister`, `HighNoon`, `TinStar`, `Barbwire`, `SnowGlobe`, `Timberwolf`, `Sideshow`, `Timekeeper`, `Greenhorn`, `Lamplighter`, `Riverboat`, `ElDorado` (the last four only from levels: `Config/LevelRewards`). Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
 - Their moving parts, firing reactions and tracers run by themselves (`Assets.Effects.SkinFx`), in third person and on the first-person `Viewmodel`.
   Code keeps calling `ShotEffects.play` as before; it picks the skin's shot.
+- **What a gun does on a kill:** only Mythic guns and the Portal gun may have their own kill scene. All others stop at a small hit effect; what happens to the body is the death animation's job.
 - This relies on: the held gun being named `Revolver` in the character, the viewmodel being `CurrentCamera.Viewmodel` with a part named `Frame`,
   and the viewmodel being updated before `RenderPriority.Camera + 4`. Tell adamtoal before changing any of these.
 - Some parts of these guns have `Transparency = 1` on purpose. Do not reset it.
@@ -40,7 +41,7 @@ Each skin is a Model. The first one is `Base`.
 - Its armour plates are in `Effects.Skins.Rift`, moved by `SkinFx.Rift`. Keep the part names.
 
 ### Wraps
-`Supernova`, `Meltdown`, `Prism`, `Stormcaller`, `Toxic`, `Glitch`, `Blackout`, `Whiteout`, `Leviathan`, `Wyrm`, `Aurora`, `Quicksilver`, `Phantom`, `Sundown`, `Toon`, `Blossom`, `ThinIce`, `Frostfire`, `Knitwear`, `Waddle`, `JackFrost`, `FairyLights`: `Base`'s own meshes with a new surface.
+`Supernova`, `Meltdown`, `Prism`, `Stormcaller`, `Toxic`, `Glitch`, `Blackout`, `Whiteout`, `Leviathan`, `Wyrm`, `Aurora`, `Quicksilver`, `Phantom`, `Sundown`, `Toon`, `Blossom`, `ThinIce`, `Frostfire`, `Knitwear`, `Waddle`, `JackFrost`, `FairyLights`, `HotRod`, `EvilEye`: `Base`'s own meshes with a new surface.
 - The pictures in the shots of Leviathan to Blossom are listed in `Effects.SkinFx.Pics`.
 - Each visible part has a SurfaceAppearance `Wrap` (glows through `EmissiveStrength`) and Textures `Flow`, one for each side, that slide over it. Keep those names: `SkinFx.Wrap` moves them.
 - `Flow` must be a Texture, not a Decal (only Textures repeat). Its saved offsets line the parts up with each other.

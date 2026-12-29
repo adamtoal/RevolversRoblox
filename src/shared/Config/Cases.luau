@@ -36,7 +36,7 @@ return table.freeze({
 		Hellfire = table.freeze({
 			DisplayName = "Hellfire", Order = 3, Model = "Hellfire",
 			Odds = table.freeze({ Rare = 60, Epic = 30, Legendary = 9, Mythic = 1 }) :: { [string]: number },
-			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "Hellmouth", "ShortFuse", "Boneyard", "Twister" }),
+			Skins = table.freeze({ "Hellmouth", "ShortFuse", "IronHorse", "Boneyard", "Cerberus", "Phoenix", "Eruption", "LilDevil", "JackOLantern", "EvilEye", "Forge", "HotSauce", "Smokehouse", "HotRod" }),
 			Price = table.freeze({ Stars = 4000, Robux = 249, Product = 3752483570 }),
 		}),
 		Frostbite = table.freeze({

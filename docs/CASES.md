@@ -76,6 +76,7 @@ What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-
 
 ## 20 guns in every case (user, 2026-12-29)
 The goal: 20 guns in each case, all fitting its theme, each gun in one case only. Frostbite is first and full: 3 Legendary, 8 Epic, 9 Rare; Overcharge and Singularity taken out, odds Rare 55, Epic 30, Legendary 15 (as High Roller, which costs the same).
+Hellfire has 14 of 20: 1 Mythic, 3 Legendary, 5 Epic, 5 Rare, odds unchanged; Overcharge, Singularity, High Roller and Twister taken out (they stay in their other cases).
 The other cases still share guns; those go to the one case they fit best once that case has new ones.
 
 ## The Mythic case (user, 2026-12-28)
