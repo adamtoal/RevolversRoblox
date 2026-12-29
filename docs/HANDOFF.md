@@ -6,6 +6,16 @@ Running list, kept by adamtoal's Claude since 2026-12-22. It becomes one prompt 
 Both sides' code is on GitHub since 2026-12-22.
 adamtoal does all UI and its code, including the crosshair, and the whole case system, server code included (docs/CASES.md). Everything else here is for vrzxc.
 
+## Paused: finish the gun skins (2026-12-29)
+Goal: 20 guns per case, all fitting its theme, each gun in one case only. Frostbite and Hellfire are full. About 49 guns left:
+
+- [ ] Mythic: 4 more (has 16). Next up.
+- [ ] Outlaw: 13 more. Keeps Longhorn, Prospector, TinStar, Barbwire, QueenBee, Sideshow, Twister.
+- [ ] High Roller: 16 more. Keeps Overcharge, Ragtime, HighRoller, Timekeeper.
+- [ ] Mirage: 16 more. Keeps PricklyPear, Singularity, Sidewinder, HighNoon.
+
+The "keeps" lists are a proposal, not decided: these guns are still shared between cases today. Kill scenes only on Mythics.
+
 ## Added by adamtoal
 
 | What | Where | Status |
@@ -20,7 +30,8 @@ adamtoal does all UI and its code, including the crosshair, and the whole case s
 | Second set of wraps (2026-12-29): Leviathan, Wyrm, Aurora, Quicksilver, Phantom, Sundown, Toon, Blossom | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` | in Studio, all Mythic, in the Mythic case; shots and kills looked at on a test range, Wyrm also in a match; the guns are Studio only: save and publish together with the code |
 | Frostbite set (2026-12-29): Snowman, Ice Fisher, Gingerbread, Knitwear, Waddle (Rare), Icebreaker, Mammoth, Thin Ice (Epic), Yeti, Frostfire (Legendary); four of them are wraps | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` | in Studio, in the Frostbite case; shots and kills looked at on a test range, Yeti also fired in a match. Studio only: save and publish together with the code |
 | Frostbite set, last seven (2026-12-29): Sleigh Ride, Hot Cocoa, Fairy Lights (Rare), Narwhal, Nutcracker, Jack Frost (Epic), Ice Castle (Legendary); Jack Frost and Fairy Lights are wraps | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` | in Studio, in the Frostbite case; shots and kills looked at on a test range, Ice Castle also fired in a match. Studio only: save and publish together with the code |
-| Hellfire set (2026-12-29): Forge, Hot Sauce, Smokehouse, Hot Rod (Rare), Lil' Devil, Jack-o'-Lantern, Eruption, Evil Eye (Epic), Cerberus, Phoenix (Legendary); Hot Rod and Evil Eye are wraps | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` | in Studio, in the Hellfire case; shots and kills looked at on a test range, Cerberus, Phoenix, Eruption and Smokehouse also on bots in a match. Six more guns to make for this case. Their kill scenes, and those of the Frostbite sets above, were taken out again the same day (see DECISIONS). Studio only: save and publish together with the code |
+| Hellfire set (2026-12-29): Forge, Hot Sauce, Smokehouse, Hot Rod (Rare), Lil' Devil, Jack-o'-Lantern, Eruption, Evil Eye (Epic), Cerberus, Phoenix (Legendary); Hot Rod and Evil Eye are wraps | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` | in Studio, in the Hellfire case; shots and kills looked at on a test range, Cerberus, Phoenix, Eruption and Smokehouse also on bots in a match. Their kill scenes, and those of the Frostbite sets above, were taken out again the same day (see DECISIONS). Studio only: save and publish together with the code |
+| Hellfire set 2 (2026-12-29): Matchstick, Campfire, Fire Engine (Rare), Witch's Brew, Gargoyle (Epic), Reaper (Legendary); no kill scenes | `Assets.Revolvers`, `Effects.Skins`, `Effects.SkinFx` | in Studio, in the Hellfire case; shots looked at on a test range, all six in first person in a match; Witch's Brew, Reaper, Fire Engine and Campfire also killed bots. Studio only: save and publish together with the code |
 | Level outfits (2026-12-28): Ranch Hand (Rare, level 10), Trapper (Epic, 30), Grand Marshal (Legendary, 50), in both team colours | `Assets.Characters`, `Assets.Outfits` | in Studio; run, roll and a death looked at, Grand Marshal worn in a real match. Not in the shop |
 | Loadout menu | `StarterGui.Loadout`, `LoadoutController` | done: Equip works and saves (M4) |
 | Death preview fix: picking another death stops the old one | `LoadoutController`, `DeathEffects.play` now returns the copy | on GitHub |
