@@ -67,7 +67,7 @@ end
 -- Whether the player may equip this item. Every check of ownership goes through here.
 function LoadoutService.owns(player: Player, tab: string, itemName: string): boolean
 	if itemName == Data.DefaultEquipped[tab] or not forSale(tab, itemName) then return true end
-	if (tab == "Revolvers" or tab == "Characters") and isAdmin(player) then return true end -- the game's owner has every gun and outfit; nothing is saved for it
+	if tab == "Revolvers" and isAdmin(player) then return true end -- the game's owner has every gun; nothing is saved for it
 	local profile = PlayerDataService.get(player)
 	local owned = profile and profile.data.owned
 	return type(owned) == "table" and type(owned[tab]) == "table" and owned[tab][itemName] == true

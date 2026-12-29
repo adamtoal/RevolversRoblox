@@ -26,7 +26,7 @@ local BRASS: Look = { deep = Color3.fromRGB(122, 74, 8), main = Color3.fromRGB(2
 
 local looks: { [number]: Look } = { [0] = BRASS }
 for i, level in Levels do
-	looks[i] = { deep = level.Edge:Lerp(INK, 0.55), main = level.Edge, light = level.EdgeTo }
+	looks[i] = { deep = level.From:Lerp(INK, 0.55), main = level.From, light = level.To }
 end
 
 local function ramp(t: number, from: number, to: number): number

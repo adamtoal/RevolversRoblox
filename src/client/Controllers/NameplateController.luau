@@ -2,8 +2,8 @@
 -- Names above heads (UI: adamtoal). Drives the hand-built StarterGui.Nameplates.Templates.Plate; the look lives there.
 -- Plain UI that follows the heads, not BillboardGuis: those get blurred by the depth of field and cut off by trees.
 --   Lobby: everyone's name, close by.
---   Match, teammates: name and team icon in their colour, also through walls; far away only the icon.
---   Match, enemies: only the name, and only while this camera really sees them, so it never gives anyone away.
+--   Match, teammates: blue name and team icon, also through walls; far away only the icon.
+--   Match, enemies: only the name, in red, and only while this camera really sees them, so it never gives anyone away.
 --   Dead, or after the match: nothing.
 
 local Players = game:GetService("Players")
@@ -26,7 +26,7 @@ local ABOVE = 1.85 -- studs over the middle of the head: clear of the hat
 local SMALLEST = 0.75 -- plate size at the end of its range; 1 up close
 local TEAMMATE = 0.12 -- how see-through a teammate's plate is
 local NEUTRAL = Color3.fromRGB(255, 246, 232)
-local COLORS: { [string]: Color3 } = { Cowboys = Color3.fromRGB(255, 143, 118), Sheriffs = Color3.fromRGB(122, 204, 255) }
+local ENEMY, MATE = Color3.fromRGB(255, 143, 118), Color3.fromRGB(122, 204, 255) -- whichever team you are on, like the outlines
 
 local NameplateController = {}
 
@@ -114,7 +114,7 @@ function NameplateController.start()
 			content.Position = UDim2.fromOffset(at.X, at.Y)
 			content.ZIndex = -math.round(distance) -- nearer ones in front
 			plate.scale.Scale = math.max(1 - (1 - SMALLEST) * distance / ENEMY_RANGE, SMALLEST)
-			local color = if lobby then NEUTRAL else COLORS[Participants.colors(who) or ""] or NEUTRAL
+			local color = if lobby then NEUTRAL elseif allied then MATE else ENEMY
 			content.Title.Text, content.Title.TextColor3 = Participants.displayName(who), color
 			local shown = name * plate.alpha
 			content.Title.TextTransparency, content.Title.UIStroke.Transparency = 1 - shown, 1 - shown * shown -- the edge goes first

@@ -38,9 +38,9 @@ local STICK_SCROLL = 1.4 -- rail windows per second
 
 -- What a card says, what the moment says, the button that puts it on, and the card's colours.
 local KINDS: { [string]: any } = {
-	Revolvers = { "Revolver", "New revolver unlocked", "Use it", ColorSequence.new(Color3.fromHex("8fd0ff"), Color3.fromHex("2563b5")), Color3.fromHex("a8dcff") },
-	Characters = { "Outfit", "New outfit unlocked", "Wear it", ColorSequence.new(Color3.fromHex("ffd978"), Color3.fromHex("d17d14")), Color3.fromHex("ffe08a") },
-	Eliminations = { "Death", "New death unlocked", "Use it", ColorSequence.new(Color3.fromHex("ff9d5c"), Color3.fromHex("b93a18")), Color3.fromHex("ffc08f") },
+	Revolvers = { "Revolver", "New revolver unlocked", "Equip", ColorSequence.new(Color3.fromHex("8fd0ff"), Color3.fromHex("2563b5")), Color3.fromHex("a8dcff") },
+	Characters = { "Outfit", "New outfit unlocked", "Equip", ColorSequence.new(Color3.fromHex("ffd978"), Color3.fromHex("d17d14")), Color3.fromHex("ffe08a") },
+	Eliminations = { "Death", "New death unlocked", "Equip", ColorSequence.new(Color3.fromHex("ff9d5c"), Color3.fromHex("b93a18")), Color3.fromHex("ffc08f") },
 }
 local PLAIN = Color3.fromHex("ffd978") -- the rays behind Stars and cases
 

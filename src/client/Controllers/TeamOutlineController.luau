@@ -1,6 +1,7 @@
 --!strict
--- Teammates have a blue outline, also through walls, whichever team you are on; only on your own screen.
--- Never enemies, and nobody in Free for All.
+-- Outlines round the living, only on your own screen, whichever team you are on:
+--   teammates blue, also through walls; enemies (everyone in Free for All) thin red, only the parts you can see,
+--   and not while they have a killstreak aura: that keeps its own look (user, 2026-12-28).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,40 +12,46 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Auras = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Auras") :: ModuleScript) :: any
+local AuraController = require(script.Parent:WaitForChild("AuraController") :: ModuleScript) :: any
 
-local BLUE = Color3.fromRGB(77, 176, 255)
-local SHOW = 0.9 -- how solid the line is
+type Look = { Color: Color3, Show: number, Depth: Enum.HighlightDepthMode } -- Show: how solid the line is
+local MATE: Look = { Color = Color3.fromRGB(77, 176, 255), Show = 0.9, Depth = Enum.HighlightDepthMode.AlwaysOnTop }
+local ENEMY: Look = { Color = Color3.fromRGB(255, 48, 42), Show = 1, Depth = Enum.HighlightDepthMode.Occluded } -- never through walls
 
-local outlines: { [Model]: Highlight } = {} -- by the body; gone as soon as it isn't a living teammate's
+local outlines: { [Model]: Highlight } = {} -- by the body; gone as soon as the body isn't a living fighter's
 
 local TeamOutlineController = {}
 
--- Is this the body of a living teammate, in a match that is going on?
-local function teammate(who: Participants.Participant, character: Model): boolean
+-- The outline for this body: nil unless it is alive in a match that is going on.
+local function lookOf(who: Participants.Participant, character: Model): Look?
 	local own = Players.LocalPlayer
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	return who ~= own and own.Team ~= nil and Participants.team(who) ~= nil and not Participants.enemies(own, who)
-		and character.Parent ~= nil and character:GetAttribute("Armed") == true
-		and humanoid ~= nil and humanoid.Health > 0 and Round.state() ~= "Ended"
+	if who == own or own.Team == nil or Participants.team(who) == nil or Round.state() == "Ended"
+		or character.Parent == nil or character:GetAttribute("Armed") ~= true or humanoid == nil or humanoid.Health <= 0 then return nil end
+	if not Participants.enemies(own, who) then return MATE end
+	return if AuraController.level(who:GetAttribute("Streak") or 0) == 0 then ENEMY else nil
 end
 
 function TeamOutlineController.start()
 	RunService:BindToRenderStep("TeamOutlines", Enum.RenderPriority.Last.Value, function()
-		local mates: { [Model]: boolean } = {}
+		local alive: { [Model]: boolean } = {}
 		for _, who in Participants.all() do
 			local character = Participants.character(who)
-			if character == nil or not teammate(who, character) then continue end
-			mates[character] = true
-			if outlines[character] then continue end
-			local highlight = Instance.new("Highlight")
-			highlight.Name, highlight.DepthMode, highlight.Adornee = "TeamOutline", Enum.HighlightDepthMode.AlwaysOnTop, character
-			highlight.FillTransparency, highlight.OutlineColor, highlight.OutlineTransparency = 1, BLUE, 1 - SHOW
-			highlight.Parent = Workspace
-			outlines[character] = highlight
-			Auras.covered[character] = true -- one Highlight per body: a killstreak aura keeps only its glow and flames
+			local look = character and lookOf(who, character)
+			if character == nil or look == nil then continue end
+			alive[character] = true
+			local highlight = outlines[character]
+			if highlight == nil then
+				highlight = Instance.new("Highlight")
+				highlight.Name, highlight.Adornee, highlight.FillTransparency = "TeamOutline", character, 1
+				highlight.Parent = Workspace
+				outlines[character] = highlight
+			end
+			highlight.DepthMode, highlight.OutlineColor, highlight.OutlineTransparency = look.Depth, look.Color, 1 - look.Show
+			Auras.covered[character] = true -- one Highlight per body: a teammate's killstreak aura keeps only its glow and flames
 		end
 		for character, highlight in outlines do
-			if mates[character] then continue end
+			if alive[character] then continue end
 			highlight:Destroy()
 			outlines[character], Auras.covered[character] = nil, nil
 		end
