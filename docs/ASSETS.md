@@ -257,25 +257,16 @@ Attributes on each model, for the menu: `Icon` (picture), `CardLight` and `CardD
 `BuyRobux`. `Reels` (several at once): `Canvas` with `Title`, `Box.List`, `Line`, `Skip`, `Again`, `Done`.
 `Templates`: `Card`, `CaseCard`, `Section`, `SkinCard`, `Reel`, `Backdrop`. Positions, sizes and colours are free to change; names are not.
 
-## Weekly bounties: `StarterGui.Bounties`
-Driven by `BountyController`. `Canvas.Board`: `Time`, `Close` and `Poster1` to `Poster3` (`Icon`, `Label`, `Bar` with `Fill` and `Label`, `Reward`, `Check`); a poster lands where it stands in Studio.
-What each week has: `Config/Progress.Bounties`, picked by `Shared/Bounties`. Pictures: a medal's own, else the attribute on `Hud.Templates`. "BOUNTY" is the font Rye, 12187372175.
-
 ## Gun mastery: `StarterGui.GunMastery`, `Assets.Charms`
 `Assets.Charms`: MeshParts `Bracket`, `Bullet`, `Horseshoe`, `Boot`, `Skull`, `Badge` (names = Ids in `Config/Charms`; pivot = the loop it hangs from; `Badge.Plate.Gui.Kills` shows the kills).
 Every model in `Assets.Revolvers` has the attribute `CharmAt` (Vector3): x and y of the hanging point on its `Icon` picture, and how much of the picture's width is one stud. A new gun needs it too.
 `Assets.Effects.DeathEffects` calls `Shared.Charm.hang` for the copy of the gun it drops. The Loadout's button is `Loadout.Menu.Canvas.Mastery`.
 
-## Daily punch card: `StarterGui.PunchCard`
-Driven by `PunchCardController`. `Templates.Day` (attribute `Step`: to the next one across and down, parts of the board) is copied for days 1 to 6, `Templates.Last` is day 7. Attributes `Stars` and `Case` on `Templates` are the pictures.
-Opened from nowhere now: the Challenges tab replaced it.
-
 ## Challenges tab: `StarterGui.LevelRewards.Menu.Canvas.Challenges`
-Panels `Mastery`, `Quests` (`Tabs.Daily`, `Tabs.Weekly`; `Inner.Daily`, `Inner.Weekly` with the posters), `Medals`, `Punch`, each with `Inner`. Templates in `LevelRewards.Templates`: `Charm`, `Quest` (attribute `Step`), `Medal`, `Punch` (`Day`, `Last`). `Ui/ChallengesPage` fills them; the full-size screens' controllers draw both copies.
-
-## Medal case: `StarterGui.MedalCase`
-Driven by `MedalCaseController`. `Canvas.Board`: `Found`, `Close`, `Info.Label`; `Templates.Medal` (`Icon`, `Count`) is copied for each medal in `Config/Medals.List`,
-its attributes `Across` and `Step` (parts of the board) lay them out. The bounties and the medal case open and close through `Ui/LobbyScreen`.
+Panels `Mastery`, `Quests` (`Tabs.Daily`, `Tabs.Weekly`; `Inner.Daily`, `Inner.Weekly` with the posters), `Medals`, `Punch`, each with `Inner`. Templates in `LevelRewards.Templates`: `Charm`, `Quest` (attribute `Step`), `Medal`, `Punch` (`Day`, `Last`). `Ui/ChallengesPage` fills them.
+- `BountyController`: `Poster1` to `Poster3` (`Icon`, `Label`, `Bar` with `Fill` and `Label`, `Reward`, `Check`). What each week has: `Config/Progress.Bounties`, picked by `Shared/Bounties`. Pictures: a medal's own, else the attribute on `Hud.Templates`. "BOUNTY" is the font Rye, 12187372175.
+- `MedalCaseController`: `Medal` (`Icon`, `Count`) is copied for each medal in `Config/Medals.List`; its attributes `Across` and `Step` (parts of the board) lay them out.
+- `PunchCardController`: `Punch.Day` (attribute `Step`: to the next one across and down) is copied for days 1 to 6, `Punch.Last` is day 7. Attributes `Stars` and `Case` on `Punch` are the pictures.
 
 ## Winner screen: `StarterGui.WinnerScreen`
 Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `State` becomes Ended, until it changes again.

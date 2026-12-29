@@ -1,5 +1,5 @@
 --!strict
--- Opens and closes a full-screen menu of the lobby (bounties, medal case): hides the HUD, blurs the saloon, swallows the game's keys,
+-- Opens and closes a full-screen menu of the lobby (gun mastery): hides the HUD, blurs the saloon, swallows the game's keys,
 -- and closes by itself when a match begins. `first` is what a controller starts on. Returns open and close.
 
 local GuiService = game:GetService("GuiService")

@@ -1,7 +1,7 @@
 --!strict
--- The daily punch card (UI: adamtoal): one punch each day for the next reward on the card. Drives the hand-built StarterGui.PunchCard; the look lives there.
+-- The daily punch card (UI: adamtoal): one punch each day for the next reward on the card. Drawn on the Challenges page (Ui/ChallengesPage).
 -- A missed day loses nothing: the card waits. After the last day a new one starts. The server (CaseService) decides;
--- this shows the player attributes PunchDay and Punches (Config/Progress). Opened from the lobby HUD.
+-- this shows the player attributes PunchDay and Punches (Config/Progress).
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -11,12 +11,9 @@ local Workspace = game:GetService("Workspace")
 
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Progress = require(Shared.Config:WaitForChild("Progress") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local CaseSounds = require(Client:WaitForChild("Ui"):WaitForChild("CaseSounds") :: ModuleScript) :: any
-local buttonFx = require(Client.Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
-local lobbyScreen = require(Client.Ui:WaitForChild("LobbyScreen") :: ModuleScript) :: any
 
 local DAY = Progress.DaySeconds
 local CARD = Progress.PunchCard
@@ -30,12 +27,8 @@ local BREATHE, BREATHE_SPEED = 0.05, 4 -- the reward of today grows and shrinks 
 local PunchCardController = {}
 
 local player = Players.LocalPlayer
-type Card = { days: { any }, info: any, idle: string? } -- idle: what info says while today's punch waits; nil = which reward it gives
-
-local gui: any
-local open: () -> boolean
-local own: Card -- of the full-size screen
-local cards: { Card } = {} -- the full-size one and the one on the Challenges page
+local days: { any } = {}
+local info: any, idle: string -- idle: what info says while today's punch waits
 local asking = false
 local told, toldAt = "", -math.huge
 
@@ -64,17 +57,15 @@ end
 function PunchCardController.draw()
 	local done, ready = punched(), PunchCardController.ready()
 	local breath = if GuiService.ReducedMotionEnabled then 0 else BREATHE * math.sin(os.clock() * BREATHE_SPEED)
-	for _, card in cards do
-		for i, day in card.days do
-			local now = ready and i == done + 1
-			day.Now.Enabled, day.Other.Enabled = now, not now
-			day.Ring.Visible, day.Check.Visible = now, i <= done
-			day.Icon.UIScale.Scale = if now then 1 + breath else 1
-		end
-		card.info.Text = if os.clock() - toldAt < TELL_TIME then told
-			elseif ready then card.idle or `Punch day {done + 1} to get <font color="#ffd658">{rewardText(CARD[done + 1])}</font>`
-			else `Next punch in <font color="#ffd658">{PunchCardController.timeLeft()}</font>`
+	for i, day in days do
+		local now = ready and i == done + 1
+		day.Now.Enabled, day.Other.Enabled = now, not now
+		day.Ring.Visible, day.Check.Visible = now, i <= done
+		day.Icon.UIScale.Scale = if now then 1 + breath else 1
 	end
+	info.Text = if os.clock() - toldAt < TELL_TIME then told
+		elseif ready then idle
+		else `Next punch in <font color="#ffd658">{PunchCardController.timeLeft()}</font>`
 end
 
 local function press(i: number, day: any)
@@ -99,16 +90,9 @@ local function press(i: number, day: any)
 	TweenService:Create(day.UIScale, BUMP, { Scale = 0.95 }):Play()
 end
 
-function PunchCardController.open()
-	if player:GetAttribute("PunchDay") == nil or not open() then return end
-	toldAt = -math.huge
-	if GuiService.SelectedObject then GuiService.SelectedObject = own.days[math.min(punched() + 1, #CARD)] end
-	PunchCardController.draw()
-end
-
--- Puts the seven days on a board; from then on they are drawn and can be punched there too.
-function PunchCardController.attach(board: any, templates: any, info: any, idle: string?): Card
-	local card: Card = { days = {}, info = info, idle = idle }
+-- Puts the seven days on a board; call it before draw.
+function PunchCardController.attach(board: any, templates: any, newInfo: any, newIdle: string)
+	info, idle = newInfo, newIdle
 	local step = templates.Day:GetAttribute("Step") :: Vector2
 	for i, reward in CARD do
 		local day = (if i == #CARD then templates.Last else templates.Day):Clone()
@@ -118,20 +102,8 @@ function PunchCardController.attach(board: any, templates: any, info: any, idle:
 		day.Icon.Image = if reward.Stars then templates:GetAttribute("Stars") else templates:GetAttribute("Case")
 		day.Activated:Connect(function() press(i, day) end)
 		day.Parent = board
-		card.days[i] = day
+		days[i] = day
 	end
-	table.insert(cards, card)
-	return card
-end
-
-function PunchCardController.start()
-	gui = player:WaitForChild("PlayerGui"):WaitForChild("PunchCard")
-	local board = gui:WaitForChild("Canvas"):WaitForChild("Board")
-	gui:WaitForChild("Templates"):WaitForChild("Last")
-	own = PunchCardController.attach(board, gui.Templates, board.Info.Label)
-	local close
-	open, close = lobbyScreen(gui, own.days[1], PunchCardController.draw)
-	buttonFx(board.Close, close)
 end
 
 return PunchCardController

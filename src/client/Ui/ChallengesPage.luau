@@ -1,6 +1,6 @@
 --!strict
 -- The Challenges tab of the Rewards menu (UI: adamtoal): gun mastery, quests (daily quests and weekly bounties, a tab each), medal case and daily punch card on one page.
--- Drives the hand-built StarterGui.LevelRewards.Menu.Canvas.Challenges. The bounties, medals and punch card are small copies of the full-size screens and are drawn by
+-- Drives the hand-built StarterGui.LevelRewards.Menu.Canvas.Challenges. The bounties, medals and punch card are drawn by
 -- their own controllers; the gun is the one the player carries. LevelRewardsController shows the page and calls draw and render.
 
 local Players = game:GetService("Players")
