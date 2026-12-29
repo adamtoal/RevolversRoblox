@@ -37,7 +37,7 @@ local drain: ColorCorrectionEffect
 local scoreboard: any, crosshair: any, thump: Sound
 
 local function chest(model: Model): Vector3?
-	local part = model:FindFirstChild("UpperTorso") :: BasePart?
+	local part = (model:FindFirstChild("Watch") or model:FindFirstChild("UpperTorso")) :: BasePart? -- Watch: a death whose body leaves (Smoking Boots)
 	return part and part.Position
 end
 

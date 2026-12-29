@@ -92,6 +92,8 @@ Built by adamtoal in Studio; code only calls one function, on every client, when
 - Once deaths can be equipped, the server sends the killer's death name along with `Eliminated`, so every player sees the same one.
 - Nothing to upload or load: it hides the real character on that screen and animates a copy, so a respawn does not cut it short. Lasts 2-2.6 s.
 - Needs the character cloned from `Assets.Characters` (attribute `Template`) and its gun named `Revolver`. Visual only, it decides nothing.
+- `SmokingBoots`, `Tumbleweed` and `DustDevil` (level rewards) draw their props from `Assets.Effects.DeathProps` (meshes, plus the module `Tools`). Those props sit in a `Workspace.DeathProps` folder, not in the body, so they don't glow red; they go when the body goes.
+- A death whose body leaves can put a part named `Watch` in the body: `DeathCameraController` looks at that instead.
 - Returns the animated copy. Matches can ignore it; the Loadout preview destroys it to stop a death early.
 
 ## Loadout menu: `StarterGui.Loadout`
