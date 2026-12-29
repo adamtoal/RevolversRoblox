@@ -143,9 +143,9 @@ local function fit()
 		object.Size = UDim2.fromOffset(design.X * unit * k, design.Y * unit * k)
 		object.Position = UDim2.new(0, x, 0.47, -design.Y * unit * k / 2)
 	end
-	put(bar.Back, left, 1)
-	put(bar.Money, right - 174 * unit, 1)
-	local from, to = left + 80 * unit, right - 194 * unit
+	put(bar.Close, right - 62 * unit, 1)
+	put(bar.Money, right - 248 * unit, 1)
+	local from, to = left, right - 268 * unit
 	local wide = bar.Tabs:GetAttribute("Design").X * unit
 	local k = math.min(1, (to - from) / wide)
 	put(bar.Tabs, math.max(from, math.min(size.X / 2 - wide * k / 2, to - wide * k)), k)
@@ -704,7 +704,7 @@ function ShopController.start()
 	showSlide(1, 1)
 
 	buttonFx(menu.Confirm.Panel.Buy, function() Remotes.get("BuyItem"):FireServer(confirming) end)
-	buttonFx(menu.Confirm.Panel.Back, closeConfirm)
+	buttonFx(menu.Confirm.Panel.Close, closeConfirm)
 	menu.Confirm.Shade.Activated:Connect(closeConfirm)
 	dressAll()
 	RobuxPrice.changed:Connect(dressAll)
@@ -717,7 +717,7 @@ function ShopController.start()
 	buttonFx(hero.Prev, function() arrow(-1) end)
 	buttonFx(hero.Next, function() arrow(1) end)
 	buttonFx(bar.Money.More, function() jump("Stars") end)
-	buttonFx(bar.Back, function() ShopController.setOpen(false) end)
+	buttonFx(bar.Close, function() ShopController.setOpen(false) end)
 	for _, name in SECTIONS do
 		local tab = bar.Tabs[name]
 		tab.Activated:Connect(function() jump(name) end)

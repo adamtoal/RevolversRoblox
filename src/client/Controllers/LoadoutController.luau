@@ -548,7 +548,7 @@ function LoadoutController.start()
 	buildStage()
 	buildInput()
 
-	buttonFx(canvas.Back, function() setOpen(false) end)
+	buttonFx(canvas.Close, function() setOpen(false) end)
 	buttonFx(canvas.Fire, fire)
 	buttonFx(canvas.Equip, equip)
 	buttonFx(canvas.Mastery, function()

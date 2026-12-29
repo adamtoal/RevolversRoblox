@@ -213,7 +213,7 @@ function MasteryController.start()
 	gui:WaitForChild("Templates"):WaitForChild("Row")
 	build()
 	open, close = lobbyScreen(gui, cards[Charms.List[1].Id], everyFrame)
-	buttonFx(canvas.Bar.Back, function()
+	buttonFx(canvas.Bar.Close, function()
 		close()
 		if back then back() else LoadoutController.openMenu("Revolvers", gun) end
 	end)

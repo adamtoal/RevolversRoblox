@@ -202,7 +202,7 @@ function CaseMenu.build(gui: any, whenPressed: Pressed)
 		end)
 	end
 	buttonFx(canvas.Open, function() pressed.open(CaseMenu.case, CaseMenu.count) end)
-	buttonFx(canvas.Back, function() pressed.close() end)
+	buttonFx(canvas.Close, function() pressed.close() end)
 	buttonFx(canvas.BuyStars, function()
 		local missing = Cases.Cases[CaseMenu.case].Price.Stars - ((Players.LocalPlayer:GetAttribute("Stars") or 0) :: number)
 		if missing <= 0 then

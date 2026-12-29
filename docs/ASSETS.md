@@ -253,7 +253,7 @@ Attributes on each model, for the menu: `Icon` (picture), `CardLight` and `CardD
 ## Cases menu and opening: `StarterGui.Cases`
 `Menu`: `Dim`, `Drag`, `BarTop`, `BarBottom`, `Flash`, `Canvas` with `Preview`, `Fx`, `Wheel` (`Case`, `Window.Strip`,
 `Notch`, `Bullet`, `Scale`) and `Result` (`ItemName`, `Tags.Rarity/New/Duplicate`, `Hint`, `Fire`, `Equip`, `Done`).
-`Browse` (the menu): `Drag`, `Canvas` with `Preview`, `Back`, `Left.List`, `Right.List`, `Hint`, `ItemName`, `Own`, `Count1/3/5`, `Open`, `BuyStars`,
+`Browse` (the menu): `Drag`, `Canvas` with `Preview`, `Close`, `Left.List`, `Right.List`, `Hint`, `ItemName`, `Own`, `Count1/3/5`, `Open`, `BuyStars`,
 `BuyRobux`. `Reels` (several at once): `Canvas` with `Title`, `Box.List`, `Line`, `Skip`, `Again`, `Done`.
 `Templates`: `Card`, `CaseCard`, `Section`, `SkinCard`, `Reel`, `Backdrop`. Positions, sizes and colours are free to change; names are not.
 

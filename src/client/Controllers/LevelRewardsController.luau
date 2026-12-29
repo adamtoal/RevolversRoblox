@@ -366,7 +366,7 @@ function LevelRewardsController.start()
 	blur = Instance.new("BlurEffect")
 	blur.Name, blur.Size, blur.Enabled, blur.Parent = "LevelRewardsBlur", BLUR, false, Lighting
 	buildInput()
-	buttonFx(canvas.Bar.Back, LevelRewardsController.close)
+	buttonFx(canvas.Bar.Close, LevelRewardsController.close)
 	buttonFx(canvas.Preview, preview)
 	for _, button in canvas.Bar.Tabs:GetChildren() do
 		if button:IsA("GuiButton") then button.Activated:Connect(function() showTab(button.Name) end) end
