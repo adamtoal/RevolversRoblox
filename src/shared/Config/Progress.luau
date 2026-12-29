@@ -1,9 +1,9 @@
 --!strict
--- Levels, Stars, daily quests and the daily case (Server/Services/ProgressService and CaseService; shown by the HUD).
+-- Levels, Stars, daily quests, weekly bounties and the daily case (Server/Services/ProgressService and CaseService; shown by the HUD).
 -- PLACEHOLDERS: every amount here can still change.
 -- What players see are attributes on each Player, set by the server once their data has loaded (Level last):
---   Stars, Quest_<Id> (progress today), DailyCase (the last day it was claimed), XP (all of it), Level.
---   About the last round, for the winner screen: RoundBonus ("Played" or "Win", nil if it paid neither), RoundPlace (the place that was paid in Free-for-All, else nil), RoundQuestStars.
+--   Stars, Quest_<Id> (progress today), Bounties (this week's, read it with Shared/Bounties), DailyCase (the last day it was claimed), XP (all of it), Level.
+--   About the last round, for the winner screen: RoundBonus ("Played" or "Win", nil if it paid neither), RoundPlace (the place that was paid in Free-for-All, else nil), RoundQuestStars, RoundBountyXP.
 -- A day is a UTC day, counted from 1970: os.time() // DaySeconds.
 
 return table.freeze({
@@ -36,6 +36,28 @@ return table.freeze({
 		table.freeze({ Id = "Kills", Text = "Get 40 kills", Goal = 40, Stars = 60 }),
 		table.freeze({ Id = "Wins", Text = "Win 4 matches", Goal = 4, Stars = 100 }),
 		table.freeze({ Id = "Matches", Text = "Play 5 matches", Goal = 5, Stars = 110 }),
+	}),
+
+	-- Weekly bounties: harder, for XP. Each week takes one from every list (Shared/Bounties), paid out by itself when the goal is reached.
+	-- Ids: Kills, Wins, Matches, or a medal's Id (Config/Medals). No Id in two lists.
+	BountiesFrom = 20815, -- the day week 0 began: Monday 2026-12-28
+	Bounties = table.freeze({
+		table.freeze({
+			table.freeze({ Id = "Kills", Text = "Get 150 kills", Goal = 150, XP = 600 }),
+			table.freeze({ Id = "DoubleKill", Text = "Get 25 double kills", Goal = 25, XP = 600 }),
+			table.freeze({ Id = "Bloodthirsty", Text = "Get 8 five-kill streaks", Goal = 8, XP = 700 }),
+		}),
+		table.freeze({
+			table.freeze({ Id = "Wins", Text = "Win 12 matches", Goal = 12, XP = 800 }),
+			table.freeze({ Id = "Matches", Text = "Play 25 matches", Goal = 25, XP = 800 }),
+		}),
+		table.freeze({
+			table.freeze({ Id = "Longshot", Text = "Get 15 longshots", Goal = 15, XP = 500 }),
+			table.freeze({ Id = "AirKill", Text = "Get 15 kills in the air", Goal = 15, XP = 500 }),
+			table.freeze({ Id = "Payback", Text = "Get payback 20 times", Goal = 20, XP = 500 }),
+			table.freeze({ Id = "Tumbleweed", Text = "Get 10 kills on a roll", Goal = 10, XP = 500 }),
+			table.freeze({ Id = "PointBlank", Text = "Get 25 kills up close", Goal = 25, XP = 500 }),
+		}),
 	}),
 
 	DailyCase = "Outlaw", -- one of these free each day (Config/Cases)

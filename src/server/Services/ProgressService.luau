@@ -1,7 +1,7 @@
 --!strict
--- Levels, Stars and daily quests (adamtoal). XP only makes levels, Stars are only money: neither ever gives the other. Amounts and the attributes the HUD reads: Config/Progress.
--- Only listens to what RoundService publishes: RoundKills and RoundDeaths on players, State and Winner on ReplicatedStorage.Round.
--- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, dailyCase = day (CaseService), rewarded = level (RewardService) }.
+-- Levels, Stars, daily quests and weekly bounties (adamtoal). XP only makes levels, Stars are only money: neither ever gives the other. Amounts and the attributes the HUD reads: Config/Progress.
+-- Listens to what RoundService publishes: RoundKills and RoundDeaths on players, State and Winner on ReplicatedStorage.Round. MedalService reports medals (count).
+-- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, week, bounties = { [Id] = progress in that week }, dailyCase = day (CaseService), rewarded = level (RewardService) }.
 -- Everything here changes the player's data in memory without yielding; PlayerDataService saves it with the rest.
 
 local Players = game:GetService("Players")
@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Levels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Levels") :: ModuleScript) :: any
+local Bounties = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bounties") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
@@ -21,16 +22,20 @@ function ProgressService.today(): number
 	return os.time() // Progress.DaySeconds
 end
 
--- The saved progress, with anything missing filled in and the quests of an earlier day cleared.
+-- The saved progress, with anything missing filled in and the quests of an earlier day and bounties of an earlier week cleared.
 function ProgressService.of(data: any): any
 	if type(data.progress) ~= "table" then data.progress = {} end
 	local progress = data.progress
-	for _, name in { "xp", "stars", "day", "dailyCase", "rewarded" } do
+	for _, name in { "xp", "stars", "day", "week", "dailyCase", "rewarded" } do
 		if type(progress[name]) ~= "number" then progress[name] = 0 end
 	end
 	local today = ProgressService.today()
 	if progress.day < today or type(progress.quests) ~= "table" then
 		progress.day, progress.quests = today, {}
+	end
+	local week = Bounties.week(os.time())
+	if progress.week < week or type(progress.bounties) ~= "table" then
+		progress.week, progress.bounties = week, {}
 	end
 	return progress
 end
@@ -45,37 +50,60 @@ function ProgressService.publish(player: Player)
 	for _, quest in Progress.Quests do
 		player:SetAttribute("Quest_" .. quest.Id, progress.quests[quest.Id] or 0)
 	end
+	player:SetAttribute("Bounties", Bounties.write(progress.week, progress.bounties))
 	player:SetAttribute("XP", progress.xp)
 	player:SetAttribute("Level", (Levels.of(progress.xp)))
 end
 
-type Earned = { xp: number, stars: number, quests: { [string]: number } } -- quests: how much further each one is
+type Counts = { [string]: number } -- by the Id of a quest or bounty
+type Earned = { xp: number, stars: number, counts: Counts } -- counts: what was done, for the quests and bounties
 
--- Adds what was earned, and pays for the quests it finished.
+-- Moves each goal on, never past its end. Returns the ones this finished.
+local function advance(goals: { any }, saved: Counts, counts: Counts): { any }
+	local finished = {}
+	for _, goal in goals do
+		local had = saved[goal.Id] or 0
+		local has = math.max(had, math.min(had + (counts[goal.Id] or 0), goal.Goal))
+		if had < goal.Goal and has == goal.Goal then table.insert(finished, goal) end
+		saved[goal.Id] = has
+	end
+	return finished
+end
+
+-- For the winner screen: what this round paid besides the kills and the match.
+local function addToRound(player: Player, name: string, amount: number)
+	player:SetAttribute(name, ((player:GetAttribute(name) or 0) :: number) + amount)
+end
+
+-- Adds what was earned, and pays for the quests and bounties it finished.
 local function earn(player: Player, earned: Earned)
 	local profile = PlayerDataService.get(player)
 	if profile == nil then return end
 	local progress = ProgressService.of(profile.data)
 	progress.xp += earned.xp
 	progress.stars += earned.stars
-	for _, quest in Progress.Quests do
-		local had = progress.quests[quest.Id] or 0
-		local has = math.min(had + (earned.quests[quest.Id] or 0), quest.Goal)
-		if had < quest.Goal and has == quest.Goal then
-			progress.stars += quest.Stars
-			player:SetAttribute("RoundQuestStars", ((player:GetAttribute("RoundQuestStars") or 0) :: number) + quest.Stars)
-		end
-		progress.quests[quest.Id] = math.max(had, has)
+	for _, quest in advance(Progress.Quests, progress.quests, earned.counts) do
+		progress.stars += quest.Stars
+		addToRound(player, "RoundQuestStars", quest.Stars)
+	end
+	for _, bounty in advance(Bounties.of(progress.week), progress.bounties, earned.counts) do
+		progress.xp += bounty.XP
+		addToRound(player, "RoundBountyXP", bounty.XP)
 	end
 	PlayerDataService.markDirty(player)
 	ProgressService.publish(player)
+end
+
+-- Something was done that pays nothing itself, but may count for a quest or bounty: medals.
+function ProgressService.count(player: Player, counts: Counts)
+	earn(player, { xp = 0, stars = 0, counts = counts })
 end
 
 local function onKills(player: Player)
 	local kills = (player:GetAttribute("RoundKills") or 0) :: number
 	local new = kills - (seenKills[player] or 0) -- below zero when a new round starts
 	seenKills[player] = kills
-	if new > 0 then earn(player, { xp = new * Progress.KillXP, stars = new * Progress.KillStars, quests = { Kills = new } }) end
+	if new > 0 then earn(player, { xp = new * Progress.KillXP, stars = new * Progress.KillStars, counts = { Kills = new } }) end
 end
 
 -- ponytail: two people can still farm this together; add a per-day cap on match rewards if that shows up.
@@ -97,7 +125,7 @@ local function onMatchEnd(winner: string)
 		earn(player, {
 			xp = Progress.MatchXP + xp,
 			stars = Progress.MatchStars + stars,
-			quests = { Matches = 1, Wins = if won then 1 else 0 },
+			counts = { Matches = 1, Wins = if won then 1 else 0 },
 		})
 	end
 end
@@ -112,7 +140,7 @@ function ProgressService.start()
 	Players.PlayerRemoving:Connect(function(player) seenKills[player] = nil end)
 	PlayerDataService.onLoaded(ProgressService.publish)
 
-	task.spawn(function() -- a new day: new quests and a new free case
+	task.spawn(function() -- a new day: new quests and a new free case, on Mondays new bounties
 		while true do
 			task.wait(Progress.DaySeconds - os.time() % Progress.DaySeconds + 1)
 			for _, player in Players:GetPlayers() do ProgressService.publish(player) end
@@ -129,6 +157,7 @@ function ProgressService.start()
 				player:SetAttribute("RoundBonus", nil)
 				player:SetAttribute("RoundPlace", nil)
 				player:SetAttribute("RoundQuestStars", nil)
+				player:SetAttribute("RoundBountyXP", nil)
 			end
 		elseif state == "Ended" then
 			if os.clock() - startedAt >= Progress.MinMatchTime then onMatchEnd(round:GetAttribute("Winner") :: string) end

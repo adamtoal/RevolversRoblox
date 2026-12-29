@@ -130,6 +130,12 @@ function MapVoteController.refresh()
 	end
 end
 
+-- Puts the sign away, like its own X; the vote button brings it back.
+function MapVoteController.hide()
+	setShown(false)
+	MapVoteController.refresh()
+end
+
 -- Runs after CameraController, which hides the mouse (the crosshair is the cursor) and locks it in first person.
 local function render()
 	if not shown or not gui.Enabled then return end
@@ -185,7 +191,7 @@ function MapVoteController.start()
 	end)
 	toggle.Parent = ReplicatedStorage
 
-	buttonFx(board.Close, function() show(false) end)
+	buttonFx(board.Close, MapVoteController.hide)
 	buttonFx(gui.VoteButton, function() show(true) end)
 
 	local function fit()

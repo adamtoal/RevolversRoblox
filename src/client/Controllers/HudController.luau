@@ -1,5 +1,5 @@
 --!strict
--- The lobby HUD (UI: adamtoal): money, daily quests, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
+-- The lobby HUD (UI: adamtoal): money, daily quests, weekly bounties, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
 -- Hidden during a match. Settings and Shop are also in the top bar (Packages/TopbarPlus, not our code), which the winner screen and the menus hide.
 -- Reads the player attributes in Config/Progress (set by ProgressService and CaseService) and State, EndsAt on ReplicatedStorage.Round.
 
@@ -21,9 +21,12 @@ local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: M
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local CaseMenu = require(Client.Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
+local Bounties = require(Shared:WaitForChild("Bounties") :: ModuleScript) :: any
+local BountyController = require(script.Parent:WaitForChild("BountyController") :: ModuleScript) :: any
 local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript) :: any
 local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
+local MapVoteController = require(script.Parent:WaitForChild("MapVoteController") :: ModuleScript) :: any
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript) :: any
 local ShopController = require(script.Parent:WaitForChild("ShopController") :: ModuleScript) :: any
 
@@ -47,7 +50,7 @@ local phone = false
 local said = 0
 local news: { string } = {} -- quests and levels finished, told one by one in the lobby
 local level: number? = nil -- as last shown; nil until the player's data has loaded
-local questDone: { [string]: boolean } = {}
+local questDone: { [string]: boolean } = {} -- by a quest's Id, or a bounty's week and Id
 local claiming = false
 
 local function commas(n: number): string
@@ -142,10 +145,23 @@ local function findNews()
 		if done and not questDone[quest.Id] and level then table.insert(news, `Quest done: {quest.Text}! +{quest.Stars} Stars`) end
 		questDone[quest.Id] = done
 	end
+	local week, counts = Bounties.read(player)
+	for i, bounty in if week then Bounties.of(week) else {} do
+		local key, done = week .. bounty.Id, counts[i] >= bounty.Goal
+		if done and not questDone[key] and level then table.insert(news, `Bounty done: {bounty.Text}! +{bounty.XP} XP`) end
+		questDone[key] = done
+	end
 	if level and now > level then table.insert(news, `You reached level {now}!{LevelRewardsController.levelUp(level, now)}`) end
 	level = now
 	LevelRewardsController.showWaiting()
 	if #news > 0 and not message.Pill.Visible and not LevelRewardsController.isOpen() then say(table.remove(news, 1) :: string) end
+end
+
+-- The vote sign hides the quests, the daily case and the bounties, so this puts it away first.
+local function pressQuests()
+	local voting = (player.PlayerGui :: any).MapVote.Root.Sign.Visible
+	questsOpen = voting or not root.Quests.Visible
+	if voting then MapVoteController.hide() end
 end
 
 local function badge(frame: any, count: number)
@@ -224,6 +240,8 @@ local function refresh()
 	local ready = dailyReady()
 	root.Daily.Top.Small.Text = if ready then "Ready to open!" else `Next in {untilTomorrow()}`
 	badge(root.Daily.Badge, if ready then 1 else 0)
+	root.Bounties.Visible = root.Daily.Visible
+	root.Bounties.Top.Small.Text = BountyController.timeLeft()
 	for _, quest in Progress.Quests do
 		local row, progress = rows[quest.Id], math.clamp(player:GetAttribute("Quest_" .. quest.Id) or 0, 0, quest.Goal)
 		row.Count.Text = `{progress} / {quest.Goal}`
@@ -294,11 +312,12 @@ function HudController.start()
 		ShopController.setOpen(true, "Stars")
 	end
 	buttonFx(root.Daily, pressDaily)
+	buttonFx(root.Bounties, BountyController.open)
 	root.PlayRow.Invite.Activated:Connect(invite)
 	menuButton(root.Bar.Loadout, function() LoadoutController.openMenu() end)
 	menuButton(root.Bar.Rewards, function() LevelRewardsController.open() end)
 	menuButton(root.Bar.Cases, function() CaseController.openMenu() end)
-	menuButton(root.Bar.Quests, function() questsOpen = not root.Quests.Visible end)
+	menuButton(root.Bar.Quests, pressQuests)
 	menuButton(root.Bar.Shop, function() openShop() end)
 	menuButton(root.Bar.Settings, SettingsController.toggle)
 	menuButton(root.Bar.Ranked, soon("Ranked"))

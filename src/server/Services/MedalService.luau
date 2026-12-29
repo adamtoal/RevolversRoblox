@@ -11,6 +11,7 @@ local Medals = require(Shared:WaitForChild("Medals") :: ModuleScript) :: any
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local ProgressService = require(script.Parent:WaitForChild("ProgressService") :: ModuleScript)
 
 local MedalService = {}
 
@@ -38,6 +39,9 @@ function MedalService.onKill(killer: Participants.Participant, victim: Participa
 	local earned = tracker:kill(killer, victim, how, os.clock())
 	if #earned > 0 and not Participants.isBot(killer) then
 		Remotes.get("Medals"):FireClient(killer, earned)
+		local counts = {}
+		for _, id in earned do counts[id] = 1 end
+		ProgressService.count(killer, counts)
 	end
 end
 
