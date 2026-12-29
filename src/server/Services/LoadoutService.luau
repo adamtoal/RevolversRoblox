@@ -109,11 +109,12 @@ end
 function LoadoutService.refresh(player: Player)
 	local profile = PlayerDataService.get(player)
 	if profile == nil then return end
+	local spares = profile.data.spares or {}
 	for _, tab in TABS do
 		local items = itemsFor(tab)
 		if items == nil then continue end
 		for _, item in items:GetChildren() do
-			Owned.set(player, tab, item.Name, LoadoutService.owns(player, tab, item.Name))
+			Owned.set(player, tab, item.Name, LoadoutService.owns(player, tab, item.Name), if tab == "Revolvers" then spares[item.Name] else nil)
 		end
 	end
 	player:SetAttribute("OwnedVersion", ((player:GetAttribute("OwnedVersion") or 0) :: number) + 1)

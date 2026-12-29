@@ -5,6 +5,8 @@
 return table.freeze({
 	RequestCooldown = 0.5, -- seconds between one player's requests (server rate limit)
 	BuyCooldown = 0.3, -- seconds between one player's purchases
+	SellCooldown = 0.25, -- seconds between one player's sales of extra copies
+	SellConfirm = 3, -- seconds the Sell button asks "Sure?"
 	MaxIdLength = 50, -- longer case names and request IDs are refused
 	History = 20, -- openings remembered per player, so a repeated request gets its old result back
 
@@ -17,7 +19,7 @@ return table.freeze({
 	-- Model: its look, in ReplicatedStorage.Assets.Cases (the menu's picture and colours are attributes on it).
 	-- Odds: chance of each rarity. Any total works; a rarity without a skin left to win is skipped and the others
 	--   share its part. Skins of the same rarity are equally likely.
-	-- Duplicate: Stars for a skin the player already has, instead of DuplicateStars.
+	-- Duplicate: Stars for selling an extra copy, instead of DuplicateStars.
 	-- Price: buys one case. Product: the developer product that charges the Robux price (0 = not made yet, see Shared/Products).
 	-- PLACEHOLDERS: every name, odd and price. Contents: 20 guns each, every gun in one case only (adamtoal 2026-12-29).
 	Cases = table.freeze({

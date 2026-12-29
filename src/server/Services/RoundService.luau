@@ -1,7 +1,7 @@
 --!strict
 -- The round loop: Lobby -> Countdown -> Playing -> Ended -> Lobby.
 -- State lives in attributes on ReplicatedStorage.Round (see Shared/Round), so clients just read it.
---   Only players with a team take part: the others joined during a match and wait in the lobby (SpawnService).
+--   Only players with a team take part: the others joined during a match, or were in a menu as it started, and wait in the lobby (SpawnService).
 --   Lobby: players are in the lobby without guns (SpawnService, MapService). Lasts until
 --     Match.LobbyMinPlayers are on teams, which are evened out.
 --   Countdown: Match.Countdown seconds in the lobby with the map vote (MapService) open; then the winning
@@ -176,6 +176,13 @@ local function runRound()
 	end) then
 		MapService.closeVote()
 		return -- someone left: back to the lobby
+	end
+	-- Nobody is pulled out of a menu. While every player is in one, the match waits for the first to close it.
+	while not SpawnService.holdMenus() do
+		RunService.Heartbeat:Wait()
+		if canStart() then continue end
+		MapService.closeVote()
+		return
 	end
 
 	for _, team in TEAM_NAMES do

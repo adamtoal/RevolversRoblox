@@ -15,6 +15,7 @@ local NAMES: { string } = {
 	"Loaded", -- client -> server: () the saloon is there, once after joining. Only then a player is put in a match (SpawnService).
 	"Play", -- client -> server: () join the match that is running, for someone who joined the game during it. Checked by SpawnService, answered through player.Team.
 	"LeaveMatch", -- client -> server: () back to the saloon in the middle of a match. Checked by SpawnService, answered through player.Team.
+	"InMenu", -- client -> server: (open) you opened a menu, or closed the last one (MenuController). A match doesn't pull you out of it (SpawnService).
 	"SaveSettings", -- client -> server: (settings) everything in the Settings menu, by name (Config/Settings); checked by SettingsService.
 	"MapVote", -- client -> server: (option) a vote for one of the cards, a map with a mode (Round.option), offered in ReplicatedStorage.Round (MapService).
 	"Equip", -- client -> server: (tab, itemName) tab "Revolvers" or "Eliminations"; checked by LoadoutService. Answered through the player attributes EquippedRevolvers / EquippedEliminations.
@@ -22,6 +23,7 @@ local NAMES: { string } = {
 	"OpenCase", -- client -> server: (caseId, method, requestId, count?) method "Owned"; checked by CaseService.
 	"CaseOpened", -- server -> one client: (requestId, openings?, problem?) the saved results of OpenCase (a list), or why there are none.
 	"CaseState", -- server -> one client: (cases, skins) how many of each case the player owns, and the skins won. On join and after every change.
+	"SellGun", -- client -> server: (skin) one extra copy of a gun for Stars; checked by CaseService. Answered through Shared/Owned and the player attribute Stars.
 	"PunchCard", -- client -> server: () today's punch on the daily punch card; checked by CaseService. Answered through the player attributes PunchDay and Punches.
 	"BuyCase", -- client -> server: (caseId) one case for Stars; checked by CaseService. Answered through CaseState and the player attribute Stars.
 	"BuyItem", -- client -> server: (id) something of Shared/Products for Robux, or a death for Stars; checked by ShopService.

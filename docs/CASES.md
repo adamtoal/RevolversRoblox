@@ -6,7 +6,7 @@ reward reveal, final testing) passed solo on 2026-12-23; a real controller, a re
 ## Where things are
 | What | File |
 |---|---|
-| Cases, skins, odds, Stars for duplicates | `src/shared/Config/Cases.luau` |
+| Cases, skins, odds, Stars for extra copies | `src/shared/Config/Cases.luau` |
 | Exact chance of every skin (server picks with it, client shows it) | `src/shared/CaseOdds.luau` |
 | Daily punch card, buying with Stars, opening, ownership, duplicates, saving | `src/server/Services/CaseService.luau` |
 | The menu: list of cases, what's inside, how many to open | `src/client/Ui/CaseMenu.luau` |
@@ -35,7 +35,9 @@ To add a case, add an entry to `Config/Cases`; `Model` names its look. Models ma
 Problems: `NoCase` (not enough of that case), `Busy`, `NotLoaded` (the player's data isn't saving, so a reward would be lost), `NotSaved` (recorded; ask again with the
 same requestId). Requests that come too fast or are malformed get no answer.
 
-- `Owned`: uses up cases the player has. What the menu does. Can give a skin the player owns; `opening.duplicate` and `opening.stars` say so, and the Stars are paid in the same save.
+- `Owned`: uses up cases the player has. What the menu does. Can give a skin the player owns; `opening.duplicate` says so and `opening.copies` how many they have now.
+
+Extra copies are kept (since 2026-12-29): `data.spares[skin]` = copies besides the first. `SellGun(skin)` in the Loadout sells one for Stars (`CaseOdds.sellPrice`), never the last one. Only guns from cases have copies.
 
 Saved in the player's record: `data.cases[caseId]` = how many, `data.owned.Revolvers[skin] = true` and `data.openings`. A skin that is in a case can only be equipped once
 won (`LoadoutService.owns`; the menus read `Shared/Owned`).
@@ -43,8 +45,8 @@ won (`LoadoutService.owns`; the menus read `Shared/Owned`).
 ## Getting cases
 - `PunchCard()`: today's punch (UTC day) on the daily punch card, paid at once: Stars, or cases of `Progress.PunchCase` (`Progress.PunchCard`).
 - `BuyCase(caseId)`: one case for its price in Stars. Refused without an answer when the player has too few; the menu says how many are missing.
-- Robux (`BuyItem(id)`, `ShopService`): gives the case itself, like the other ways, so it opens and pays duplicates the same. Bundles give several.
-- Stars come from `ProgressService` (kills, matches, wins and quests; amounts in `Config/Progress`) and from duplicates.
+- Robux (`BuyItem(id)`, `ShopService`): gives the case itself, like the other ways, so it opens the same. Bundles give several.
+- Stars come from `ProgressService` (kills, matches, wins and quests; amounts in `Config/Progress`) and from selling extra copies.
 - Since 2026-12-28 Stars are also sold for Robux (user), which makes a case for Stars a paid random item too (rules below). Where those are restricted (`PaidRandom` false), Stars aren't sold,
   and whoever ever bought some (`data.paidStars`) gets no case for Stars. Stars that were earned still buy cases there.
 
@@ -80,14 +82,14 @@ Hellfire is complete with 20: 1 Mythic, 4 Legendary, 7 Epic, 8 Rare, odds unchan
 Outlaw, High Roller and Mirage are complete too: every case has 20 guns and no gun is in two cases.
 
 ## The Mythic case (user, 2026-12-28)
-Only the twenty wraps (Koi, Porcelain, Morpho and Cathedral last, 2026-12-29), each 1 in 20; 499 Robux or 25,000 Stars; a repeat pays 2,000 Stars (`Duplicate` in `Config/Cases`, instead of `DuplicateStars`).
+Only the twenty wraps (Koi, Porcelain, Morpho and Cathedral last, 2026-12-29), each 1 in 20; 499 Robux or 25,000 Stars; an extra copy sells for 2,000 Stars (`Duplicate` in `Config/Cases`, instead of `DuplicateStars`).
 First in the case list and the wide card on top of the shop's Cases, the only card with both prices (`Buy` and `BuyStars`). Also the first Featured slide (`Hero.Slide1`; the shop makes a slide for every dot in `Hero.Dots`).
 Model: parts named `..._NeonPrism...` have a SurfaceAppearance `Wrap` that `CaseBox` makes glow, `Shard1` to `Shard10` float and burst, `Emblem...` must stay DoubleSided.
 Made by `Assets/cases_design2.py` (`Mythic`), backdrop by `Assets/shop_mythic_land.py`.
 A gun that is in no case is free for everyone: add new guns to a case before publishing.
 
 ## Still undecided
-Prices, what is in each case, final odds, Stars for duplicates, the cases' names.
+Prices, what is in each case, final odds, Stars for extra copies, the cases' names.
 
 ## Before real purchases (Roblox rules, checked 2026-12-25)
 Built: chances before every Robux purchase, the PolicyService check, saved receipts, the developer products (ids in `Product` in `Config/Cases` and

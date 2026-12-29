@@ -18,6 +18,8 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
+local Cases = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
+local CaseOdds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CaseOdds") :: ModuleScript)
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
 local Products = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Products") :: ModuleScript) :: any
 local LevelRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LevelRewards") :: ModuleScript)
@@ -69,6 +71,7 @@ local isOpen = false
 local tab = "Revolvers"
 local selected: Instance? = nil
 local pack: string? = nil -- the shop's pack that is being looked at (openPack): then the row holds only what is in it
+local sureUntil = 0 -- pressing Sell again before this sells
 local equipped: { [string]: string } = { Revolvers = "Base", Eliminations = "Dramatic", Characters = "Default" }
 local cards: { [Instance]: any } = {}
 
@@ -282,6 +285,8 @@ end
 
 local function refresh()
 	for item, card in cards do
+		local have = if item.Parent == assets.Revolvers and pack == nil then Owned.copies(player, item.Name) else 0
+		card.Copies.Visible, card.Copies.Label.Text = have > 1, "x" .. have
 		card.Lock.Visible = locked(item)
 		local on = item == selected
 		card.Ring.Visible = on
@@ -295,10 +300,31 @@ local function refresh()
 	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
 	canvas.Fire.Visible = tab == "Revolvers"
 	canvas.Mastery.Visible = tab == "Revolvers" and selected ~= nil and not locked(selected) and inLobby() and pack == nil
+	local sell = canvas.Sell
+	sell.Visible = tab == "Revolvers" and selected ~= nil and pack == nil and Owned.copies(player, selected.Name) > 1
+	if sell.Visible then
+		local sure = os.clock() < sureUntil
+		sell.Top.Label.Text = if sure then "Sure?" else "Sell 1"
+		sell.Top.Stars.Text = "+" .. CaseOdds.sellPrice((selected :: Instance).Name)
+	end
+end
+
+-- One extra copy, for Stars. Asks first: the button says "Sure?" for a moment.
+local function sell()
+	local gun = selected
+	if gun == nil then return end
+	if os.clock() < sureUntil then
+		sureUntil = 0
+		Remotes.get("SellGun"):FireServer(gun.Name)
+	else
+		sureUntil = os.clock() + Cases.SellConfirm
+		task.delay(Cases.SellConfirm, refresh)
+	end
+	refresh()
 end
 
 local function select(item: Instance)
-	selected, tab = item, tabOf(item)
+	selected, tab, sureUntil = item, tabOf(item), 0
 	local rarity = info(item, "Rarity", "Common")
 	canvas.ItemName.Text = info(item, "DisplayName", item.Name)
 	canvas.Description.Text = info(item, "Description", "")
@@ -551,6 +577,7 @@ function LoadoutController.start()
 	buttonFx(canvas.Close, function() setOpen(false) end)
 	buttonFx(canvas.Fire, fire)
 	buttonFx(canvas.Equip, equip)
+	buttonFx(canvas.Sell, sell)
 	buttonFx(canvas.Mastery, function()
 		local shown = selected
 		if shown == nil then return end

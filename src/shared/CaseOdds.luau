@@ -18,9 +18,12 @@ function CaseOdds.rarity(skin: string): string?
 	return if type(rarity) == "string" then rarity else nil
 end
 
--- Stars paid when this case gives a skin the player already has.
-function CaseOdds.duplicateStars(caseId: string, rarity: string): number
-	return Cases.Cases[caseId].Duplicate or Cases.DuplicateStars[rarity] or 0
+-- Stars for selling an extra copy of a skin; 0 when it isn't in a case, and so can't be sold.
+function CaseOdds.sellPrice(skin: string): number
+	for _, case in Cases.Cases do
+		if table.find(case.Skins, skin) then return case.Duplicate or Cases.DuplicateStars[CaseOdds.rarity(skin) or ""] or 0 end
+	end
+	return 0
 end
 
 -- What this case can give, adding up to 1.

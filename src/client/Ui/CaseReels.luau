@@ -83,7 +83,7 @@ function CaseReels.play(caseName: string, openings: { any }, anySkin: () -> stri
 		scale.Scale, scale.Parent = 0.88, won
 		won.Parent = reel
 		reel.New.Visible, reel.Duplicate.Visible = not opening.duplicate, opening.duplicate
-		reel.Duplicate.Label.Text = "+" .. opening.stars
+		reel.Duplicate.Label.Text = "x" .. opening.copies
 		if opening.rarity == top and (POWER[top] or 0) > 1 then reel.Glow.Color, reel.Glow.Enabled = CaseCards.colors(top)[1], true end
 		task.spawn(function() -- a small bounce
 			local began = os.clock()

@@ -369,7 +369,7 @@ local function showResult(opening: any)
 	local tags = result.Tags
 	tags.Rarity.Label.Text, tags.Rarity.UIGradient.Color = rarity, CaseCards.gradient(rarity)
 	tags.New.Visible, tags.Duplicate.Visible = not opening.duplicate, opening.duplicate
-	tags.Duplicate.Stars.Text = "+" .. opening.stars
+	tags.Duplicate.Copies.Text = "x" .. opening.copies
 	result.ItemName.Text = CaseCards.name(skin)
 	result.Hint.Visible, tags.Visible, result.Equip.Visible, result.Done.Visible, result.Fire.Visible = false, true, false, false, false
 	refreshEquip()
@@ -561,7 +561,7 @@ local function preview(rarity: string, which: number)
 				end
 				strip.Position = UDim2.fromScale(0.5 - CARD / 2 - (FIRST + ROLL) * STEP, 0)
 				task.wait(0.4)
-				reveal({ skin = entry.skin, rarity = rarity, duplicate = which == 2, stars = Cases.DuplicateStars[rarity] or 0 }, skins, which)
+				reveal({ skin = entry.skin, rarity = rarity, duplicate = which == 2, copies = which }, skins, which)
 			end)
 			return
 		end
@@ -578,7 +578,7 @@ local function previewCase(look: string)
 	also(function()
 		openCase(look, function() return true end)
 		local skin = anySkin()
-		reveal({ skin = skin, rarity = CaseOdds.rarity(skin), duplicate = false, stars = 0 }, spin(skin), nil)
+		reveal({ skin = skin, rarity = CaseOdds.rarity(skin), duplicate = false, copies = 1 }, spin(skin), nil)
 	end)
 end
 CaseController.previewCase = previewCase

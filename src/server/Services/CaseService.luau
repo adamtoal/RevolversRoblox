@@ -3,13 +3,13 @@
 --   OpenCase(caseId, method, requestId, count?) -> the server picks, records, SAVES, and only then answers with
 --   CaseOpened(requestId, openings?, problem?). The roulette is just a show of that answer.
 -- Method "Owned", the only one, uses up cases the player has, one or several at once (Cases.OpenCounts), and can give
---   duplicates, paid back in Stars.
+--   a skin again: that one is kept as an extra copy, which SellGun(skin) turns into Stars.
 -- Cases come from the daily punch card (PunchCard), BuyCase (for Stars) and Robux (ShopService,
 --   through CaseService.give). All change the player's data in one step without yielding, so what is paid and what is given
 --   are always saved together.
 -- requestId is made by the client, new for every opening. Sending the same one again gives the same result back, never a
 --   second reward. The case used up, the rewards and their record are in one save, so there is never one without the others.
--- Saved: data.cases[caseId] = how many, data.owned.Revolvers[skin] = true, and data.openings, the latest Cases.History openings.
+-- Saved: data.cases[caseId] = how many, data.owned.Revolvers[skin] = true, data.spares[skin] = extra copies besides that one, and data.openings, the latest Cases.History openings.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -18,7 +18,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CaseOdds = require(Shared:WaitForChild("CaseOdds") :: ModuleScript)
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
-local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
 local Products = require(Shared:WaitForChild("Products") :: ModuleScript)
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local isAdmin = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Admin") :: ModuleScript)
@@ -36,7 +35,7 @@ export type Opening = {
 	skin: string,
 	rarity: string,
 	duplicate: boolean,
-	stars: number, -- for a duplicate; 0 otherwise
+	copies: number, -- how many of it the player has now
 	at: number, -- os.time()
 }
 
@@ -46,6 +45,7 @@ local random = Random.new()
 local busy: { [Player]: boolean } = {} -- plain tables, cleared on leave
 local lastRequestAt: { [Player]: number } = {}
 local lastBuyAt: { [Player]: number } = {}
+local lastSellAt: { [Player]: number } = {}
 local unsaved: { [string]: boolean } = {} -- requests (by their first opening) recorded here but not confirmed in the DataStore yet
 
 local function validId(value: unknown): boolean
@@ -56,6 +56,12 @@ local function ownedSkins(data: any): { [string]: boolean }
 	if type(data.owned) ~= "table" then data.owned = {} end
 	if type(data.owned.Revolvers) ~= "table" then data.owned.Revolvers = {} end
 	return data.owned.Revolvers
+end
+
+-- Copies of each skin besides the first; none are left out.
+local function spareSkins(data: any): { [string]: number }
+	if type(data.spares) ~= "table" then data.spares = {} end
+	return data.spares
 end
 
 -- How many of each case the player has.
@@ -81,14 +87,15 @@ local function record(data: any, caseId: string, method: string, requestId: stri
 	end
 	if #openings > 0 then return openings, nil end
 
-	local owned, cases = ownedSkins(data), ownedCases(data)
+	local owned, spares, cases = ownedSkins(data), spareSkins(data), ownedCases(data)
 	if (cases[caseId] or 0) < count then return nil, "NoCase" end
 	local chances = CaseOdds.chances(caseId)
 	local left = cases[caseId] - count
 	cases[caseId] = if left > 0 then left else nil
 	for _ = 1, count do
 		local won = CaseOdds.pick(chances, random:NextNumber()) :: any
-		local duplicate = owned[won.skin] == true or won.skin == Data.DefaultEquipped.Revolvers
+		local duplicate = owned[won.skin] == true
+		if duplicate then spares[won.skin] = (spares[won.skin] or 0) + 1 end
 		local opening: Opening = {
 			id = HttpService:GenerateGUID(false),
 			request = requestId,
@@ -97,11 +104,10 @@ local function record(data: any, caseId: string, method: string, requestId: stri
 			skin = won.skin,
 			rarity = won.rarity,
 			duplicate = duplicate,
-			stars = if duplicate then CaseOdds.duplicateStars(caseId, won.rarity) else 0,
+			copies = 1 + (spares[won.skin] or 0),
 			at = os.time(),
 		}
 		owned[won.skin] = true
-		ProgressService.of(data).stars += opening.stars -- in this same `data`: saved with the opening, never paid twice
 		table.insert(data.openings, opening)
 		table.insert(openings, opening)
 	end
@@ -187,6 +193,24 @@ local function onBuyCase(player: Player, caseId: unknown)
 	CaseService.give(player, profile.data, caseId :: string, 1)
 end
 
+-- One extra copy for Stars. The last one can't be sold. The menu sees the answer in Shared/Owned and the Stars attribute.
+local function onSellGun(player: Player, skin: unknown)
+	if not validId(skin) then return end
+	local now = os.clock()
+	if now - (lastSellAt[player] or -math.huge) < Cases.SellCooldown then return end
+	lastSellAt[player] = now
+	local profile = PlayerDataService.get(player)
+	if profile == nil or not profile.saving then return end
+	local spares, price = spareSkins(profile.data), CaseOdds.sellPrice(skin :: string)
+	local extra = spares[skin :: string] or 0
+	if extra < 1 or price <= 0 then return end
+	spares[skin :: string] = if extra > 1 then extra - 1 else nil
+	ProgressService.of(profile.data).stars += price
+	PlayerDataService.markDirty(player)
+	sendState(player)
+	ProgressService.publish(player)
+end
+
 -- The owner: some of every case and Stars, to test with.
 local function onGiveCases(player: Player)
 	local profile = PlayerDataService.get(player)
@@ -220,6 +244,7 @@ local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isAdmin(player) or profile == nil or busy[player] then return end
 	profile.data.owned, profile.data.openings, profile.data.cases = paidItems(profile.data.owned), {}, {}
+	profile.data.spares = nil
 	profile.data.progress, profile.data.guns, profile.data.codes = nil, nil, nil
 	PlayerDataService.markDirty(player)
 	sendState(player)
@@ -247,11 +272,12 @@ end
 function CaseService.start()
 	checkConfig()
 	Players.PlayerRemoving:Connect(function(player)
-		busy[player], lastRequestAt[player], lastBuyAt[player] = nil, nil, nil
+		busy[player], lastRequestAt[player], lastBuyAt[player], lastSellAt[player] = nil, nil, nil, nil
 	end)
 	Remotes.get("OpenCase").OnServerEvent:Connect(onOpenCase)
 	Remotes.get("PunchCard").OnServerEvent:Connect(onPunchCard)
 	Remotes.get("BuyCase").OnServerEvent:Connect(onBuyCase)
+	Remotes.get("SellGun").OnServerEvent:Connect(onSellGun)
 	Remotes.get("GiveCases").OnServerEvent:Connect(onGiveCases)
 	Remotes.get("ResetCases").OnServerEvent:Connect(onResetCases)
 	PlayerDataService.onLoaded(sendState)
