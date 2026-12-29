@@ -1,7 +1,7 @@
 --!strict
 -- The Gun mastery screen (UI: adamtoal): the kills of each of your guns and the charms they earned. Drives the hand-built StarterGui.GunMastery; the look lives there.
 -- Pressing an earned charm hangs it from the gun (remote HangCharm), pressing the one that hangs takes it off. The server (MasteryService) decides;
--- this shows what Shared/Mastery says. Opened from the Loadout, and goes back to it.
+-- this shows what Shared/Mastery says. Opened from the Loadout and the Challenges page, and goes back to where it was opened.
 -- Where a charm hangs on a gun's picture: the attribute CharmAt on its model (x and y of the picture, and how much of its width is one stud).
 
 local GuiService = game:GetService("GuiService")
@@ -29,13 +29,14 @@ local NOT_YET = Color3.fromRGB(165, 155, 148) -- darkens a charm that isn't earn
 local HAVE_NOTE, NOT_NOTE = Color3.fromHex("6b340a"), Color3.fromHex("ffe6b8")
 local QUICK = TweenInfo.new(0.3, Enum.EasingStyle.Quad)
 
-local MasteryController = {}
+local MasteryController = { NotYet = NOT_YET, onChange = function() end } -- onChange: for the Challenges page
 
 local player = Players.LocalPlayer
 local gui: any, canvas: any
 local open: () -> boolean, close: () -> ()
 local cards: { [string]: any } = {}
 local gun = "Base"
+local back: (() -> ())? = nil -- where to go when it closes; nil = the Loadout
 local drawn = "" -- gun and charm on the big picture
 local hungAt = -math.huge
 local lastFrame = os.clock()
@@ -58,22 +59,35 @@ local function filled(kills: number): number
 	return 1
 end
 
+-- A gun with the charm that hangs from it. picture: an ImageLabel with the ViewportFrames Charm and Bracket.
+function MasteryController.drawPicture(picture: any, name: string)
+	local kills, hung = Mastery.get(player, name)
+	local model = models()[name]
+	local at = model:GetAttribute("CharmAt") or Vector3.new(0.52, 0.53, 0.337)
+	picture.Image = model:GetAttribute("Icon") or ""
+	for _, part in { "Charm", "Bracket" } do
+		local view = picture[part]
+		view.Position = UDim2.fromScale(at.X, at.Y)
+		view.Size = UDim2.fromScale(at.Z * HANG_TALL, at.Z * HANG_TALL * picture.AbsoluteSize.X / math.max(picture.AbsoluteSize.Y, 1))
+		charmView(view, if hung == nil then nil elseif part == "Bracket" then part else hung, HANG_TALL, true, kills)
+	end
+end
+
+-- Hangs an earned charm, or takes it off if it hangs already.
+function MasteryController.hang(name: string, charm: string)
+	local kills, hung = Mastery.get(player, name)
+	if Mastery.earned(kills, charm) then Remotes.get("HangCharm"):FireServer(name, if hung == charm then "" else charm) end
+end
+
 local function drawGun()
 	local kills, hung = Mastery.get(player, gun)
 	local model, show = models()[gun], canvas.Show
 	show.GunName.Text, show.Kills.Text = model:GetAttribute("DisplayName") or gun, count(kills)
-	local picture, at = show.Picture, model:GetAttribute("CharmAt") or Vector3.new(0.52, 0.53, 0.337)
-	picture.Image = model:GetAttribute("Icon") or ""
 	local key = `{gun} {hung} {kills}`
 	if key ~= drawn then
 		if hung and not drawn:find(`{gun} {hung} `, 1, true) then hungAt = os.clock() end
 		drawn = key
-		for _, name in { "Charm", "Bracket" } do
-			local view = picture[name]
-			view.Position = UDim2.fromScale(at.X, at.Y)
-			view.Size = UDim2.new(at.Z * HANG_TALL, 0, at.Z * HANG_TALL * picture.AbsoluteSize.X / math.max(picture.AbsoluteSize.Y, 1), 0)
-			charmView(view, if hung == nil then nil elseif name == "Bracket" then name else hung, HANG_TALL, true, kills)
-		end
+		MasteryController.drawPicture(show.Picture, gun)
 	end
 	for _, charm in Charms.List do
 		local card, have, on = cards[charm.Id], kills >= charm.Kills, hung == charm.Id
@@ -134,10 +148,10 @@ local function draw()
 	drawGun()
 end
 
--- newGun: the one to show first.
-function MasteryController.open(newGun: string)
+-- newGun: the one to show first. goBack: runs when the back button is pressed, instead of opening the Loadout.
+function MasteryController.open(newGun: string, goBack: (() -> ())?)
 	if not open() then return end
-	gun, drawn = newGun, ""
+	gun, drawn, back = newGun, "", goBack
 	canvas.Guns.List.CanvasPosition = Vector2.zero
 	draw()
 	hungAt = os.clock()
@@ -152,10 +166,7 @@ local function build()
 		new.CharmName.Text = charm.Name
 		new.Parent = canvas.Charms
 		charmView(new.Charm, charm.Id, CARD_TALL, false, charm.Kills)
-		new.Activated:Connect(function()
-			local kills, hung = Mastery.get(player, gun)
-			if kills >= charm.Kills then Remotes.get("HangCharm"):FireServer(gun, if hung == charm.Id then "" else charm.Id) end
-		end)
+		new.Activated:Connect(function() MasteryController.hang(gun, charm.Id) end)
 		cards[charm.Id] = new
 		local number, bar = mark:Clone(), canvas.Charms.Bar
 		number.Visible, number.Text = true, tostring(charm.Kills)
@@ -167,11 +178,12 @@ end
 -- Redraws once after a burst of changes: a reset of the kills changes every gun.
 local waiting = false
 local function changed()
-	if waiting or not gui.Enabled then return end
+	if waiting then return end
 	waiting = true
 	task.defer(function()
 		waiting = false
 		draw()
+		MasteryController.onChange()
 	end)
 end
 
@@ -203,9 +215,9 @@ function MasteryController.start()
 	open, close = lobbyScreen(gui, cards[Charms.List[1].Id], everyFrame)
 	buttonFx(canvas.Bar.Back, function()
 		close()
-		LoadoutController.openMenu("Revolvers", gun)
+		if back then back() else LoadoutController.openMenu("Revolvers", gun) end
 	end)
-	LoadoutController.openMastery = MasteryController.open
+	LoadoutController.openMastery = function(shown: string) MasteryController.open(shown) end
 	local folder = player:FindFirstChild("Mastery")
 	if folder then watch(folder) end
 	player.ChildAdded:Connect(function(child) if child.Name == "Mastery" then watch(child) end end)

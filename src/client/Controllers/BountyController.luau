@@ -39,11 +39,13 @@ local function picture(id: string): string
 	return (player.PlayerGui :: any).Hud.Templates:GetAttribute(id) or ""
 end
 
-local function draw()
+-- newBoard: anything with Poster1 to Poster3 on it; without it the full-size board.
+function BountyController.draw(newBoard: any?)
+	local on = newBoard or board
 	local week, counts = Bounties.read(player)
 	if week == nil then return end
 	for i, bounty in Bounties.of(week) do
-		local poster, count = board["Poster" .. i], math.min(counts[i], bounty.Goal)
+		local poster, count = on["Poster" .. i], math.min(counts[i], bounty.Goal)
 		poster.Icon.Image, poster.Label.Text, poster.Reward.Text = picture(bounty.Id), bounty.Text, `+{bounty.XP} XP`
 		poster.Bar.Label.Text = `{count} / {bounty.Goal}`
 		poster.Bar.Fill.Size, poster.Bar.Fill.Visible = UDim2.fromScale(count / bounty.Goal, 1), count > 0
@@ -53,7 +55,7 @@ end
 
 function BountyController.open()
 	if Bounties.read(player) == nil or not open() then return end
-	draw()
+	BountyController.draw()
 	for i = 1, 3 do -- pinned up one after another
 		local poster = board["Poster" .. i]
 		local home = rest[poster]
@@ -76,7 +78,7 @@ function BountyController.start()
 	local close
 	open, close = lobbyScreen(gui, board.Close, function() board.Time.Text = BountyController.timeLeft() end)
 	buttonFx(board.Close, close)
-	player:GetAttributeChangedSignal("Bounties"):Connect(function() if gui.Enabled then draw() end end)
+	player:GetAttributeChangedSignal("Bounties"):Connect(function() if gui.Enabled then BountyController.draw() end end)
 end
 
 return BountyController

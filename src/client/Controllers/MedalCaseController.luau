@@ -24,54 +24,57 @@ local MedalCaseController = {}
 local player = Players.LocalPlayer
 local gui: any, board: any
 local open: () -> boolean
-local cells: { any } = {} -- in the order of Medals.List
+type Set = { cells: { any }, info: any, idle: () -> string } -- cells in the order of Medals.List; idle: what info says while nothing is pointed at
+local own: Set -- of the full-size screen
+local sets: { Set } = {} -- the full-size one and the one on the Challenges page
 local counts: { number } = {}
 local pointed: number? = nil
 
 local function explain()
 	local i = pointed
-	if i == nil then
-		board.Info.Label.Text = "Point at a medal to see how to earn it"
-		return
+	for _, set in sets do
+		set.info.Text = if i then `<font color="#ffd658">{if (counts[i] or 0) > 0 then Medals.List[i].Name .. ":" else "?"}</font>  {Medals.List[i].How}` else set.idle()
 	end
-	local medal = Medals.List[i]
-	board.Info.Label.Text = `<font color="#ffd658">{if counts[i] > 0 then medal.Name .. ":" else "?"}</font>  {medal.How}`
 end
 
--- How many different medals the player has.
-function MedalCaseController.found(): number
+-- How many different medals the player has: "5 of 14".
+function MedalCaseController.found(): string
 	local found = 0
 	for part in tostring(player:GetAttribute("Medals") or ""):gmatch("%d+") do if part ~= "0" then found += 1 end end
-	return found
+	return `{found} of {#Medals.List}`
 end
 
-local function draw()
+function MedalCaseController.draw()
 	table.clear(counts)
 	for part in tostring(player:GetAttribute("Medals") or ""):gmatch("%d+") do table.insert(counts, tonumber(part) :: number) end
-	for i, cell in cells do
-		counts[i] = counts[i] or 0
-		local have = counts[i] > 0
-		cell.Icon.ImageColor3 = if have then Color3.new(1, 1, 1) else Color3.new()
-		cell.Icon.ImageTransparency = if have then 0 else MISSING
-		cell.Count.Text, cell.Count.TextColor3 = if have then `x{counts[i]}` else "?", if have then HAVE else NOT_YET
+	for _, set in sets do
+		for i, cell in set.cells do
+			counts[i] = counts[i] or 0
+			local have = counts[i] > 0
+			cell.Icon.ImageColor3 = if have then Color3.new(1, 1, 1) else Color3.new()
+			cell.Icon.ImageTransparency = if have then 0 else MISSING
+			cell.Count.Text, cell.Count.TextColor3 = if have then `x{counts[i]}` else "?", if have then HAVE else NOT_YET
+		end
 	end
-	board.Found.Text = `{MedalCaseController.found()} of {#cells} found`
+	board.Found.Text = `{MedalCaseController.found()} found`
 	explain()
 end
 
 function MedalCaseController.open()
 	if player:GetAttribute("Medals") == nil or not open() then return end
 	pointed = nil
-	draw()
+	MedalCaseController.draw()
 	if GuiService.ReducedMotionEnabled then return end
+	local cells = own.cells
 	for i, cell in cells do
 		cell.Icon.UIScale.Scale = 0
 		TweenService:Create(cell.Icon.UIScale, TweenInfo.new(POP, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, (#cells - i) * POP_STEP), { Scale = 1 }):Play()
 	end
 end
 
-local function build()
-	local template = gui.Templates.Medal
+-- Puts every medal on a board; from then on they are drawn there too.
+function MedalCaseController.attach(on: any, template: any, info: any, idle: () -> string): Set
+	local set: Set = { cells = {}, info = info, idle = idle }
 	local across, step = template:GetAttribute("Across") :: number, template:GetAttribute("Step") :: Vector2
 	for i, medal in Medals.List do
 		local cell = template:Clone()
@@ -91,20 +94,22 @@ local function build()
 		cell.SelectionGained:Connect(point(true))
 		cell.SelectionLost:Connect(point(false))
 		cell.Activated:Connect(point(true)) -- a tap
-		cell.Parent = board
-		cells[i] = cell
+		cell.Parent = on
+		set.cells[i] = cell
 	end
+	table.insert(sets, set)
+	return set
 end
 
 function MedalCaseController.start()
 	gui = player:WaitForChild("PlayerGui"):WaitForChild("MedalCase")
 	board = gui:WaitForChild("Canvas"):WaitForChild("Board")
 	gui:WaitForChild("Templates"):WaitForChild("Medal")
-	build()
+	own = MedalCaseController.attach(board, gui.Templates.Medal, board.Info.Label, function() return "Point at a medal to see how to earn it" end)
 	local close
-	open, close = lobbyScreen(gui, cells[#cells])
+	open, close = lobbyScreen(gui, own.cells[#own.cells])
 	buttonFx(board.Close, close)
-	player:GetAttributeChangedSignal("Medals"):Connect(function() if gui.Enabled then draw() end end)
+	player:GetAttributeChangedSignal("Medals"):Connect(function() if gui.Enabled then MedalCaseController.draw() end end)
 end
 
 return MedalCaseController

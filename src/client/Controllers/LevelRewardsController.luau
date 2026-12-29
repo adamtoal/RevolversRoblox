@@ -1,6 +1,6 @@
 --!strict
 -- The Level Rewards screen and the "Level up!" moment (UI: adamtoal). Drives the hand-built StarterGui.LevelRewards; the look lives there.
--- Menu: a rail with every reward (Shared/LevelRewards), and the chosen one large above it. Moment: shown in the lobby for each item a level gave.
+-- Menu, tab Challenges: Ui/ChallengesPage. Tab Level: a rail with every reward (Shared/LevelRewards), and the chosen one large above it. Moment: shown in the lobby for each item a level gave.
 -- Only shows things: the server (RewardService) has already given them. Reads the player attributes XP and Level.
 -- An item's large picture is its attribute Picture, else its card's Icon. Items without a model yet are left out.
 
@@ -24,6 +24,9 @@ local Levels = require(Shared:WaitForChild("Levels") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
+local ChallengesPage = require(Client.Ui:WaitForChild("ChallengesPage") :: ModuleScript) :: any
+local MasteryController = require(script.Parent:WaitForChild("MasteryController") :: ModuleScript) :: any
+local PunchCardController = require(script.Parent:WaitForChild("PunchCardController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 
 local HIDE = { "Hud", "Scoreboard", "Crosshair", "KillEffects", "KillFeed", "MapVote", "EliminatedBy", "Nameplates" }
@@ -41,6 +44,8 @@ local KINDS: { [string]: any } = {
 }
 local PLAIN = Color3.fromHex("ffd978") -- the rays behind Stars and cases
 
+local LEVEL_PARTS = { "Preview", "Rays", "Picture", "Badge", "ItemName", "Description", "Box", "RailBack", "Row" } -- of the canvas: only on the tab Level
+
 local LevelRewardsController = {}
 
 type Entry = { level: number, tab: string?, item: string?, name: string, text: string, picture: string, card: any }
@@ -49,6 +54,7 @@ local player = Players.LocalPlayer
 local gui: any, menu: any, canvas: any, moment: any, row: any, blur: BlurEffect, menuInput: InputContext
 local entries: { Entry } = {}
 local chosen: Entry? = nil
+local tab = "Level" -- or "Challenges"
 local mode = "" -- "" is closed, "Menu" or "Moment"
 local waiting: { Entry } = {} -- unlocks still to be shown
 local shown: Entry? = nil -- the one in the moment
@@ -204,8 +210,20 @@ local function fit(): number
 	return wide
 end
 
--- itemName: the reward to start at; without it the next item to earn.
-function LevelRewardsController.open(itemName: string?)
+local function showTab(new: string)
+	tab = new
+	local level = new == "Level"
+	for _, name in LEVEL_PARTS do canvas[name].Visible = level end
+	canvas.Preview.Visible = level and chosen ~= nil and chosen.tab ~= nil
+	canvas.Challenges.Visible = not level
+	for _, button in canvas.Bar.Tabs:GetChildren() do
+		if button:IsA("GuiButton") then button.Lit.Visible = button.Name == new end
+	end
+	if not level then ChallengesPage.draw() end
+end
+
+-- itemName: the reward to start at; without it the next item to earn. newTab: "Level" or "Challenges".
+function LevelRewardsController.open(itemName: string?, newTab: string?)
 	if not inLobby() or player:GetAttribute("Level") == nil then return end
 	build()
 	drawProgress()
@@ -213,10 +231,11 @@ function LevelRewardsController.open(itemName: string?)
 	local start = nextItem(player:GetAttribute("Level") :: number) or entries[#entries]
 	for _, entry in entries do if itemName and entry.item == itemName then start = entry end end
 	choose(start)
+	showTab(newTab or "Level")
 	local total, wide = row.CanvasSize.X.Scale, fit()
 	local at = (start.card.Position.X.Scale + start.card.Size.X.Scale / 2) * total - wide / 2 -- in canvases: the chosen one in the middle
 	row.CanvasPosition = Vector2.new(math.clamp(at, 0, math.max(total - wide, 0)) * canvas.AbsoluteSize.X, 0)
-	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = start.card end
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = if tab == "Level" then start.card else canvas.Bar.Tabs.Challenges end
 end
 
 local function preview()
@@ -303,6 +322,10 @@ local function render(dt: number)
 	UserInputService.MouseBehavior, UserInputService.MouseIconEnabled = Enum.MouseBehavior.Default, true
 	local stage = if mode == "Menu" then canvas else moment.Canvas
 	if mode == "Menu" and math.abs(stick) > 0.15 then row.CanvasPosition += Vector2.new(stick * STICK_SCROLL * canvas.AbsoluteSize.X * dt, 0) end
+	if mode == "Menu" then
+		canvas.Bar.Tabs.Challenges.Badge.Visible = PunchCardController.ready()
+		if tab == "Challenges" then ChallengesPage.render() end
+	end
 	if GuiService.ReducedMotionEnabled then return end
 	stage.Rays.Rotation = (stage.Rays.Rotation + SPIN * dt) % 360
 	stage.Picture.Position = homes[stage.Picture] + UDim2.fromScale(0, math.sin(os.clock() * SWAY_SPEED) * SWAY)
@@ -327,6 +350,9 @@ local function buildInput()
 	action("Close", Enum.InputActionType.Bool, { K.ButtonB }).Pressed:Connect(function()
 		if mode == "Moment" then showNext() else setMode("") end
 	end)
+	action("Tab", Enum.InputActionType.Bool, { K.ButtonL1, K.ButtonR1 }).Pressed:Connect(function()
+		if mode == "Menu" then showTab(if tab == "Level" then "Challenges" else "Level") end
+	end)
 	action("Scroll", Enum.InputActionType.Direction2D, { K.Thumbstick2 }).StateChanged:Connect(function(value: any) stick = value.X end)
 	menuInput.Parent = ReplicatedStorage
 end
@@ -342,6 +368,18 @@ function LevelRewardsController.start()
 	buildInput()
 	buttonFx(canvas.Bar.Back, LevelRewardsController.close)
 	buttonFx(canvas.Preview, preview)
+	for _, button in canvas.Bar.Tabs:GetChildren() do
+		if button:IsA("GuiButton") then button.Activated:Connect(function() showTab(button.Name) end) end
+	end
+	ChallengesPage.start(canvas:WaitForChild("Challenges"), gui.Templates, function(gun: string)
+		setMode("")
+		MasteryController.open(gun, function() LevelRewardsController.open(nil, "Challenges") end)
+	end)
+	-- What the page shows; the punch card draws itself every frame.
+	local function changed() if mode == "Menu" and tab == "Challenges" then ChallengesPage.draw() end end
+	for _, name in { "Bounties", "Medals", "EquippedRevolvers" } do player:GetAttributeChangedSignal(name):Connect(changed) end
+	for _, quest in Progress.Quests do player:GetAttributeChangedSignal("Quest_" .. quest.Id):Connect(changed) end
+	MasteryController.onChange = changed
 	buttonFx(moment.Canvas.Later, showNext)
 	buttonFx(moment.Canvas.Wear, function()
 		if shown then Remotes.get("Equip"):FireServer(shown.tab, shown.item) end

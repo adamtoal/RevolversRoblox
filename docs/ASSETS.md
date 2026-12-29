@@ -114,7 +114,7 @@ Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/Ma
   Without them the card shows a plain sunset and the map's own name.
 
 ## Lobby HUD: `StarterGui.Hud`, `StarterGui.HudMessage`
-Driven by `HudController`. `Root` holds the blocks `Money`, `Next`, `Quests`, `Daily`, `Bounties` and `Medals` (buttons), `PlayRow` (`Play`, `Face`, `Invite`) and `Bar` (one button per menu,
+Driven by `HudController`. `Root` holds the blocks `Money`, `Next`, `Quests`, `PlayRow` (`Play`, `Face`, `Invite`) and `Bar` (one button per menu,
 each with `Icon`, `Label`, `Badge`). Every block has the attributes `DesignSize` and `DesignPosition` (what the code uses: change these, not Size and Position),
 and optionally `PhonePosition`. `Templates.Quest` is one quest row; attributes on `Templates` with a quest's Id are its picture.
 `HudMessage.Pill`: short messages, above every menu. Settings and Shop in the top bar use the pictures of the same buttons in `Bar`.
@@ -247,7 +247,10 @@ Every model in `Assets.Revolvers` has the attribute `CharmAt` (Vector3): x and y
 
 ## Daily punch card: `StarterGui.PunchCard`
 Driven by `PunchCardController`. `Templates.Day` (attribute `Step`: to the next one across and down, parts of the board) is copied for days 1 to 6, `Templates.Last` is day 7. Attributes `Stars` and `Case` on `Templates` are the pictures.
-Its HUD button is still called `Hud.Root.Daily`.
+Opened from nowhere now: the Challenges tab replaced it.
+
+## Challenges tab: `StarterGui.LevelRewards.Menu.Canvas.Challenges`
+Panels `Mastery`, `Quests` (`Tabs.Daily`, `Tabs.Weekly`; `Inner.Daily`, `Inner.Weekly` with the posters), `Medals`, `Punch`, each with `Inner`. Templates in `LevelRewards.Templates`: `Charm`, `Quest` (attribute `Step`), `Medal`, `Punch` (`Day`, `Last`). `Ui/ChallengesPage` fills them; the full-size screens' controllers draw both copies.
 
 ## Medal case: `StarterGui.MedalCase`
 Driven by `MedalCaseController`. `Canvas.Board`: `Found`, `Close`, `Info.Label`; `Templates.Medal` (`Icon`, `Count`) is copied for each medal in `Config/Medals.List`,

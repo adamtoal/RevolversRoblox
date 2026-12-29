@@ -30,9 +30,12 @@ local BREATHE, BREATHE_SPEED = 0.05, 4 -- the reward of today grows and shrinks 
 local PunchCardController = {}
 
 local player = Players.LocalPlayer
-local gui: any, board: any
+type Card = { days: { any }, info: any, idle: string? } -- idle: what info says while today's punch waits; nil = which reward it gives
+
+local gui: any
 local open: () -> boolean
-local days: { any } = {}
+local own: Card -- of the full-size screen
+local cards: { Card } = {} -- the full-size one and the one on the Challenges page
 local asking = false
 local told, toldAt = "", -math.huge
 
@@ -58,21 +61,23 @@ local function punched(): number
 	return if punches >= #CARD and PunchCardController.ready() then 0 else punches
 end
 
-local function draw()
+function PunchCardController.draw()
 	local done, ready = punched(), PunchCardController.ready()
 	local breath = if GuiService.ReducedMotionEnabled then 0 else BREATHE * math.sin(os.clock() * BREATHE_SPEED)
-	for i, day in days do
-		local now = ready and i == done + 1
-		day.Now.Enabled, day.Other.Enabled = now, not now
-		day.Ring.Visible, day.Check.Visible = now, i <= done
-		day.Icon.UIScale.Scale = if now then 1 + breath else 1
+	for _, card in cards do
+		for i, day in card.days do
+			local now = ready and i == done + 1
+			day.Now.Enabled, day.Other.Enabled = now, not now
+			day.Ring.Visible, day.Check.Visible = now, i <= done
+			day.Icon.UIScale.Scale = if now then 1 + breath else 1
+		end
+		card.info.Text = if os.clock() - toldAt < TELL_TIME then told
+			elseif ready then card.idle or `Punch day {done + 1} to get <font color="#ffd658">{rewardText(CARD[done + 1])}</font>`
+			else `Next punch in <font color="#ffd658">{PunchCardController.timeLeft()}</font>`
 	end
-	board.Info.Label.Text = if os.clock() - toldAt < TELL_TIME then told
-		elseif ready then `Punch day {done + 1} to get <font color="#ffd658">{rewardText(CARD[done + 1])}</font>`
-		else `Next punch in <font color="#ffd658">{PunchCardController.timeLeft()}</font>`
 end
 
-local function press(i: number)
+local function press(i: number, day: any)
 	if asking or not PunchCardController.ready() or i ~= punched() + 1 then return end
 	asking = true
 	Remotes.get("PunchCard"):FireServer()
@@ -86,10 +91,9 @@ local function press(i: number)
 	end
 	local reward = CARD[i]
 	told = `You got <font color="#ffd658">{rewardText(reward)}</font>!{if reward.Cases then ` Open {if reward.Cases == 1 then "it" else "them"} in Cases` else ""}`
-	draw()
+	PunchCardController.draw()
 	CaseSounds.play("Tab")
 	if GuiService.ReducedMotionEnabled then return end
-	local day = days[i]
 	day.Check.UIScale.Scale = STAMP_FROM
 	TweenService:Create(day.Check.UIScale, STAMP, { Scale = 1 }):Play()
 	TweenService:Create(day.UIScale, BUMP, { Scale = 0.95 }):Play()
@@ -98,12 +102,13 @@ end
 function PunchCardController.open()
 	if player:GetAttribute("PunchDay") == nil or not open() then return end
 	toldAt = -math.huge
-	if GuiService.SelectedObject then GuiService.SelectedObject = days[math.min(punched() + 1, #CARD)] end
-	draw()
+	if GuiService.SelectedObject then GuiService.SelectedObject = own.days[math.min(punched() + 1, #CARD)] end
+	PunchCardController.draw()
 end
 
-local function build()
-	local templates = gui.Templates
+-- Puts the seven days on a board; from then on they are drawn and can be punched there too.
+function PunchCardController.attach(board: any, templates: any, info: any, idle: string?): Card
+	local card: Card = { days = {}, info = info, idle = idle }
 	local step = templates.Day:GetAttribute("Step") :: Vector2
 	for i, reward in CARD do
 		local day = (if i == #CARD then templates.Last else templates.Day):Clone()
@@ -111,19 +116,21 @@ local function build()
 		if i < #CARD then day.Position += UDim2.fromScale((i - 1) % 3 * step.X, (i - 1) // 3 * step.Y) end
 		day.Title.Text, day.Reward.Text = `Day {i}`, rewardText(reward)
 		day.Icon.Image = if reward.Stars then templates:GetAttribute("Stars") else templates:GetAttribute("Case")
-		day.Activated:Connect(function() press(i) end)
+		day.Activated:Connect(function() press(i, day) end)
 		day.Parent = board
-		days[i] = day
+		card.days[i] = day
 	end
+	table.insert(cards, card)
+	return card
 end
 
 function PunchCardController.start()
 	gui = player:WaitForChild("PlayerGui"):WaitForChild("PunchCard")
-	board = gui:WaitForChild("Canvas"):WaitForChild("Board")
+	local board = gui:WaitForChild("Canvas"):WaitForChild("Board")
 	gui:WaitForChild("Templates"):WaitForChild("Last")
-	build()
+	own = PunchCardController.attach(board, gui.Templates, board.Info.Label)
 	local close
-	open, close = lobbyScreen(gui, days[1], draw)
+	open, close = lobbyScreen(gui, own.days[1], PunchCardController.draw)
 	buttonFx(board.Close, close)
 end
 

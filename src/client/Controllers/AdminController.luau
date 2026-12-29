@@ -17,7 +17,7 @@ local CaseController = require(script.Parent:WaitForChild("CaseController") :: M
 
 local STAR = "rbxassetid://71979648450119"
 local KEY = Enum.KeyCode.P -- also opens it: in first person the mouse is locked and can't reach the top bar
-local ORDER = 3 -- after Settings and Shop
+local ORDER = 4 -- after Settings, Shop and Challenges
 local SURE_TIME = 3 -- seconds to press again
 local SAID_TIME = 1.2 -- seconds a button shows what it did
 
