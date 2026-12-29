@@ -6,15 +6,22 @@ Running list, kept by adamtoal's Claude since 2026-12-22. It becomes one prompt 
 Both sides' code is on GitHub since 2026-12-22.
 adamtoal does all UI and its code, including the crosshair, and the whole case system, server code included (docs/CASES.md). Everything else here is for vrzxc.
 
-## Paused: finish the gun skins (2026-12-29)
-Goal: 20 guns per case, all fitting its theme, each gun in one case only. Frostbite and Hellfire are full. About 49 guns left:
+## In progress: the last 49 gun skins (user, 2026-12-29)
+Goal: 20 guns per case, all fitting its theme, each gun in one case only. Frostbite and Hellfire are full.
+User: make them all in one go, then one collage of every skin. High quality, professional, sleek, satisfying to play with.
+**Picking up after a break: a gun is made when `Assets/Guns/<Name>.blend` and `Assets/Renders/guns/<Name>_hero.png` exist and its picture was looked at (ticked here).**
+Scripts: `Assets/guns_design15.py` (wraps, on pictures from `guns_art15.py`), `guns_design16.py` onwards (modelled). (w) = wrap on the Classic.
 
-- [ ] Mythic: 4 more (has 16). Next up.
-- [ ] Outlaw: 13 more. Keeps Longhorn, Prospector, TinStar, Barbwire, QueenBee, Sideshow, Twister.
-- [ ] High Roller: 16 more. Keeps Overcharge, Ragtime, HighRoller, Timekeeper.
-- [ ] Mirage: 16 more. Keeps PricklyPear, Singularity, Sidewinder, HighNoon.
+- [x] Mythic, 4: Koi (w), Porcelain (w), Morpho (w), Cathedral (w)
+- [x] Outlaw, 13. Common: Wanted (w), Bandana (w), Denim (w), Lasso. Rare: Cowhide (w), BankJob, Jailbreak, Banjo, Windmill. Epic: Raccoon, Stagecoach, Vulture. Legendary: Gatling.
+- [x] High Roller, 16. Rare: BigMoney (w), Tuxedo (w), BigCat (w), Pearls, Vinyl, Trophy, Typewriter, BoxOffice. Epic: Disco, TopHat, Jazz, Chandelier, ArtDeco (w), Brilliant (w). Legendary: CrownJewels, Peacock.
+- [x] Mirage, 16. Rare: Oasis (w), Dunes (w), MagicCarpet (w), Mosaic (w), Caravan, Fossil, Hourglass, Fennec. Epic: Genie, Scorpion, Scarab, Chameleon, Kaleidoscope (w), Stargazer. Legendary: Pharaoh, Sandworm.
+- [x] Collage of every skin, by case: `Assets/Renders/guns/All skins.jpg` (`Assets/guns_collage.py`)
+- [x] User approved all 49 designs and one case per gun (2026-12-29).
+- [ ] Per case, Mythic first: moving layers, shots (Mythics also kill scenes), show the user, upload (needs the user's OK), Studio, `Config/Cases`. Trim guns well over 20,000 triangles before export.
+  - Mythic: menu pictures, sliding layers and shot pictures made (`guns_pictures15.py`), moving preview `Assets/Renders/guns/Mythic effects preview.html`. 20 pictures uploaded (ids in `Assets/mythic2_ids.txt`), four guns and `SkinFx` modules built in Studio, sizes toned down and checked on dummies, all four in the Mythic case (20 guns, 2026-12-29). Still: the user fires them in a real match.
 
-The "keeps" lists are a proposal, not decided: these guns are still shared between cases today. Kill scenes only on Mythics.
+Each case keeps (proposal, the guns are still shared today): Outlaw Longhorn, Prospector, TinStar, Barbwire, QueenBee, Sideshow, Twister; High Roller Overcharge, Ragtime, HighRoller, Timekeeper; Mirage PricklyPear, Singularity, Sidewinder, HighNoon. Kill scenes only on Mythics.
 
 ## Added by adamtoal
 

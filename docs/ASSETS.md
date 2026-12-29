@@ -41,8 +41,8 @@ Each skin is a Model. The first one is `Base`.
 - Its armour plates are in `Effects.Skins.Rift`, moved by `SkinFx.Rift`. Keep the part names.
 
 ### Wraps
-`Supernova`, `Meltdown`, `Prism`, `Stormcaller`, `Toxic`, `Glitch`, `Blackout`, `Whiteout`, `Leviathan`, `Wyrm`, `Aurora`, `Quicksilver`, `Phantom`, `Sundown`, `Toon`, `Blossom`, `ThinIce`, `Frostfire`, `Knitwear`, `Waddle`, `JackFrost`, `FairyLights`, `HotRod`, `EvilEye`: `Base`'s own meshes with a new surface.
-- The pictures in the shots of Leviathan to Blossom are listed in `Effects.SkinFx.Pics`.
+`Supernova`, `Meltdown`, `Prism`, `Stormcaller`, `Toxic`, `Glitch`, `Blackout`, `Whiteout`, `Leviathan`, `Wyrm`, `Aurora`, `Quicksilver`, `Phantom`, `Sundown`, `Toon`, `Blossom`, `Koi`, `Porcelain`, `Morpho`, `Cathedral`, `ThinIce`, `Frostfire`, `Knitwear`, `Waddle`, `JackFrost`, `FairyLights`, `HotRod`, `EvilEye`: `Base`'s own meshes with a new surface.
+- The pictures in the shots of Leviathan to Blossom and Koi to Cathedral are listed in `Effects.SkinFx.Pics`.
 - Each visible part has a SurfaceAppearance `Wrap` (glows through `EmissiveStrength`) and Textures `Flow`, one for each side, that slide over it. Keep those names: `SkinFx.Wrap` moves them.
 - `Flow` must be a Texture, not a Decal (only Textures repeat). Its saved offsets line the parts up with each other.
 - A part's Textures don't hide with `LocalTransparencyModifier`; `SkinFx.Wrap` copies it to them, for your own gun in first person.

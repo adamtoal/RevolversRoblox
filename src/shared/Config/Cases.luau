@@ -51,10 +51,10 @@ return table.freeze({
 			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "HighNoon", "PricklyPear", "Sidewinder", "Ragtime", "Twister", "Timekeeper" }),
 			Price = table.freeze({ Stars = 4000, Robux = 249, Product = 3752483575 }),
 		}),
-		Mythic = table.freeze({ -- only Mythics, each 1 in 16 (adamtoal 2026-12-29)
+		Mythic = table.freeze({ -- only Mythics, each 1 in 20 (adamtoal 2026-12-29)
 			DisplayName = "Mythic", Order = 0, Model = "Mythic", Duplicate = 2000,
 			Odds = table.freeze({ Mythic = 100 }) :: { [string]: number },
-			Skins = table.freeze({ "Supernova", "Meltdown", "Prism", "Stormcaller", "Toxic", "Glitch", "Blackout", "Whiteout", "Leviathan", "Wyrm", "Aurora", "Quicksilver", "Phantom", "Sundown", "Toon", "Blossom" }),
+			Skins = table.freeze({ "Supernova", "Meltdown", "Prism", "Stormcaller", "Toxic", "Glitch", "Blackout", "Whiteout", "Leviathan", "Wyrm", "Aurora", "Quicksilver", "Phantom", "Sundown", "Toon", "Blossom", "Koi", "Porcelain", "Morpho", "Cathedral" }),
 			Price = table.freeze({ Stars = 25000, Robux = 499, Product = 3754884689 }),
 		}),
 	}) :: { [string]: { DisplayName: string, Order: number, Model: string, Odds: { [string]: number }, Skins: { string }, Duplicate: number?, Price: { Stars: number, Robux: number, Product: number } } },
