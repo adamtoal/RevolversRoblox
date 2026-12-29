@@ -136,3 +136,4 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - Shared ability cooldown: 2.5-3 s in the brief vs a faster roll. Test both.
 - (TDM: tie at timeout = Draw, minimum 2 players with one per team, decided 2026-12-22.)
 - (Decided 2026-12-22: Milestone 3 runs the lobby and the match on one server; separate match places can come later.)
+- 2026-12-29: Loading screen sounds, picked by ear by the user: relay click per bullet, ratchet wrench for the spin, gun bolt + cloth as it opens. In `src/first/Config.Sounds`; they follow the Effects volume.

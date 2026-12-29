@@ -8,6 +8,8 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Downloads = require(script.Parent:WaitForChild("Downloads") :: ModuleScript) :: any
 local Config = require(script.Parent:WaitForChild("Config") :: ModuleScript) :: any
@@ -43,6 +45,9 @@ local fadeIn = 0
 local readyAt: number? = nil
 local readyTurn = 0 -- how far the cylinder had turned by then
 local readyFill: { number } = {} -- and how far in each bullet was
+local sounds: { [string]: { sound: Sound, clip: any, fade: Tween? } } = {}
+local heard = 0 -- how many of the sounds of this round, or of the ending, have been played
+local clicked = 0 -- how many of the bullets that go in at the ending have clicked
 local step: RBXScriptConnection? = nil
 local lastFact = 0
 
@@ -72,8 +77,34 @@ local function fade(list: { Part }, show: number)
 	for _, part in list do part.object[part.property] = 1 - (1 - part.from) * show end
 end
 
+-- One Sound per name, so it cuts itself off instead of piling up. SoundController puts them under the Effects volume.
+local function play(name: string)
+	local it = sounds[name]
+	if not it.sound.IsLoaded then return end
+	if it.fade then it.fade:Cancel() end
+	it.sound:Stop() -- it would not start over while it is still playing
+	it.sound.Volume = it.clip.Volume
+	it.sound.PlaybackSpeed = it.clip.Speed * (if name == "Bullet" then 0.96 + 0.08 * math.random() else 1)
+	it.sound:Play()
+	it.sound.TimePosition = it.clip.From
+	local fading = TweenService:Create(it.sound, TweenInfo.new(it.clip.Fade, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, it.clip.Hold), { Volume = 0 })
+	it.fade = fading
+	fading:Play()
+end
+
+-- Plays `names[heard + 1]` and on, up to `count`; of several at once only the last.
+local function playUpTo(count: number, names: { string })
+	if count > heard then play(names[count]) end
+	heard = count
+end
+
 local function setUp()
 	if gui then return end
+	for name, clip in Config.Sounds do
+		local sound = Instance.new("Sound")
+		sound.Name, sound.SoundId, sound.Parent = "Loading" .. name, `rbxassetid://{clip.Id}`, SoundService
+		sounds[name] = { sound = sound, clip = clip }
+	end
 	gui = ReplicatedFirst:WaitForChild("LoadingScreen")
 	canvas = gui:WaitForChild("Canvas")
 	zoom, text = canvas:WaitForChild("Zoom"), canvas:WaitForChild("Text")
@@ -144,23 +175,35 @@ local function waiting(t: number): (number, { number }, number)
 	return SPEED * t + 360 * smooth(clamp((t - FILLED) / SPIN)), fill, bump
 end
 
+local WAITING_SOUNDS = { "Bullet", "Bullet", "Bullet", "Bullet", "Bullet", "Bullet", "Spin" }
+local ENDING_SOUNDS = { "Spin", "Lock", "Open" }
+
 local function draw(frame: number)
 	local moved = if hasLogo(frame) then math.min(frame, Config.LongestStep) else 0
 	clock += moved
 	local turn, fill, bump = waiting(clock)
 	local glow, burstAt, opening = bump * 3, 0, 0
-	if readyAt and clock > readyAt then
+	if not (readyAt and clock > readyAt) then
+		local t = clock % LOOP
+		playUpTo(if t >= FILLED then BULLETS + 1 else math.clamp(math.floor(t / Config.BulletTime + 0.5), 0, BULLETS), WAITING_SOUNDS)
+	else
 		local since = clock - readyAt
+		playUpTo(if since >= OPEN then 3 elseif since >= LOCK then 2 else 1, ENDING_SOUNDS)
 		local spin = clamp(since / LOCK)
 		-- From the speed it had to a standstill with a hole on top, one turn further.
 		local rest = (math.ceil(readyTurn / HOLE) * HOLE + 360) - readyTurn
 		turn = readyTurn + (spin ^ 3 - 2 * spin ^ 2 + spin) * SPEED * LOCK + smooth(spin) * rest
-		local missing = 0
+		local missing, landed = 0, 0
 		for i = 1, BULLETS do
 			local had = readyFill[i]
 			fill[i] = math.max(had, clamp((since - missing * Config.FillStep) / Config.FillTime))
-			if had < 1 then missing += 1 end
+			if had < 1 then
+				missing += 1
+				if fill[i] >= 1 then landed += 1 end
+			end
 		end
+		if landed > clicked then play("Bullet") end
+		clicked = landed
 		glow, burstAt, opening = spin, clamp((since - LOCK) / Config.BurstTime), clamp((since - OPEN) / Config.OpenTime)
 		bump = if since > LOCK then 0.26 * math.exp(-(since - LOCK) * 9) else -0.08 * smooth(spin)
 		canvas.Flash.BackgroundTransparency = if since > LOCK then 0.65 + 0.35 * clamp((since - LOCK) / 0.16) else 1
@@ -217,7 +260,7 @@ function LoadingScreen.show(kind: "Join" | "Match" | "Lobby", about: About?): nu
 	ticket += 1
 	readyAt = nil
 	fadeIn = if kind == "Join" or gui.Enabled then 0 else Config.FadeIn
-	clock, lastTurn = 0, 0
+	clock, lastTurn, heard = 0, 0, 0
 	local picture, match = zoom.Picture, kind == "Match"
 	zoom.Join.Visible, picture.Visible, text.Map.Visible = kind == "Join", kind ~= "Join", match
 	picture.Image = if match then about and about.picture or "" else picture:GetAttribute("Saloon")
@@ -249,6 +292,7 @@ function LoadingScreen.finish(shown: number)
 	-- Never before the game is covered: what it hides happens now.
 	readyAt = math.max(clock, fadeIn)
 	readyTurn, readyFill = waiting(readyAt :: number)
+	heard, clicked = 0, 0
 	local center = (cylinder.AbsolutePosition + cylinder.AbsoluteSize / 2 - canvas.AbsolutePosition) / canvas.AbsoluteSize
 	zoom.AnchorPoint, zoom.Position = center, UDim2.fromScale(center.X, center.Y)
 end

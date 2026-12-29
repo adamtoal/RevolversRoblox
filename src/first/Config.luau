@@ -29,6 +29,14 @@ return table.freeze({
 	OpenZoom = 6, -- times bigger at the end
 	BurstTime = 0.42,
 
+	-- Real recordings (Pro Sound Effects, Creator Store). From: where in it it starts; Hold: seconds at full volume; Fade: to silence after that.
+	Sounds = table.freeze({
+		Bullet = { Id = 9118146845, From = 0, Hold = 0.06, Fade = 0.06, Volume = 0.2, Speed = 1 }, -- a bullet goes in: a relay click
+		Spin = { Id = 9118048125, From = 0, Hold = 0.45, Fade = 0.35, Volume = 0.12, Speed = 1.15 }, -- the fast turn, and the last one: a ratchet wrench
+		Lock = { Id = 9116357355, From = 0.09, Hold = 0.3, Fade = 0.2, Volume = 0.24, Speed = 1 }, -- it locks with the burst: a gun bolt
+		Open = { Id = 9113842150, From = 0.85, Hold = 0.35, Fade = 0.35, Volume = 0.5, Speed = 1 }, -- you go in through it: cloth
+	}),
+
 	FactColor = "ffd658",
 	-- One is picked each time, never the same twice in a row. *Stars* round the words to colour. Keep them true.
 	Facts = table.freeze({
