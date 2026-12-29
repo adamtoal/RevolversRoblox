@@ -516,10 +516,10 @@ local SHOW: { [string]: (Prize) -> () } = {
 		end)
 		burst(p, 0.5, 0.45, 16, "star", colors, 60, 300, 0, 6.3, 0, 1.2)
 	end,
-	HighRoller = function(p) -- tossed like a coin, turns over and lands in a burst of cards
+	HighRoller = function(p) -- tossed up, rocks a little and lands in a burst of cards
 		go(1.5, function(u)
 			p.y = -0.1 * math.sin(clamp01(u) * math.pi)
-			p.wide = math.max(0.05, math.abs(math.cos(smooth(u) * math.pi * 2)))
+			p.turn = 6 * math.sin(clamp01(u) * math.pi * 2)
 		end)
 		burst(p, 0.5, 0.72, 20, "card", { WHITE }, 280, 700, -3, -0.14, 800)
 		go(0.25, function(u) p.wide, p.tall = 1 + 0.03 * (1 - u), 1 - 0.03 * (1 - u) end)
@@ -582,7 +582,7 @@ function ShopArt.stepPrize(p: Prize, t: number, lean: Vector2, shows: boolean)
 		end)
 	end
 	local x, y, turn, size = IDLE[p.case](if shows then t else 0)
-	if p.busy then x, y, turn, size = x * 0.3, y * 0.3, if p.case == "HighRoller" then 0 else turn * 0.3, 1 end
+	if p.busy then x, y, turn, size = x * 0.3, y * 0.3, if p.case == "HighRoller" then turn else turn * 0.3, 1 end
 	local case = p.frame.Case
 	case.Position = UDim2.fromScale(0.5 + x + p.x - lean.X * 0.02, 0.5 + y + p.y - lean.Y * 0.016)
 	case.Size, case.Rotation = UDim2.fromScale(size * p.wide, size * p.tall), turn + p.turn
