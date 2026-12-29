@@ -20,6 +20,7 @@ local LIGHT: { [string]: { Color3 } } = { -- light, deep, sparkles
 	Hellfire = { Color3.fromHex("ff9a3a"), Color3.fromHex("c22a08"), Color3.fromHex("ffb040") },
 	Frostbite = { Color3.fromHex("b4f2ff"), Color3.fromHex("1f7fd8"), Color3.fromHex("dcfaff") },
 	Mirage = { Color3.fromHex("ffa8f4"), Color3.fromHex("8a3be0"), Color3.fromHex("ffffff") },
+	Mythic = { Color3.fromHex("ffd2f8"), Color3.fromHex("5a28c0"), Color3.fromHex("ffffff") },
 }
 
 -- Everything the controller animates. height: studs above its place. open, dive, through: 0..1.
@@ -184,6 +185,35 @@ local dress: { [string]: (BasePart) -> () } = {
 		turning("Ring1", function(t) return tiltA * CFrame.Angles(0, t * 1.3, 0) * tiltA:Inverse() end)
 		turning("Ring2", function(t) return tiltB * CFrame.Angles(0, -t * 1.3, 0) * tiltB:Inverse() end)
 		turning("Gem", function(t) return CFrame.new(0, 0, -0.05 * math.sin(t * 3)) end)
+	end,
+	Mythic = function(air: BasePart)
+		local e = emitter(air, SPARK, ColorSequence.new(Color3.fromHex("ffd0f8"), Color3.fromHex("a8f4ff")), 0.2, 2.4, 10)
+		e.Speed, e.EmissionDirection = NumberRange.new(0.1, 0.4), Enum.NormalId.Top
+		for i, piece in pieces do -- the crystals float; as it opens they are pulled in and then thrown out
+			if piece.group:sub(1, 5) ~= "Shard" then continue end
+			table.insert(loose, piece.part)
+			turning(piece.group, function(t)
+				local open = math.clamp(CaseBox.pose.open, 0, 1)
+				local pull, out = math.min(open / 0.3, 1), math.max(0, open - 0.3) / 0.7
+				local far = 1 - 0.14 * pull * pull * (3 - 2 * pull) + 1.5 * (1 - (1 - out) ^ 3)
+				return CFrame.new(piece.hinge * (far - 1) + Vector3.new(0.06 * math.sin(t * 0.9 + i * 1.7), 0.13 * math.sin(t * 1.3 + i * 2.4), 0))
+					* CFrame.Angles(0.35 * math.sin(t * 0.8 + i), t * 0.9 + i + open * 5, 0.2 * math.sin(t * 1.1 + i * 2))
+			end)
+		end
+		turning("Emblem", function()
+			local u = math.clamp(CaseBox.pose.open / 0.5, 0, 1)
+			return CFrame.Angles(0, 0, math.pi * u * u * (3 - 2 * u))
+		end)
+		extras[#extras + 1] = function(t: number)
+			local open = math.clamp(CaseBox.pose.open * 2, 0, 1)
+			for i, piece in pieces do
+				local skin = piece.part:FindFirstChildOfClass("SurfaceAppearance")
+				if skin then skin.EmissiveStrength = 1.25 + 0.3 * math.sin(t * 2.2 + i * 0.7) + 0.9 * open end
+				for _, flow in piece.part:GetChildren() do
+					if flow:IsA("Texture") then flow.OffsetStudsU, flow.OffsetStudsV = t * 0.22, t * 0.12 end
+				end
+			end
+		end
 	end,
 }
 

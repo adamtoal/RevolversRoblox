@@ -33,6 +33,13 @@ Each skin is a Model. The first one is `Base`.
 - Reload animations fit themselves to `Config.Combat.FireCooldown`, so that module and name must stay where they are.
 - Visual only: same muzzle, fire rate and hit checks as `Base`.
 
+### Wraps
+`Supernova`, `Meltdown`, `Prism`, `Stormcaller`, `Toxic`, `Glitch`, `Blackout`, `Whiteout`: `Base`'s own meshes with a new surface.
+- Each visible part has a SurfaceAppearance `Wrap` (glows through `EmissiveStrength`) and Textures `Flow`, one for each side, that slide over it. Keep those names: `SkinFx.Wrap` moves them.
+- `Flow` must be a Texture, not a Decal (only Textures repeat). Its saved offsets line the parts up with each other.
+- A part's Textures don't hide with `LocalTransparencyModifier`; `SkinFx.Wrap` copies it to them, for your own gun in first person.
+- Made by `Assets/guns_design6.py` (`bake`, `tile`); a new wrap needs a gun picture, a repeating picture and an icon, no mesh.
+
 ## Animations
 R15, uploaded under adamtoal's account because it owns the game.
 IDs will go in one shared config module that vrzxc sets up.

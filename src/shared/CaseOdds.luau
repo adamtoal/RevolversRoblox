@@ -18,6 +18,11 @@ function CaseOdds.rarity(skin: string): string?
 	return if type(rarity) == "string" then rarity else nil
 end
 
+-- Stars paid when this case gives a skin the player already has.
+function CaseOdds.duplicateStars(caseId: string, rarity: string): number
+	return Cases.Cases[caseId].Duplicate or Cases.DuplicateStars[rarity] or 0
+end
+
 -- What this case can give, adding up to 1.
 function CaseOdds.chances(caseId: string): { Chance }
 	local case = Cases.Cases[caseId]

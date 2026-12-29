@@ -86,6 +86,8 @@ local function flicker(s: Scene, light: any, t: number, x: number, y: number, si
 	light.ImageTransparency = 0.5 + 0.12 * math.sin(t * 7 + x * 9) + 0.07 * math.sin(t * 11.3)
 end
 
+local PRISM = { "ff7ae0", "6adcff", "ffe06a", "b08aff", "8affc8" }
+
 -- The big movers of each theme: made once, then placed every frame.
 local BUILD: { [string]: (Scene) -> () } = {
 	Hellfire = function(s)
@@ -101,6 +103,12 @@ local BUILD: { [string]: (Scene) -> () } = {
 		s.move.heat = sprite(s.front, GLOW, H("ff6e14"))
 	end,
 	Mirage = function(s) for i, color in { "7affe8", "fff0a0", "ff9ae8" } do s.move[i] = sprite(s.back, GLOW, H(color)) end end,
+	Mythic = function(s) -- light turning behind the case
+		for i = 1, 10 do
+			s.move[i] = sprite(s.back, BEAM, H(PRISM[i % #PRISM + 1]))
+			s.move[i].ImageTransparency = 0.55
+		end
+	end,
 	Frostbite = function(s) for i, color in { "5affc0", "7ae0ff", "5affc0" } do s.move[i] = sprite(s.back, GLOW, H(color)) end end,
 	HighRoller = function(s)
 		for i = 1, 3 do
@@ -202,6 +210,14 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 		at(s, s.move.heat, s.w / 2, s.h * 1.06, s.w * 1.5, s.h * 0.62)
 	end,
 	Mirage = function(s, t) aurora(s, t, 0.62) end,
+	Mythic = function(s, t)
+		for i = 1, 10 do
+			local turn = i * 36 + t * 9
+			local a, long = math.rad(turn), s.w * 0.62
+			at(s, s.move[i], s.w * 0.7 - math.sin(a) * long / 2, s.h * 0.48 + math.cos(a) * long / 2, long * (0.2 + 0.05 * math.sin(t + i * 2)), long)
+			s.move[i].Rotation = turn
+		end
+	end,
 	Frostbite = function(s, t) aurora(s, t * 0.7, 0.5) end,
 	HighRoller = function(s, t)
 		for i, spot in { { 0.12, 0, -32 }, { 0.5, 2, 6 }, { 0.9, 4, 29 } } do
@@ -481,6 +497,22 @@ local SHOW: { [string]: (Prize) -> () } = {
 		burst(p, 0.5, 0.5, 22, "star", { WHITE, H("ffd0ff"), H("a8fff0") }, 120, 480, 0, 6.3, 0)
 		go(0.5, function(u) p.wide, p.tall = 1 + 0.09 * math.sin(u * math.pi), 1 + 0.09 * math.sin(u * math.pi) end)
 	end,
+	Mythic = function(p) -- breathes in, bursts into crystals, and settles with a ring of stars
+		local colors = {}
+		for i, hex in PRISM do colors[i] = H(hex) end
+		go(0.8, function(u)
+			local k = smooth(u)
+			p.wide, p.tall, p.turn = 1 - 0.1 * k, 1 - 0.1 * k, math.sin(u * 44) * 1.6 * u
+		end)
+		p.turn = 0
+		burst(p, 0.5, 0.5, 34, "shard", colors, 260, 820, 0, 6.3, 260)
+		burst(p, 0.5, 0.5, 18, "star", { WHITE }, 120, 520, 0, 6.3, 0)
+		go(0.7, function(u)
+			local k = math.sin(u * math.pi) * (1 - u * 0.4)
+			p.wide, p.tall, p.y = 0.9 + 0.1 * smooth(math.min(1, u * 3)) + 0.14 * k, 0.9 + 0.1 * smooth(math.min(1, u * 3)) + 0.14 * k, -0.05 * k
+		end)
+		burst(p, 0.5, 0.45, 16, "star", colors, 60, 300, 0, 6.3, 0, 1.2)
+	end,
 	HighRoller = function(p) -- tossed like a coin, turns over and lands in a burst of cards
 		go(1.5, function(u)
 			p.y = -0.1 * math.sin(clamp01(u) * math.pi)
@@ -525,6 +557,7 @@ local SHOW: { [string]: (Prize) -> () } = {
 -- x, y, turn, size while nothing special happens; every theme moves in its own way.
 local IDLE: { [string]: (number) -> (number, number, number, number) } = {
 	Hellfire = function(t) return 0, -0.006 * math.sin(t * 5.7), 0, 1 + 0.011 * math.sin(t * 5.7) end,
+	Mythic = function(t) return 0, 0.02 * math.sin(t * 1.3), 1.2 * math.sin(t * 0.8), 1 + 0.012 * math.sin(t * 1.3) end,
 	Mirage = function(t) return 0.022 * math.sin(t * 0.9), -0.022 * math.cos(t * 0.9), 3 * math.sin(t * 0.9), 1 end,
 	HighRoller = function(t) return 0, 0, 5 * math.sin(t * 2.1), 1 end,
 	Outlaw = function(t)

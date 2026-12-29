@@ -17,6 +17,7 @@ return table.freeze({
 	-- Model: its look, in ReplicatedStorage.Assets.Cases (the menu's picture and colours are attributes on it).
 	-- Odds: chance of each rarity. Any total works; a rarity without a skin left to win is skipped and the others
 	--   share its part. Skins of the same rarity are equally likely.
+	-- Duplicate: Stars for a skin the player already has, instead of DuplicateStars.
 	-- Price: buys one case. Product: the developer product that charges the Robux price (0 = not made yet, see Shared/Products).
 	-- PLACEHOLDERS: every name, odd and price. Contents: approved by adamtoal 2026-12-25.
 	Cases = table.freeze({
@@ -50,5 +51,11 @@ return table.freeze({
 			Skins = table.freeze({ "Overcharge", "Singularity", "HighRoller", "HighNoon", "PricklyPear", "Sidewinder", "Ragtime", "Twister", "Timekeeper" }),
 			Price = table.freeze({ Stars = 4000, Robux = 249, Product = 3752483575 }),
 		}),
-	}) :: { [string]: { DisplayName: string, Order: number, Model: string, Odds: { [string]: number }, Skins: { string }, Price: { Stars: number, Robux: number, Product: number } } },
+		Mythic = table.freeze({ -- only Mythics, each 1 in 8 (adamtoal 2026-12-28)
+			DisplayName = "Mythic", Order = 0, Model = "Mythic", Duplicate = 2000,
+			Odds = table.freeze({ Mythic = 100 }) :: { [string]: number },
+			Skins = table.freeze({ "Supernova", "Meltdown", "Prism", "Stormcaller", "Toxic", "Glitch", "Blackout", "Whiteout" }),
+			Price = table.freeze({ Stars = 25000, Robux = 499, Product = 3754884689 }),
+		}),
+	}) :: { [string]: { DisplayName: string, Order: number, Model: string, Odds: { [string]: number }, Skins: { string }, Duplicate: number?, Price: { Stars: number, Robux: number, Product: number } } },
 })

@@ -20,8 +20,8 @@ reward reveal, final testing) passed solo on 2026-12-23; a real controller, a re
 | Every sound but the gunshots | `src/client/Ui/CaseSounds.luau` |
 | The look of the screen | `StarterGui.Cases` (Studio only) |
 
-To add a case, add an entry to `Config/Cases`; `Model` names its look. Models made so far: Outlaw, HighRoller, Hellfire, Frostbite, Mirage
-(names, odds, prices and the contents of all but Outlaw are stand-ins). A new model also needs its colours in `LIGHT` and its effects in `dress`, both in `CaseBox`, and the attributes `Icon`, `CardLight` and `CardDark` on it for the menu. A skin's rarity is the `Rarity` attribute on its model.
+To add a case, add an entry to `Config/Cases`; `Model` names its look. Models made so far: Outlaw, HighRoller, Hellfire, Frostbite, Mirage, Mythic
+(names, odds and prices are stand-ins, but for Mythic). A new model also needs its colours in `LIGHT` and its effects in `dress`, both in `CaseBox`, and the attributes `Icon`, `CardLight` and `CardDark` on it for the menu. A skin's rarity is the `Rarity` attribute on its model.
 
 ## How an opening works
 1. The client sends `OpenCase(caseId, method, requestId, count?)`: method `Owned`, requestId new for every request,
@@ -72,7 +72,14 @@ The owner can also equip every gun; that is not saved as owned, so a case still 
 
 ## Decided 2026-12-24 (user)
 The menu stays as it is: cases are owned and can pile up, and both buy buttons stay. Each case has one price, Robux or the in-game currency.
-What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-25. Each Mythic is in one case only: Hellmouth in Hellfire, High Noon in Mirage.
+What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-25. Each Mythic is in one case only: Hellmouth in Hellfire, High Noon in Mirage, the eight wraps in Mythic.
+
+## The Mythic case (user, 2026-12-28)
+Only the eight wraps, each 1 in 8; 499 Robux or 25,000 Stars; a repeat pays 2,000 Stars (`Duplicate` in `Config/Cases`, instead of `DuplicateStars`).
+First in the case list and the wide card on top of the shop's Cases, the only card with both prices (`Buy` and `BuyStars`).
+Model: parts named `..._NeonPrism...` have a SurfaceAppearance `Wrap` that `CaseBox` makes glow, `Shard1` to `Shard10` float and burst, `Emblem...` must stay DoubleSided.
+Made by `Assets/cases_design2.py` (`Mythic`), backdrop by `Assets/shop_mythic_land.py`.
+A gun that is in no case is free for everyone: add new guns to a case before publishing.
 
 ## Still undecided
 Prices, what is in each case, final odds, Stars for duplicates, the cases' names.

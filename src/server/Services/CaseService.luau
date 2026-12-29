@@ -96,7 +96,7 @@ local function record(data: any, caseId: string, method: string, requestId: stri
 			skin = won.skin,
 			rarity = won.rarity,
 			duplicate = duplicate,
-			stars = if duplicate then Cases.DuplicateStars[won.rarity] or 0 else 0,
+			stars = if duplicate then CaseOdds.duplicateStars(caseId, won.rarity) else 0,
 			at = os.time(),
 		}
 		owned[won.skin] = true

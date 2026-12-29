@@ -69,7 +69,7 @@ local PROBLEMS: { [string]: string } = {
 }
 -- How a card arrives: pixels it comes from, and its first size.
 local ARRIVE: { [string]: any } = {
-	Hero = { 0, 0, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Outlaw = { -150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
+	Hero = { 0, 0, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Mythic = { 0, 120, 0.96 }, Outlaw = { -150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
 	DevilsDeal = { -90, 60, 0.92 }, FrontierPack = { 90, 60, 0.92 }, Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
 	BoneRider = { 0, 130, 0.96 }, StarRider = { 0, -120, 0.9 }, Vaquero = { 0, 0, 0.72 }, RodeoStar = { 130, -50, 0.94 }, Handful = { 0, 90, 0.94 }, Sack = { 0, 0, 0.75 }, Strongbox = { 0, -90, 0.94 }, Vault = { 130, 0, 0.94 }, Bandit = { -150, 0, 0.96 }, BountyHunter = { 0, 0, 1.12 }, Engineer = { 160, 0, 0.94 }, Prospector = { 0, 100, 0.88 },
 }
@@ -519,6 +519,7 @@ local function render(dt: number)
 		if card.pile then ShopArt.stepPile(card.pile, frame.Amount, if calm then 2 else time) end
 		if frame:FindFirstChild("Glint") then frame.Glint.UIStroke.UIGradient.Rotation = time * 72 % 360 end
 		if card.buy then card.buy.Top.Face.Shine.UIGradient.Offset = Vector2.new(math.clamp((shine - i * 0.25 % 1) * 2 - 1, -1, 1), 0) end
+		if card.stars then card.stars.Top.Face.Shine.UIGradient.Offset = card.buy.Top.Face.Shine.UIGradient.Offset end
 	end
 	for _, stage in stages do stage.frame.Visible = stage.on end
 	for i, s in slides do
@@ -624,6 +625,8 @@ function ShopController.start()
 		if kind == "Case" then
 			card.prize = ShopArt.prize(frame.Prize, top, 1)
 			setCase(frame.Buy, id, top)
+			card.stars = frame:FindFirstChild("BuyStars") -- a case with both its prices on the card
+			if card.stars then setCase(card.stars, id, top) end
 		elseif kind == "Bundle" then
 			card.pile = frame.Pile
 			frame.Amount.Text = "×" .. Shop.Bundles[id].Count
