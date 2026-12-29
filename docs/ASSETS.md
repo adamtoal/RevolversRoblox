@@ -114,7 +114,7 @@ Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/Ma
   Without them the card shows a plain sunset and the map's own name.
 
 ## Lobby HUD: `StarterGui.Hud`, `StarterGui.HudMessage`
-Driven by `HudController`. `Root` holds the blocks `Money`, `Next`, `Quests`, `Daily`, `Bounties` (the button), `PlayRow` (`Play`, `Face`, `Invite`) and `Bar` (one button per menu,
+Driven by `HudController`. `Root` holds the blocks `Money`, `Next`, `Quests`, `Daily`, `Bounties` and `Medals` (buttons), `PlayRow` (`Play`, `Face`, `Invite`) and `Bar` (one button per menu,
 each with `Icon`, `Label`, `Badge`). Every block has the attributes `DesignSize` and `DesignPosition` (what the code uses: change these, not Size and Position),
 and optionally `PhonePosition`. `Templates.Quest` is one quest row; attributes on `Templates` with a quest's Id are its picture.
 `HudMessage.Pill`: short messages, above every menu. Settings and Shop in the top bar use the pictures of the same buttons in `Bar`.
@@ -239,6 +239,10 @@ Attributes on each model, for the menu: `Icon` (picture), `CardLight` and `CardD
 ## Weekly bounties: `StarterGui.Bounties`
 Driven by `BountyController`. `Canvas.Board`: `Time`, `Close` and `Poster1` to `Poster3` (`Icon`, `Label`, `Bar` with `Fill` and `Label`, `Reward`, `Check`); a poster lands where it stands in Studio.
 What each week has: `Config/Progress.Bounties`, picked by `Shared/Bounties`. Pictures: a medal's own, else the attribute on `Hud.Templates`. "BOUNTY" is the font Rye, 12187372175.
+
+## Medal case: `StarterGui.MedalCase`
+Driven by `MedalCaseController`. `Canvas.Board`: `Found`, `Close`, `Info.Label`; `Templates.Medal` (`Icon`, `Count`) is copied for each medal in `Config/Medals.List`,
+its attributes `Across` and `Step` (parts of the board) lay them out. The bounties and the medal case open and close through `Ui/LobbyScreen`.
 
 ## Winner screen: `StarterGui.WinnerScreen`
 Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `State` becomes Ended, until it changes again.

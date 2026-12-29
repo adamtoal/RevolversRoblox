@@ -78,7 +78,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 ## Decided
 - 2026-12-28: Progression (adamtoal): every level gives something, from XP only (`Config/LevelRewards`): ten items that can't be bought or won
   (4 revolvers, 3 outfits, 3 deaths), Stars or a case on the other levels, up to level 50. Players who already have a level get what they missed when they join.
-  Done: Level Rewards screen, "Level up!" moment, the ten items, weekly bounties (three a week for XP, new on Monday 00:00 UTC; paid by themselves). Still to build, in this order: medal case,
+  Done: Level Rewards screen, "Level up!" moment, the ten items, weekly bounties (three a week for XP, new on Monday 00:00 UTC; paid by themselves), medal case (counts from 2026-12-28 on). Still to build, in this order:
   gun mastery (kills per gun; five charms shared by all guns, hung on a bracket under the front of the frame), daily punch card (a missed day loses nothing).
 - 2026-12-22: The hat counts as a hit (`Outfit.Hat` in each character, part of Combat.HitboxParts); other cosmetics and the revolver never block shots. Adding the hat to docs/ASSETS.md needs adamtoal's OK.
 - 2026-12-22: Hits use server-side lag compensation with a client ShotReport (see milestone status). The client never says what it hit.

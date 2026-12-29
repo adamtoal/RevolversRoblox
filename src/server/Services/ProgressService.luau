@@ -1,7 +1,7 @@
 --!strict
--- Levels, Stars, daily quests and weekly bounties (adamtoal). XP only makes levels, Stars are only money: neither ever gives the other. Amounts and the attributes the HUD reads: Config/Progress.
--- Listens to what RoundService publishes: RoundKills and RoundDeaths on players, State and Winner on ReplicatedStorage.Round. MedalService reports medals (count).
--- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, week, bounties = { [Id] = progress in that week }, dailyCase = day (CaseService), rewarded = level (RewardService) }.
+-- Levels, Stars, daily quests, weekly bounties and medal counts (adamtoal). XP only makes levels, Stars are only money: neither ever gives the other. Amounts and the attributes the HUD reads: Config/Progress.
+-- Listens to what RoundService publishes: RoundKills and RoundDeaths on players, State and Winner on ReplicatedStorage.Round. MedalService reports medals.
+-- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, week, bounties = { [Id] = progress in that week }, medals = { [Id] = how many ever }, dailyCase = day (CaseService), rewarded = level (RewardService) }.
 -- Everything here changes the player's data in memory without yielding; PlayerDataService saves it with the rest.
 
 local Players = game:GetService("Players")
@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Levels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Levels") :: ModuleScript) :: any
+local Medals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
 local Bounties = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bounties") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
@@ -37,6 +38,7 @@ function ProgressService.of(data: any): any
 	if progress.week < week or type(progress.bounties) ~= "table" then
 		progress.week, progress.bounties = week, {}
 	end
+	if type(progress.medals) ~= "table" then progress.medals = {} end
 	return progress
 end
 
@@ -51,6 +53,9 @@ function ProgressService.publish(player: Player)
 		player:SetAttribute("Quest_" .. quest.Id, progress.quests[quest.Id] or 0)
 	end
 	player:SetAttribute("Bounties", Bounties.write(progress.week, progress.bounties))
+	local medals = {}
+	for _, medal in Medals.List do table.insert(medals, tostring(progress.medals[medal.Id] or 0)) end
+	player:SetAttribute("Medals", table.concat(medals, ",")) -- one attribute, like Bounties
 	player:SetAttribute("XP", progress.xp)
 	player:SetAttribute("Level", (Levels.of(progress.xp)))
 end
@@ -94,8 +99,15 @@ local function earn(player: Player, earned: Earned)
 	ProgressService.publish(player)
 end
 
--- Something was done that pays nothing itself, but may count for a quest or bounty: medals.
-function ProgressService.count(player: Player, counts: Counts)
+-- Medals pay nothing themselves, but go in the medal case and may count for a bounty.
+function ProgressService.medals(player: Player, ids: { string })
+	local profile = PlayerDataService.get(player)
+	if profile == nil then return end
+	local saved, counts: Counts = ProgressService.of(profile.data).medals, {}
+	for _, id in ids do
+		saved[id] = (saved[id] or 0) + 1
+		counts[id] = 1
+	end
 	earn(player, { xp = 0, stars = 0, counts = counts })
 end
 

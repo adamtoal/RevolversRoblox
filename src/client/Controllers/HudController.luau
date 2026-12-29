@@ -1,5 +1,5 @@
 --!strict
--- The lobby HUD (UI: adamtoal): money, daily quests, weekly bounties, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
+-- The lobby HUD (UI: adamtoal): money, daily quests, weekly bounties, medals, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
 -- Hidden during a match. Settings and Shop are also in the top bar (Packages/TopbarPlus, not our code), which the winner screen and the menus hide.
 -- Reads the player attributes in Config/Progress (set by ProgressService and CaseService) and State, EndsAt on ReplicatedStorage.Round.
 
@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Medals = require(Shared.Config:WaitForChild("Medals") :: ModuleScript) :: any
 local Cases = require(Shared.Config:WaitForChild("Cases") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
@@ -27,6 +28,7 @@ local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript
 local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local MapVoteController = require(script.Parent:WaitForChild("MapVoteController") :: ModuleScript) :: any
+local MedalCaseController = require(script.Parent:WaitForChild("MedalCaseController") :: ModuleScript) :: any
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript) :: any
 local ShopController = require(script.Parent:WaitForChild("ShopController") :: ModuleScript) :: any
 
@@ -240,7 +242,8 @@ local function refresh()
 	local ready = dailyReady()
 	root.Daily.Top.Small.Text = if ready then "Ready to open!" else `Next in {untilTomorrow()}`
 	badge(root.Daily.Badge, if ready then 1 else 0)
-	root.Bounties.Visible = root.Daily.Visible
+	root.Bounties.Visible, root.Medals.Visible = root.Daily.Visible, root.Daily.Visible
+	root.Medals.Top.Small.Text = `{MedalCaseController.found()} of {#Medals.List} found`
 	root.Bounties.Top.Small.Text = BountyController.timeLeft()
 	for _, quest in Progress.Quests do
 		local row, progress = rows[quest.Id], math.clamp(player:GetAttribute("Quest_" .. quest.Id) or 0, 0, quest.Goal)
@@ -313,6 +316,7 @@ function HudController.start()
 	end
 	buttonFx(root.Daily, pressDaily)
 	buttonFx(root.Bounties, BountyController.open)
+	buttonFx(root.Medals, MedalCaseController.open)
 	root.PlayRow.Invite.Activated:Connect(invite)
 	menuButton(root.Bar.Loadout, function() LoadoutController.openMenu() end)
 	menuButton(root.Bar.Rewards, function() LevelRewardsController.open() end)

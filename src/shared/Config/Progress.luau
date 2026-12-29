@@ -2,7 +2,7 @@
 -- Levels, Stars, daily quests, weekly bounties and the daily case (Server/Services/ProgressService and CaseService; shown by the HUD).
 -- PLACEHOLDERS: every amount here can still change.
 -- What players see are attributes on each Player, set by the server once their data has loaded (Level last):
---   Stars, Quest_<Id> (progress today), Bounties (this week's, read it with Shared/Bounties), DailyCase (the last day it was claimed), XP (all of it), Level.
+--   Stars, Quest_<Id> (progress today), Bounties (this week's, read it with Shared/Bounties), Medals (how many of each, in the order of Config/Medals.List), DailyCase (the last day it was claimed), XP (all of it), Level.
 --   About the last round, for the winner screen: RoundBonus ("Played" or "Win", nil if it paid neither), RoundPlace (the place that was paid in Free-for-All, else nil), RoundQuestStars, RoundBountyXP.
 -- A day is a UTC day, counted from 1970: os.time() // DaySeconds.
 
