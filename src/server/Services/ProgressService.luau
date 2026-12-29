@@ -1,7 +1,7 @@
 --!strict
 -- Levels, Stars, daily quests, weekly bounties and medal counts (adamtoal). XP only makes levels, Stars are only money: neither ever gives the other. Amounts and the attributes the HUD reads: Config/Progress.
 -- Listens to what RoundService publishes: RoundKills and RoundDeaths on players, State and Winner on ReplicatedStorage.Round. MedalService reports medals.
--- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, week, bounties = { [Id] = progress in that week }, medals = { [Id] = how many ever }, dailyCase = day (CaseService), rewarded = level (RewardService) }.
+-- Saved: data.progress = { xp, stars, day, quests = { [Id] = progress on that day }, week, bounties = { [Id] = progress in that week }, medals = { [Id] = how many ever }, dailyCase = day of the last punch, punches = how many on this punch card (CaseService; dailyCase is named after the free case that came before it), rewarded = level (RewardService) }.
 -- Everything here changes the player's data in memory without yielding; PlayerDataService saves it with the rest.
 
 local Players = game:GetService("Players")
@@ -27,7 +27,7 @@ end
 function ProgressService.of(data: any): any
 	if type(data.progress) ~= "table" then data.progress = {} end
 	local progress = data.progress
-	for _, name in { "xp", "stars", "day", "week", "dailyCase", "rewarded" } do
+	for _, name in { "xp", "stars", "day", "week", "dailyCase", "punches", "rewarded" } do
 		if type(progress[name]) ~= "number" then progress[name] = 0 end
 	end
 	local today = ProgressService.today()
@@ -48,7 +48,8 @@ function ProgressService.publish(player: Player)
 	if profile == nil then return end
 	local progress = ProgressService.of(profile.data)
 	player:SetAttribute("Stars", progress.stars)
-	player:SetAttribute("DailyCase", progress.dailyCase)
+	player:SetAttribute("Punches", progress.punches)
+	player:SetAttribute("PunchDay", progress.dailyCase)
 	for _, quest in Progress.Quests do
 		player:SetAttribute("Quest_" .. quest.Id, progress.quests[quest.Id] or 0)
 	end
@@ -152,7 +153,7 @@ function ProgressService.start()
 	Players.PlayerRemoving:Connect(function(player) seenKills[player] = nil end)
 	PlayerDataService.onLoaded(ProgressService.publish)
 
-	task.spawn(function() -- a new day: new quests and a new free case, on Mondays new bounties
+	task.spawn(function() -- a new day: new quests and a new punch, on Mondays new bounties
 		while true do
 			task.wait(Progress.DaySeconds - os.time() % Progress.DaySeconds + 1)
 			for _, player in Players:GetPlayers() do ProgressService.publish(player) end

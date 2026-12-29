@@ -79,7 +79,7 @@ Newest first within each section. Values marked "tunable" live in `src/shared/Co
 - 2026-12-28: Progression (adamtoal): every level gives something, from XP only (`Config/LevelRewards`): ten items that can't be bought or won
   (4 revolvers, 3 outfits, 3 deaths), Stars or a case on the other levels, up to level 50. Players who already have a level get what they missed when they join.
   Done: Level Rewards screen, "Level up!" moment, the ten items, weekly bounties (three a week for XP, new on Monday 00:00 UTC; paid by themselves), medal case (counts from 2026-12-28 on),
-  gun mastery (kills per gun; five charms shared by all guns, hung on a bracket under the front of the frame; screen opens from the Loadout's Charms button). Still to build: daily punch card (a missed day loses nothing).
+  gun mastery (kills per gun; five charms shared by all guns, hung on a bracket under the front of the frame; screen opens from the Loadout's Charms button). daily punch card (a missed day loses nothing; replaces the free daily case, not confirmed by the user yet). All of it is built.
 - 2026-12-22: The hat counts as a hit (`Outfit.Hat` in each character, part of Combat.HitboxParts); other cosmetics and the revolver never block shots. Adding the hat to docs/ASSETS.md needs adamtoal's OK.
 - 2026-12-22: Hits use server-side lag compensation with a client ShotReport (see milestone status). The client never says what it hit.
 - 2026-12-22: adamtoal builds the UI and the code that goes with it, once the game logic is in place. vrzxc keeps all other code in `src/` and exposes what the UI needs (round attributes on `ReplicatedStorage.Round`, the `Eliminated` remote) and does no UI work. Milestone 2D (HUD, kill feed) moves to adamtoal.

@@ -1,8 +1,8 @@
 --!strict
--- Levels, Stars, daily quests, weekly bounties and the daily case (Server/Services/ProgressService and CaseService; shown by the HUD).
+-- Levels, Stars, daily quests, weekly bounties and the daily punch card (Server/Services/ProgressService and CaseService; shown by the HUD).
 -- PLACEHOLDERS: every amount here can still change.
 -- What players see are attributes on each Player, set by the server once their data has loaded (Level last):
---   Stars, Quest_<Id> (progress today), Bounties (this week's, read it with Shared/Bounties), Medals (how many of each, in the order of Config/Medals.List), DailyCase (the last day it was claimed), XP (all of it), Level.
+--   Stars, Quest_<Id> (progress today), Bounties (this week's, read it with Shared/Bounties), Medals (how many of each, in the order of Config/Medals.List), PunchDay (the last day the punch card was punched), Punches (how many on this card), XP (all of it), Level.
 --   About the last round, for the winner screen: RoundBonus ("Played" or "Win", nil if it paid neither), RoundPlace (the place that was paid in Free-for-All, else nil), RoundQuestStars, RoundBountyXP.
 -- A day is a UTC day, counted from 1970: os.time() // DaySeconds.
 
@@ -60,6 +60,16 @@ return table.freeze({
 		}),
 	}),
 
-	DailyCase = "Outlaw", -- one of these free each day (Config/Cases)
+	-- The daily punch card: one punch a day for the next of these, Stars or Cases of PunchCase. A missed day loses nothing; after the last a new card starts.
+	PunchCard = table.freeze({
+		table.freeze({ Stars = 50 }),
+		table.freeze({ Stars = 100 }),
+		table.freeze({ Cases = 1 }),
+		table.freeze({ Stars = 200 }),
+		table.freeze({ Stars = 250 }),
+		table.freeze({ Stars = 300 }),
+		table.freeze({ Cases = 3 }), -- the big card (StarterGui.PunchCard.Templates.Last)
+	}),
+	PunchCase = "Outlaw", -- Config/Cases
 	GiveStars = 5000, -- for each press of the developers' Give button
 })

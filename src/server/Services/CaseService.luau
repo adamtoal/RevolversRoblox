@@ -4,7 +4,7 @@
 --   CaseOpened(requestId, openings?, problem?). The roulette is just a show of that answer.
 -- Method "Owned", the only one, uses up cases the player has, one or several at once (Cases.OpenCounts), and can give
 --   duplicates, paid back in Stars.
--- Cases come from ClaimDailyCase (one free each UTC day), BuyCase (for Stars) and Robux (ShopService,
+-- Cases come from the daily punch card (PunchCard), BuyCase (for Stars) and Robux (ShopService,
 --   through CaseService.give). All change the player's data in one step without yielding, so what is paid and what is given
 --   are always saved together.
 -- requestId is made by the client, new for every opening. Sending the same one again gives the same result back, never a
@@ -149,20 +149,23 @@ end
 -- More of a case, once whatever it costs has been taken from the same data. Never yields.
 function CaseService.give(player: Player, data: any, caseId: string, count: number)
 	local cases = ownedCases(data)
-	cases[caseId] = (cases[caseId] or 0) + count
+	if count > 0 then cases[caseId] = (cases[caseId] or 0) + count end
 	PlayerDataService.markDirty(player)
 	sendState(player)
 	ProgressService.publish(player)
 end
 
--- The free case of today. The menu sees the answer in the DailyCase attribute.
-local function onClaimDailyCase(player: Player)
+-- Today's punch on the daily punch card, with its reward. The screen sees the answer in the attributes PunchDay and Punches.
+local function onPunchCard(player: Player)
 	local profile = PlayerDataService.get(player)
 	if profile == nil or not profile.saving then return end
 	local progress, today = ProgressService.of(profile.data), ProgressService.today()
 	if progress.dailyCase >= today then return end
 	progress.dailyCase = today
-	CaseService.give(player, profile.data, Progress.DailyCase, 1)
+	progress.punches = progress.punches % #Progress.PunchCard + 1 -- after a full card, the first day of a new one
+	local reward = Progress.PunchCard[progress.punches]
+	progress.stars += reward.Stars or 0
+	CaseService.give(player, profile.data, Progress.PunchCase, reward.Cases or 0)
 end
 
 -- One case for its price in Stars. The menu sees the answer in CaseState and the Stars attribute.
@@ -195,7 +198,7 @@ local function onGiveCases(player: Player)
 	ProgressService.publish(player)
 end
 
--- The owner: forget every case, skin and death won or bought, level, Stars, quests, gun kills and the daily case, to test again from nothing.
+-- The owner: forget every case, skin and death won or bought, level, Stars, quests, gun kills and the punch card, to test again from nothing.
 local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isAdmin(player) or profile == nil or busy[player] then return end
@@ -209,7 +212,7 @@ end
 
 -- Mistakes in Config/Cases, said once in the server Output.
 local function checkConfig()
-	if Cases.Cases[Progress.DailyCase] == nil then warn(`[CaseService] no case "{Progress.DailyCase}" to give each day (Config/Progress)`) end
+	if Cases.Cases[Progress.PunchCase] == nil then warn(`[CaseService] no case "{Progress.PunchCase}" for the punch card (Config/Progress)`) end
 	for caseId, case in Cases.Cases do
 		for _, skin in case.Skins do
 			local rarity = CaseOdds.rarity(skin)
@@ -230,7 +233,7 @@ function CaseService.start()
 		busy[player], lastRequestAt[player], lastBuyAt[player] = nil, nil, nil
 	end)
 	Remotes.get("OpenCase").OnServerEvent:Connect(onOpenCase)
-	Remotes.get("ClaimDailyCase").OnServerEvent:Connect(onClaimDailyCase)
+	Remotes.get("PunchCard").OnServerEvent:Connect(onPunchCard)
 	Remotes.get("BuyCase").OnServerEvent:Connect(onBuyCase)
 	Remotes.get("GiveCases").OnServerEvent:Connect(onGiveCases)
 	Remotes.get("ResetCases").OnServerEvent:Connect(onResetCases)

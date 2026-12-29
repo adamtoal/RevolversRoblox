@@ -1,5 +1,5 @@
 --!strict
--- The lobby HUD (UI: adamtoal): money, daily quests, weekly bounties, medals, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
+-- The lobby HUD (UI: adamtoal): money, daily quests, punch card, weekly bounties, medals, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
 -- Hidden during a match. Settings and Shop are also in the top bar (Packages/TopbarPlus, not our code), which the winner screen and the menus hide.
 -- Reads the player attributes in Config/Progress (set by ProgressService and CaseService) and State, EndsAt on ReplicatedStorage.Round.
 
@@ -29,14 +29,13 @@ local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsC
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local MapVoteController = require(script.Parent:WaitForChild("MapVoteController") :: ModuleScript) :: any
 local MedalCaseController = require(script.Parent:WaitForChild("MedalCaseController") :: ModuleScript) :: any
+local PunchCardController = require(script.Parent:WaitForChild("PunchCardController") :: ModuleScript) :: any
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript) :: any
 local ShopController = require(script.Parent:WaitForChild("ShopController") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, and the quests start folded
 local ALONE_SHIFT = 0.385 -- of the Play row: how far the two round buttons move left without Play
 local SAY_TIME = 2 -- seconds a message stays
-local DAY = Progress.DaySeconds
-local ANSWER_WAIT = 5 -- seconds to wait for the daily case
 local TOPBAR_ORDER = 30 -- above every menu (Cases is 25)
 local HOVER, PRESS = 1.1, 0.94 -- size of a menu button's picture
 local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -53,7 +52,6 @@ local said = 0
 local news: { string } = {} -- quests and levels finished, told one by one in the lobby
 local level: number? = nil -- as last shown; nil until the player's data has loaded
 local questDone: { [string]: boolean } = {} -- by a quest's Id, or a bounty's week and Id
-local claiming = false
 
 local function commas(n: number): string
 	return (tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
@@ -113,31 +111,6 @@ local function invite()
 	end
 end
 
-local function untilTomorrow(): string
-	local rest = DAY - math.floor(Workspace:GetServerTimeNow()) % DAY -- a new day starts at midnight UTC
-	return string.format("%02d:%02d:%02d", rest // 3600, rest // 60 % 60, rest % 60)
-end
-
-local function dailyReady(): boolean
-	local claimed = player:GetAttribute("DailyCase")
-	return claimed ~= nil and claimed < Workspace:GetServerTimeNow() // DAY
-end
-
--- Claims today's free case and shows it in the cases menu, ready to open.
-local function pressDaily()
-	if claiming then return end
-	if not dailyReady() then
-		say(if player:GetAttribute("DailyCase") then `Next free case in {untilTomorrow()}` else "Your data is still loading")
-		return
-	end
-	claiming = true
-	Remotes.get("ClaimDailyCase"):FireServer()
-	local asked = os.clock()
-	while dailyReady() and os.clock() - asked < ANSWER_WAIT do task.wait() end
-	claiming = false
-	if dailyReady() then say("That didn't work. Try again") elseif root.Visible then CaseController.openMenu(Progress.DailyCase) end
-end
-
 -- What was finished since the last look. The first look after joining only remembers.
 local function findNews()
 	local now = player:GetAttribute("Level")
@@ -159,7 +132,7 @@ local function findNews()
 	if #news > 0 and not message.Pill.Visible and not LevelRewardsController.isOpen() then say(table.remove(news, 1) :: string) end
 end
 
--- The vote sign hides the quests, the daily case and the bounties, so this puts it away first.
+-- The vote sign hides the quests, the punch card and the bounties, so this puts it away first.
 local function pressQuests()
 	local voting = (player.PlayerGui :: any).MapVote.Root.Sign.Visible
 	questsOpen = voting or not root.Quests.Visible
@@ -238,9 +211,9 @@ local function refresh()
 	local open = if questsOpen == nil then not phone else questsOpen
 	root.Quests.Visible = open and not voting
 	root.Daily.Visible = not voting and not (phone and open)
-	root.Quests.Time.Text = untilTomorrow()
-	local ready = dailyReady()
-	root.Daily.Top.Small.Text = if ready then "Ready to open!" else `Next in {untilTomorrow()}`
+	root.Quests.Time.Text = PunchCardController.timeLeft()
+	local ready = PunchCardController.ready()
+	root.Daily.Top.Small.Text = if ready then "Ready to punch!" else `Next in {PunchCardController.timeLeft()}`
 	badge(root.Daily.Badge, if ready then 1 else 0)
 	root.Bounties.Visible, root.Medals.Visible = root.Daily.Visible, root.Daily.Visible
 	root.Medals.Top.Small.Text = `{MedalCaseController.found()} of {#Medals.List} found`
@@ -314,7 +287,7 @@ function HudController.start()
 		CaseController.closeMenu()
 		ShopController.setOpen(true, "Stars")
 	end
-	buttonFx(root.Daily, pressDaily)
+	buttonFx(root.Daily, PunchCardController.open)
 	buttonFx(root.Bounties, BountyController.open)
 	buttonFx(root.Medals, MedalCaseController.open)
 	root.PlayRow.Invite.Activated:Connect(invite)

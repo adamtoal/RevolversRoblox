@@ -21,14 +21,14 @@ local NAMES: { string } = {
 	"OpenCase", -- client -> server: (caseId, method, requestId, count?) method "Owned"; checked by CaseService.
 	"CaseOpened", -- server -> one client: (requestId, openings?, problem?) the saved results of OpenCase (a list), or why there are none.
 	"CaseState", -- server -> one client: (cases, skins) how many of each case the player owns, and the skins won. On join and after every change.
-	"ClaimDailyCase", -- client -> server: () the free case of today. Answered through CaseState and the player attribute DailyCase.
+	"PunchCard", -- client -> server: () today's punch on the daily punch card; checked by CaseService. Answered through the player attributes PunchDay and Punches.
 	"BuyCase", -- client -> server: (caseId) one case for Stars; checked by CaseService. Answered through CaseState and the player attribute Stars.
 	"BuyItem", -- client -> server: (id) something of Shared/Products for Robux, or a death for Stars; checked by ShopService.
 	"Bought", -- server -> one client: (id, problem?, test?) it is yours now, or why not. test = a pretend purchase in Studio.
 	"BotChat", -- server -> clients who may chat: (bot, text) one of the fixed lines in Config/BotPeople.
 	"SetBots", -- client -> server, the owner only (Shared/Admin): (count) at most this many bots, "Fill", or "ShowPaths" / "HidePaths" for what they are doing (BotService).
 	"GiveCases", -- client -> server, the owner only: () a few of every case and some Stars, to test.
-	"ResetCases", -- client -> server, the owner only: () forget cases, skins won from them, level, Stars, quests and the daily case, to test again.
+	"ResetCases", -- client -> server, the owner only: () forget cases, skins won from them, level, Stars, quests and the punch card, to test again.
 }
 
 local folder: Folder

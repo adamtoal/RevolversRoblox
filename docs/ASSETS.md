@@ -245,6 +245,10 @@ What each week has: `Config/Progress.Bounties`, picked by `Shared/Bounties`. Pic
 Every model in `Assets.Revolvers` has the attribute `CharmAt` (Vector3): x and y of the hanging point on its `Icon` picture, and how much of the picture's width is one stud. A new gun needs it too.
 `Assets.Effects.DeathEffects` calls `Shared.Charm.hang` for the copy of the gun it drops. The Loadout's button is `Loadout.Menu.Canvas.Mastery`.
 
+## Daily punch card: `StarterGui.PunchCard`
+Driven by `PunchCardController`. `Templates.Day` (attribute `Step`: to the next one across and down, parts of the board) is copied for days 1 to 6, `Templates.Last` is day 7. Attributes `Stars` and `Case` on `Templates` are the pictures.
+Its HUD button is still called `Hud.Root.Daily`.
+
 ## Medal case: `StarterGui.MedalCase`
 Driven by `MedalCaseController`. `Canvas.Board`: `Found`, `Close`, `Info.Label`; `Templates.Medal` (`Icon`, `Count`) is copied for each medal in `Config/Medals.List`,
 its attributes `Across` and `Step` (parts of the board) lay them out. The bounties and the medal case open and close through `Ui/LobbyScreen`.

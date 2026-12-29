@@ -8,7 +8,7 @@ reward reveal, final testing) passed solo on 2026-12-23; a real controller, a re
 |---|---|
 | Cases, skins, odds, Stars for duplicates | `src/shared/Config/Cases.luau` |
 | Exact chance of every skin (server picks with it, client shows it) | `src/shared/CaseOdds.luau` |
-| Daily case, buying with Stars, opening, ownership, duplicates, saving | `src/server/Services/CaseService.luau` |
+| Daily punch card, buying with Stars, opening, ownership, duplicates, saving | `src/server/Services/CaseService.luau` |
 | The menu: list of cases, what's inside, how many to open | `src/client/Ui/CaseMenu.luau` |
 | Several at once: the reels side by side | `src/client/Ui/CaseReels.luau` |
 | A skin's card: name, picture, rarity colours | `src/client/Ui/CaseCards.luau` |
@@ -41,7 +41,7 @@ Saved in the player's record: `data.cases[caseId]` = how many, `data.owned.Revol
 won (`LoadoutService.owns`; the menus read `Shared/Owned`).
 
 ## Getting cases
-- `ClaimDailyCase()`: one free `Progress.DailyCase` each UTC day. The HUD's Daily Case button sends it and then opens the menu on that case.
+- `PunchCard()`: today's punch (UTC day) on the daily punch card, paid at once: Stars, or cases of `Progress.PunchCase` (`Progress.PunchCard`).
 - `BuyCase(caseId)`: one case for its price in Stars. Refused without an answer when the player has too few; the menu says how many are missing.
 - Robux (`BuyItem(id)`, `ShopService`): gives the case itself, like the other ways, so it opens and pays duplicates the same. Bundles give several.
 - Stars come from `ProgressService` (kills, matches, wins and quests; amounts in `Config/Progress`) and from duplicates.
@@ -67,7 +67,7 @@ Then the gun shoots a pop-up target three times with the skin's own shot and imp
 
 ## Admin menu (the game's owner only, `Shared/Admin`)
 The `Admin` button in the top bar, or P (the mouse is locked in first person). `Give cases & Stars`: 5 of every case and 5,000 Stars. `Reset my progress` (press twice): forgets cases, skins and deaths won or
-bought, level, Stars, quests and the daily case. `Rare`, `Epic`, `Legendary`: that tier's openings in turn; `Case models`: the next case; nothing is won or saved.
+bought, level, Stars, quests and the punch card. `Rare`, `Epic`, `Legendary`: that tier's openings in turn; `Case models`: the next case; nothing is won or saved.
 The owner can also equip every gun; that is not saved as owned, so a case still counts a new skin as new.
 
 ## Decided 2026-12-24 (user)
