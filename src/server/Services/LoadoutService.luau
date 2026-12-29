@@ -53,6 +53,12 @@ local function exists(tab: string, itemName: string): boolean
 	return item:IsA(if tab == "Revolvers" then "Model" elseif tab == "Characters" then "Configuration" else "ModuleScript")
 end
 
+-- An item by its name, or nil.
+function LoadoutService.item(tab: string, itemName: any): Instance?
+	local items = itemsFor(tab)
+	return if type(itemName) == "string" and items and exists(tab, itemName) then items:FindFirstChild(itemName) else nil
+end
+
 -- Whether an item has to be won or bought. One that can't be had anywhere is free, so nothing is ever out of reach.
 local function forSale(tab: string, itemName: string): boolean
 	if tab == "Characters" then return true end -- every outfit but the default one

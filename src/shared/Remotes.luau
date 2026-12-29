@@ -25,6 +25,8 @@ local NAMES: { string } = {
 	"BuyCase", -- client -> server: (caseId) one case for Stars; checked by CaseService. Answered through CaseState and the player attribute Stars.
 	"BuyItem", -- client -> server: (id) something of Shared/Products for Robux, or a death for Stars; checked by ShopService.
 	"Bought", -- server -> one client: (id, problem?, test?) it is yours now, or why not. test = a pretend purchase in Studio.
+	"RedeemCode", -- client -> server: (text) a code typed in the Settings menu; checked by CodeService.
+	"CodeResult", -- server -> one client: (worked, message) the answer to RedeemCode, ready to show.
 	"BotChat", -- server -> clients who may chat: (bot, text) one of the fixed lines in Config/BotPeople.
 	"SetBots", -- client -> server, the owner only (Shared/Admin): (count) at most this many bots, "Fill", or "ShowPaths" / "HidePaths" for what they are doing (BotService).
 	"GiveCases", -- client -> server, the owner only: () a few of every case and some Stars, to test.

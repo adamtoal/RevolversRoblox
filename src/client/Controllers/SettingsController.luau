@@ -1,5 +1,5 @@
 --!strict
--- The Settings menu (UI: adamtoal): sliders, switches, the roll key, and the way out of a match. Drives the hand-built
+-- The Settings menu (UI: adamtoal): sliders, switches, the roll key, codes, and the way out of a match. Drives the hand-built
 -- StarterGui.Settings; the look lives there. What the settings do is up to the screens that follow them (Ui/PlayerSettings).
 -- Opens from the lobby HUD, the top bar and the O key (in first person the mouse can't reach the top bar). A match goes on behind it.
 
@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Codes = require(Shared:WaitForChild("Config"):WaitForChild("Codes") :: ModuleScript)
 local Settings = require(Shared:WaitForChild("Config"):WaitForChild("Settings") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
@@ -22,12 +23,14 @@ local TAKEN_TIME = 1.3 -- seconds the roll key says a key can't be used
 local ON, OFF = ColorSequence.new(Color3.fromHex("3fae2a"), Color3.fromHex("74dc4c")), ColorSequence.new(Color3.fromHex("56606e"), Color3.fromHex("8a94a3"))
 local KNOB_IN = 18 / 74 -- of a switch: from its edge to the middle of its knob
 local FADED = 0.55 -- see-through part of a slider whose switch is off
+local WORKED, FAILED = Color3.fromHex("8df06a"), Color3.fromHex("ff9a8a") -- what a code answered
+local CODES_NARROW, CODES_WIDE = 0.257, 0.6186 -- of the board
 local PICKED, UNPICKED = Color3.fromHex("ffc23a"), Color3.fromHex("2a1409") -- ring around a crosshair colour
 
 local SettingsController = {}
 
 local player = Players.LocalPlayer
-local gui: any, board: any, confirm: any
+local gui: any, board: any, confirm: any, codes: any
 local menuInput: InputContext
 local listening = false -- waiting for a new roll key
 
@@ -49,6 +52,13 @@ local function inMatch(): boolean
 	return player.Team ~= nil and Round.state() == "Playing"
 end
 
+-- Codes fills the row when there is no match to leave.
+local function showLeave()
+	local leave, button = inMatch(), board.Codes
+	board.Leave.Visible = leave
+	button.Size = UDim2.fromScale(if leave then CODES_NARROW else CODES_WIDE, button.Size.Y.Scale)
+end
+
 local function row(name: string): any
 	return board:FindFirstChild(name, true)
 end
@@ -65,8 +75,8 @@ end
 local function setOpen(open: boolean)
 	if open == gui.Enabled or (open and blocked()) then return end
 	gui.Enabled, menuInput.Enabled = open, open
-	board.Visible, confirm.Visible, listening = true, false, false
-	board.Leave.Visible = inMatch()
+	board.Visible, confirm.Visible, codes.Visible, listening = true, false, false, false
+	showLeave()
 	showKey()
 	GuiService.TouchControlsEnabled = not open
 	GuiService.SelectedObject = if open and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then row("Sensitivity").Hit else nil
@@ -165,6 +175,36 @@ local function buildRollKey()
 	PlayerSettings.follow("RollKey", function() showKey() end)
 end
 
+local function buildCodes()
+	local box, answer = codes.Plate.Box, codes.Answer
+	local asked = -math.huge
+	local hint, plain = answer.Text, answer.TextColor3
+	local function say(text: string, color: Color3) answer.Text, answer.TextColor3 = text, color end
+	local function send()
+		if box.Text:gsub("%s", "") == "" or os.clock() - asked < Codes.Cooldown + 0.1 then return end -- the server ignores faster tries
+		asked = os.clock()
+		say("Checking...", plain)
+		Remotes.get("RedeemCode"):FireServer(box.Text)
+	end
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		if utf8.len(box.Text) == nil or #box.Text > Codes.MaxLength then box.Text = box.Text:sub(1, Codes.MaxLength) end
+	end)
+	box.FocusLost:Connect(function(enter: boolean) if enter then send() end end)
+	buttonFx(board.Codes, function()
+		listening = false
+		board.Visible, codes.Visible = false, true
+		box.Text = ""
+		say(hint, plain)
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = box else box:CaptureFocus() end
+	end)
+	buttonFx(codes.Back, function() board.Visible, codes.Visible = true, false end)
+	buttonFx(codes.Redeem, send)
+	Remotes.get("CodeResult").OnClientEvent:Connect(function(worked: boolean, message: string)
+		say(message, if worked then WORKED else FAILED)
+		if worked then box.Text = "" end
+	end)
+end
+
 local function newAction(context: InputContext, name: string, keys: { Enum.KeyCode }): InputAction
 	local action = Instance.new("InputAction")
 	action.Name, action.Type = name, Enum.InputActionType.Bool
@@ -199,7 +239,7 @@ function SettingsController.start()
 	local playerGui = player:WaitForChild("PlayerGui")
 	gui = playerGui:WaitForChild("Settings")
 	local sign = gui:WaitForChild("Root"):WaitForChild("Sign")
-	board, confirm = sign:WaitForChild("Board"), sign:WaitForChild("Confirm")
+	board, confirm, codes = sign:WaitForChild("Board"), sign:WaitForChild("Confirm"), sign:WaitForChild("Codes")
 	playerGui:WaitForChild("WinnerScreen")
 	playerGui:WaitForChild("Loadout"):WaitForChild("Menu")
 	playerGui:WaitForChild("Hud")
@@ -212,6 +252,7 @@ function SettingsController.start()
 	buildSwitch(row("KillFeed"), "KillFeed")
 	buildColors()
 	buildRollKey()
+	buildCodes()
 
 	buttonFx(board.Close, function() setOpen(false) end)
 	buttonFx(board.Reset, function()
@@ -233,7 +274,7 @@ function SettingsController.start()
 			setOpen(false)
 			return
 		end
-		board.Leave.Visible = inMatch()
+		showLeave()
 		if confirm.Visible and not inMatch() then board.Visible, confirm.Visible = true, false end -- it ended meanwhile
 		UserInputService.MouseBehavior, UserInputService.MouseIconEnabled = Enum.MouseBehavior.Default, true
 	end)

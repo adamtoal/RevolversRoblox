@@ -198,12 +198,12 @@ local function onGiveCases(player: Player)
 	ProgressService.publish(player)
 end
 
--- The owner: forget every case, skin and death won or bought, level, Stars, quests, gun kills and the punch card, to test again from nothing.
+-- The owner: forget every case, skin and death won or bought, level, Stars, quests, gun kills, used codes and the punch card, to test again from nothing.
 local function onResetCases(player: Player)
 	local profile = PlayerDataService.get(player)
 	if not isAdmin(player) or profile == nil or busy[player] then return end
 	profile.data.owned, profile.data.openings, profile.data.cases = {}, {}, {}
-	profile.data.progress, profile.data.guns = nil, nil
+	profile.data.progress, profile.data.guns, profile.data.codes = nil, nil, nil
 	PlayerDataService.markDirty(player)
 	sendState(player)
 	MasteryService.publish(player)

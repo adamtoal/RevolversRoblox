@@ -197,6 +197,7 @@ local function window(frame: any, x0: number, y0: number, x1: number, y1: number
 end
 
 local WIPES: { [string]: (any, number) -> () } = {
+	Mythic = function(frame, u) window(frame, 0, 0, 1, u) end, -- pours down
 	Hellfire = function(frame, u) window(frame, 0, 1 - u, 1, 1) end, -- rises like fire
 	HighRoller = function(frame, u) window(frame, 0.5 - u / 2, 0, 0.5 + u / 2, 1) end, -- a curtain opening
 	Mirage = function(frame, u) window(frame, 0.74 * (1 - u), 0.5 * (1 - u), 0.74 + 0.26 * u, 0.5 + 0.5 * u) end, -- grows out of the case
@@ -656,7 +657,7 @@ function ShopController.start()
 		end
 		if stages[kind] then card.stage, card.front = stages[kind], ShopStage.split(frame) end
 	end
-	for i = 1, 3 do
+	for i = 1, #hero.Dots:GetChildren() - 1 do -- a dot for every slide, and their layout
 		local frame = hero["Slide" .. i]
 		local inner = frame.Inner
 		inner.ItemName:SetAttribute("Home", inner.ItemName.Position)
