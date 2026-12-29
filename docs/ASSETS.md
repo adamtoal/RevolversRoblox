@@ -229,6 +229,9 @@ Names, pictures and all numbers are in `Config/Medals`, the rules in `Shared/Med
 ## Killstreak auras
 Nothing in Studio to edit: `Ui/Auras` makes them from `Config/Auras` (one soft glow picture), `AuraController` puts them on. It reads the attribute `Streak` on each participant (kills without dying, set by `RoundService`). The first-person glow sits on the parts `RightHand`, `RightLowerArm`, `Body` and `Barrel` of the viewmodel, so keep those names in new gun skins.
 
+## Inspect hint: `StarterGui.InspectHint`
+Built by adamtoal, driven by `InspectHintController`, times in `Config/Hints`. `Pill` is a CanvasGroup (faded out in Studio: `GroupTransparency` 1). `Key` is the F key; on a controller `Picture` shows its X button instead.
+
 ## Kill feed: `StarterGui.KillFeed`
 Built by adamtoal, driven by `KillFeedController`. One line per `Eliminated`, newest on top, four at most, 5 seconds each. `Line` is the template.
 It sits at the top right, where the player list is in the saloon (under the button on phones), and hides whenever the scoreboard does.
