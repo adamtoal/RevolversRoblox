@@ -32,11 +32,12 @@ local function sizzle(): (dt: number, lit: boolean, t: number) -> ()
 		clip.Parent = SoundService
 		clips[i], ends = clip, math.max(ends, part.At + part.Long)
 	end
+	ends = math.max(ends, Fuse.From + Sizzle.MusicStay)
 	Downloads.later(Downloads.MATCH, clips)
 
 	local at, loud, music = math.huge, 0, 1 -- at: where in the sizzle we are; past its end = silent
 	return function(dt: number, lit: boolean, t: number)
-		music = math.clamp(music + (if lit then -dt / Sizzle.MusicDown else dt / Sizzle.MusicUp) * (1 - Sizzle.Music), Sizzle.Music, 1)
+		music = math.clamp(music + (if lit or at < ends then -dt / Sizzle.MusicDown else dt / Sizzle.MusicUp) * (1 - Sizzle.Music), Sizzle.Music, 1)
 		SoundController.soften(music)
 		if lit then at, loud = t, 1 elseif at < ends then
 			at += dt

@@ -17,6 +17,7 @@ local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
 local Juice = require(Client:WaitForChild("Ui"):WaitForChild("Juice") :: ModuleScript) :: any
 local StarsMoment = require(Client.Ui:WaitForChild("StarsMoment") :: ModuleScript) :: any
+local UiSounds = require(Client.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local source = require(Client.Ui:WaitForChild("Source") :: ModuleScript)
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
@@ -98,6 +99,7 @@ end
 
 -- For someone who joined while a match runs, or was in a menu when it started; the server answers by giving a team (SpawnService).
 local function pressPlay()
+	UiSounds.play("Join")
 	say("Joining the match!")
 	Remotes.get("Play"):FireServer()
 end
@@ -291,6 +293,7 @@ function HudController.start()
 	buildTopBar()
 	buildKeys()
 	PartyController.buildSpots(root.PlayRow)
+	root.PlayRow.Play:SetAttribute("OwnSound", true)
 	buttonFx(root.PlayRow.Play, pressPlay)
 	buttonFx(root.Money.More, function() openShop("Stars") end)
 	CaseMenu.getStars = function()

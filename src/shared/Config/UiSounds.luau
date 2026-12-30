@@ -69,6 +69,14 @@ return table.freeze({
 		Reward = { Loud = 0.072, Vary = 0, Gap = 0.5, Takes = { { pluck(0, 1, 0.8), pluck(0.1, 1.26, 0.9), pluck(0.2, 1.5, 1), pluck(0.34, 2, 1) } } },
 		TradeAsk = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9120918497, 0.36, 1.05, 0.629) }, -- someone wants to trade: a knock on a door
 		PartyNews = { Loud = 0.066, Vary = 0, Gap = 0.3, Takes = { { pluck(0, 1, 0.8), pluck(0.1, 1.335, 1) } } }, -- something happened in the party
+		-- The sign that says a match has started: it lands with a knock on wood, and only then a wooden train whistle goes toot-toot.
+		MatchStarted = { Loud = 0.07, Vary = 0, Gap = 1, Takes = { {
+			layer(9120937608, 0, 0.35, 1, 0.5, 0.2), layer(9120223157, 0.25, 0.7, 0.443, 0.86, 0.68), layer(9120223157, 0.25, 0.8, 0.443, 1, 1.01),
+		} } },
+		-- Play in the saloon and Join on that sign: the plucked string goes up, with a desk bell on top. No click on wood under it.
+		Join = { Loud = 0.06, Vary = 0, Gap = 0.3, Takes = { {
+			pluck(0, 1, 0.83), pluck(0.1, 1.5, 1), layer(9125485591, 0.2, 1.4, 0.727, 0.75, 0.1, 0.5),
+		} } },
 		TooFew = { Loud = 0.054, Vary = 0.04, Gap = 0.2, Takes = { { -- two dull knocks
 			layer(9120793505, 0.14, 0.5, 0.776, 1, 0, 0.85), layer(9120793505, 0.14, 0.5, 0.776, 0.8, 0.13, 0.75),
 		} } },
@@ -93,6 +101,7 @@ return table.freeze({
 		Music = 0.55, -- how loud the music is meanwhile
 		MusicDown = 0.6, -- seconds
 		MusicUp = 1,
+		MusicStay = 1.6, -- how long it stays that quiet after the match has started: the sign's whistle
 		FadeOut = 0.3, -- the menu is closed
 		-- At: seconds after the fuse is lit. From, Long: the part of the recording. Loud to LoudEnd. In, Out: fades.
 		Parts = {

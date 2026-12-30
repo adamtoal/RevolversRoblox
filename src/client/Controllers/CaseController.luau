@@ -484,6 +484,15 @@ function CaseController.closeMenu()
 	if mode == "Menu" then enter("") end
 end
 
+-- At once, also in the middle of an opening: what is in it was saved when it began.
+function CaseController.quit()
+	if mode ~= "" then enter("") end
+end
+-- A case is being opened and its prize isn't on show yet.
+function CaseController.busy(): boolean
+	return (mode == "Case" or mode == "Reels") and not finished
+end
+
 -- One case the player owns, with everything.
 local function openOne(caseId: string)
 	enter("Case")

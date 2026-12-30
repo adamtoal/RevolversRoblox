@@ -45,7 +45,7 @@ local function addMenu(context: Instance)
 			local rewards = if name == "Rewards" then (screen :: any).LevelRewards else nil
 			if rewards and rewards.Moment.Visible then return end -- something was unlocked: that has its own
 			UiSounds.play(if rewards and rewards.Menu.Canvas.Challenges.Visible then "Challenges" else name)
-		elseif not MenuController.isOpen() and UiSounds.since("Click", "Close") > Config.CloseWait then
+		elseif not MenuController.isOpen() and UiSounds.since("Click", "Close", "Join") > Config.CloseWait then
 			UiSounds.play("Close") -- closed with a key
 		end
 	end)

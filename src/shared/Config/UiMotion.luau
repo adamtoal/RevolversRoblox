@@ -78,6 +78,7 @@ return table.freeze({
 		["Cases.Browse.Canvas.ItemName"] = true, ["Cases.Reels.Canvas.Title"] = true,
 		["Hud.Root.Money.Label"] = false, ["Hud.Root.Quests.Title"] = false, ["MapVote.Root.Sign.Board.Title"] = true,
 		["Shop.Menu.Bar.Money.Label"] = false,
+		["MatchStarted.Canvas.Swing.Board.Title"] = true,
 		["Settings.Root.Sign.Board.Title"] = true, ["Settings.Root.Sign.Codes.Title"] = true,
 		["LevelRewards.Menu.Canvas.Bar.Title"] = true, ["LevelRewards.Moment.Canvas.Title"] = true,
 		["LevelRewards.Menu.Canvas.Challenges.Mastery.Title"] = false, ["LevelRewards.Menu.Canvas.Challenges.Quests.Title"] = false,
@@ -101,5 +102,15 @@ return table.freeze({
 		Hurry = 3, -- the number turns red
 		SlideTime = 0.3,
 		SparkEvery = 0.09,
+	},
+
+	-- The sign that says a match has started, for who was in a menu (MatchStartedController).
+	Started = {
+		In = 0.5, -- falls down
+		Stay = 5, -- seconds in all; longer while the mouse is on it
+		Out = 0.35,
+		Swing = 5, -- degrees at first
+		Speed = 6.5,
+		Calm = 1.5, -- how fast the swinging stops
 	},
 })

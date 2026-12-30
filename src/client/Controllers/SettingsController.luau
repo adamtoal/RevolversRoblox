@@ -84,6 +84,7 @@ local function setOpen(open: boolean)
 end
 
 function SettingsController.toggle() setOpen(not gui.Enabled) end
+function SettingsController.close() setOpen(false) end
 
 local function buildSlider(name: string)
 	local range, line = Settings.Ranges[name], row(name)
