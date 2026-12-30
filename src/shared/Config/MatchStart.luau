@@ -28,6 +28,15 @@ return table.freeze({
 		Count = { Id = 9116357355, From = 0.09, Hold = 0.3, Fade = 0.2, Volume = 0.24, Speed = 1 }, -- 3, 2, 1: a gun bolt
 		Draw = { Id = 9113804175, From = 0, Hold = 2, Fade = 1.2, Volume = 0.55, Speed = 0.75 }, -- a church bell
 	}),
+	-- Over the glide: the start of one of these, shuffled: all of them before any comes back (KPM's Western Stings, Creator Store).
+	Tunes = table.freeze({
+		{ Id = 1842188243, From = 0.15, Volume = 0.129 },
+		{ Id = 1842188444, From = 0, Volume = 0.2 },
+		{ Id = 1842190130, From = 0, Volume = 0.142 },
+		{ Id = 1842190120, From = 0, Volume = 0.111 },
+		{ Id = 1842188443, From = 0, Volume = 0.124 }, -- the suspense one
+	}),
+	TuneFade = 0.9, -- from the end of the glide: silent before the 3
 	-- The dive's whoosh: one of these at random each time. Peak: where in the recording it is loudest.
 	Whooshes = table.freeze({
 		{ Id = 9113080773, Peak = 0.75, Volume = 0.37 }, -- a rush of air

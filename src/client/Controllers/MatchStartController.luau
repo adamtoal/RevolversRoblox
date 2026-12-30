@@ -30,6 +30,9 @@ local running = false
 local sounds: { [string]: Sound } = {}
 local fades: { [string]: Tween } = {}
 local whooshes: { Sound } = {}
+local tunes: { Sound } = {}
+local queue: { number } = {} -- the tunes still to come, shuffled
+local lastTune = 0
 local heard = 0 -- how many of 3, 2, 1, Draw! have sounded
 
 local function clamp(x: number): number
@@ -161,6 +164,23 @@ local function draw(t: number)
 	drawRing(if since < 0 then -1 elseif since < #counts then since % 1 else since - #counts)
 end
 
+local function playTune(left: number)
+	if #queue == 0 then
+		for i in tunes do queue[i] = i end
+		Random.new():Shuffle(queue)
+		if queue[#queue] == lastTune then queue[1], queue[#queue] = queue[#queue], queue[1] end
+	end
+	local pick = table.remove(queue) :: number
+	lastTune = pick
+	local tune, clip = tunes[pick], Start.Tunes[pick]
+	tune.Volume = clip.Volume
+	tune:Play()
+	tune.TimePosition = clip.From
+	local fade = TweenService:Create(tune, TweenInfo.new(Start.TuneFade, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, left), { Volume = 0 })
+	fade.Completed:Once(function() tune:Stop() end)
+	fade:Play()
+end
+
 local function armed(): BasePart?
 	local character = me.Character
 	return if character and character:GetAttribute("Armed") == true then character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
@@ -183,6 +203,11 @@ local function run()
 		local from, to = map and map:GetAttribute("FlyFrom"), map and map:GetAttribute("FlyTo")
 		if typeof(from) == "CFrame" and typeof(to) == "CFrame" then
 			CameraController.film = newFilm(from, to, clock)
+			if clock() < 1 then -- else loading took so long that only a scrap of it would play
+				task.delay(math.max(-clock(), 0), function()
+					if CameraController.film then playTune(Start.Glide - math.max(clock(), 0)) end
+				end)
+			end
 			local pick = math.random(#whooshes)
 			local wait = Start.Glide + Start.RushPeak - Start.Whooshes[pick].Peak - clock()
 			if wait > 0 then -- else loading took longer than the glide
@@ -218,6 +243,12 @@ function MatchStartController.start()
 		sound.Name, sound.SoundId, sound.Volume = `MatchStartWhoosh{i}`, `rbxassetid://{clip.Id}`, clip.Volume
 		sound.Parent = SoundService
 		whooshes[i] = sound
+	end
+	for i, clip in Start.Tunes do
+		local sound = Instance.new("Sound")
+		sound.Name, sound.SoundId = `MatchStartTune{i}`, `rbxassetid://{clip.Id}`
+		sound.Parent = SoundService
+		tunes[i] = sound
 	end
 	local function changed()
 		if Round.waiting() and me.Team then run() end
