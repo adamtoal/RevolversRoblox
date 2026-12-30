@@ -29,6 +29,7 @@ local faded: { [any]: { Part } } = {}
 local running = false
 local sounds: { [string]: Sound } = {}
 local fades: { [string]: Tween } = {}
+local whooshes: { Sound } = {}
 local heard = 0 -- how many of 3, 2, 1, Draw! have sounded
 
 local function clamp(x: number): number
@@ -86,18 +87,19 @@ local function pickAbove(from: Vector3, onward: Vector3, to: CFrame): Vector3
 	return best
 end
 
--- What CameraController shows instead of the normal view, `clock()` seconds into the start; nil once it has landed.
-local function newFilm(from: CFrame, to: CFrame, clock: () -> number): (CFrame) -> CFrame?
+-- What CameraController shows instead of the normal view, `clock()` seconds into the start, and how many degrees
+-- wider than normal; nil once it has landed.
+local function newFilm(from: CFrame, to: CFrame, clock: () -> number): (CFrame) -> (CFrame?, number?)
 	local onward = (to.Position - from.Position) / Start.Glide * Start.Dive / 3 -- keeps its speed into the dive
 	local above: Vector3? = nil
-	return function(normal: CFrame): CFrame?
+	return function(normal: CFrame): (CFrame?, number?)
 		local t = clock()
-		if t >= Start.Glide + Start.Dive then return nil end
-		if t < Start.Glide then return from:Lerp(to, clamp(t / Start.Glide)) end
+		if t >= Start.Glide + Start.Dive then return nil, nil end
+		if t < Start.Glide then return from:Lerp(to, clamp(t / Start.Glide)), 0 end
 		local x = (t - Start.Glide) / Start.Dive
 		above = above or pickAbove(to.Position, onward, normal)
 		local eased = x + (smooth(x) - x) * x
-		return CFrame.new(along(to.Position, onward, above :: Vector3, normal.Position, eased)) * to.Rotation:Lerp(normal.Rotation, smooth(x))
+		return CFrame.new(along(to.Position, onward, above :: Vector3, normal.Position, eased)) * to.Rotation:Lerp(normal.Rotation, smooth(x)), Start.Rush * math.sin(math.pi * x) ^ 2
 	end
 end
 
@@ -179,7 +181,16 @@ local function run()
 		writeTitle()
 		local map = Workspace:FindFirstChild("Map")
 		local from, to = map and map:GetAttribute("FlyFrom"), map and map:GetAttribute("FlyTo")
-		if typeof(from) == "CFrame" and typeof(to) == "CFrame" then CameraController.film = newFilm(from, to, clock) end
+		if typeof(from) == "CFrame" and typeof(to) == "CFrame" then
+			CameraController.film = newFilm(from, to, clock)
+			local pick = math.random(#whooshes)
+			local wait = Start.Glide + Start.RushPeak - Start.Whooshes[pick].Peak - clock()
+			if wait > 0 then -- else loading took longer than the glide
+				task.delay(wait, function()
+					if CameraController.film then whooshes[pick]:Play() end
+				end)
+			end
+		end
 		gui.Enabled, heard = true, 0
 		while armed() and Round.state() == "Playing" and clock() < Match.IntroTime + Start.WordTime do
 			draw(clock())
@@ -201,6 +212,12 @@ function MatchStartController.start()
 		sound.Name, sound.SoundId, sound.Volume, sound.PlaybackSpeed = "MatchStart" .. name, `rbxassetid://{clip.Id}`, clip.Volume, clip.Speed
 		sound.Parent = SoundService
 		sounds[name] = sound
+	end
+	for i, clip in Start.Whooshes do
+		local sound = Instance.new("Sound")
+		sound.Name, sound.SoundId, sound.Volume = `MatchStartWhoosh{i}`, `rbxassetid://{clip.Id}`, clip.Volume
+		sound.Parent = SoundService
+		whooshes[i] = sound
 	end
 	local function changed()
 		if Round.waiting() and me.Team then run() end

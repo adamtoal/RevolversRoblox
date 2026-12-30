@@ -38,7 +38,7 @@ CameraController.aimScreenPosition = Vector2.zero
 CameraController.aimOverride = nil :: (() -> Vector3?)?
 
 -- The flight before a match (MatchStartController): gets the normal view and gives the one to show instead, nil when it is over.
-CameraController.film = nil :: ((CFrame) -> CFrame?)?
+CameraController.film = nil :: ((CFrame) -> (CFrame?, number?))?
 
 local yaw = 0
 local pitch = 0
@@ -173,9 +173,11 @@ local function update(deltaTime: number)
 		cameraCFrame = CFrame.new(position) * rotation
 	end
 	local film = CameraController.film
-	local shown = film and film(cameraCFrame)
+	local shown, wider = nil, nil
+	if film then shown, wider = film(cameraCFrame) end
 	if shown == nil then CameraController.film = nil end
 	camera.CFrame = shown or cameraCFrame
+	camera.FieldOfView += wider or 0
 	camera.Focus = CFrame.new(origin)
 
 	-- Once dead, the death animation (DeathController) decides what's drawn: the real body stays hidden
