@@ -11,8 +11,8 @@ return table.freeze({
 	PolicyAttempts = 5, -- tries to ask Roblox whether a player may buy cases with Robux
 
 	Bundles = table.freeze({
-		DevilsDeal = table.freeze({ Case = "Hellfire", Count = 5, Robux = 1199, Product = 3752483659 }),
-		FrontierPack = table.freeze({ Case = "Outlaw", Count = 5, Robux = 499, Product = 3752483580 }),
+		DevilsDeal = table.freeze({ Case = "Hellfire", Count = 5, Robux = 999, Product = 3752483659 }),
+		FrontierPack = table.freeze({ Case = "Outlaw", Count = 5, Robux = 329, Product = 3752483580 }),
 	}) :: { [string]: { Case: string, Count: number, Robux: number, Product: number } },
 
 	-- Sets that are only sold together and never at random: whoever buys one owns all of it for good. Gives: { Loadout tab, name }.
@@ -20,12 +20,13 @@ return table.freeze({
 		PortalPack = table.freeze({ Gives = table.freeze({ { "Revolvers", "Portal" }, { "Eliminations", "Portal" } }), Robux = 799, Product = 3754965865 }),
 	}) :: { [string]: { Gives: { { string } }, Robux: number, Product: number } },
 
-	-- Stars for Robux (approved by adamtoal 2026-12-28). About what a case costs either way: 15 to 17 Stars per Robux.
+	-- Stars for Robux. A case is about 16 Stars per Robux (Config/Cases): the smallest pack gives that too, a bigger one more (up to 20).
+	-- When a case's price changes, keep it so: neither way may be a bad deal (Mythic costs more Stars on purpose). The products' names on Roblox hold no amounts.
 	Stars = table.freeze({
-		Handful = table.freeze({ Stars = 1000, Robux = 79, Product = 3754668087 }),
-		Sack = table.freeze({ Stars = 2500, Robux = 179, Product = 3754668246 }),
-		Strongbox = table.freeze({ Stars = 5500, Robux = 349, Product = 3754668275 }),
-		Vault = table.freeze({ Stars = 12000, Robux = 699, Product = 3754668303 }),
+		Handful = table.freeze({ Stars = 1300, Robux = 79, Product = 3754668087 }),
+		Sack = table.freeze({ Stars = 3200, Robux = 179, Product = 3754668246 }),
+		Strongbox = table.freeze({ Stars = 6500, Robux = 349, Product = 3754668275 }),
+		Vault = table.freeze({ Stars = 14000, Robux = 699, Product = 3754668303 }),
 	}) :: { [string]: { Stars: number, Robux: number, Product: number } },
 
 	-- Names of modules in Assets.Effects.DeathEffects. Each has one price: Robux or Stars.

@@ -27,7 +27,7 @@ return table.freeze({
 			DisplayName = "Outlaw", Order = 1, Model = "Outlaw",
 			Odds = table.freeze({ Common = 60, Rare = 27, Epic = 10, Legendary = 3 }) :: { [string]: number },
 			Skins = table.freeze({ "Longhorn", "Prospector", "TinStar", "Barbwire", "Wanted", "Bandana", "Denim", "Lasso", "QueenBee", "Cowhide", "BankJob", "Jailbreak", "Banjo", "Windmill", "Sideshow", "Raccoon", "Stagecoach", "Vulture", "Twister", "Gatling" }),
-			Price = table.freeze({ Stars = 1200, Robux = 79, Product = 3752483403 }),
+			Price = table.freeze({ Stars = 1200, Robux = 75, Product = 3752483403 }),
 		}),
 		HighRoller = table.freeze({
 			DisplayName = "High Roller", Order = 2, Model = "HighRoller",
@@ -57,7 +57,7 @@ return table.freeze({
 			DisplayName = "Mythic", Order = 0, Model = "Mythic", Duplicate = 2000,
 			Odds = table.freeze({ Mythic = 100 }) :: { [string]: number },
 			Skins = table.freeze({ "Supernova", "Meltdown", "Prism", "Stormcaller", "Toxic", "Glitch", "Blackout", "Whiteout", "Leviathan", "Wyrm", "Aurora", "Quicksilver", "Phantom", "Sundown", "Toon", "Blossom", "Koi", "Porcelain", "Morpho", "Cathedral" }),
-			Price = table.freeze({ Stars = 25000, Robux = 499, Product = 3754884689 }),
+			Price = table.freeze({ Stars = 15000, Robux = 499, Product = 3754884689 }),
 		}),
 	}) :: { [string]: { DisplayName: string, Order: number, Model: string, Odds: { [string]: number }, Skins: { string }, Duplicate: number?, Price: { Stars: number, Robux: number, Product: number } } },
 })
