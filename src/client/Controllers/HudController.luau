@@ -14,16 +14,14 @@ local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
-local Products = require(Shared:WaitForChild("Products") :: ModuleScript) :: any
-local Cases = require(Shared.Config:WaitForChild("Cases") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
+local source = require(Client.Ui:WaitForChild("Source") :: ModuleScript)
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local CaseMenu = require(Client.Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 local Bounties = require(Shared:WaitForChild("Bounties") :: ModuleScript) :: any
-local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript) :: any
 local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local MapVoteController = require(script.Parent:WaitForChild("MapVoteController") :: ModuleScript) :: any
@@ -78,30 +76,23 @@ local function openShop(at: string?)
 	if root.Visible then ShopController.setOpen(true, at) else say("The shop is open in the lobby") end
 end
 
--- From the Loadout, for something the player doesn't own yet: a level reward is on its own screen, a death or an outfit is in the shop, a skin in the first case that holds it.
-local function getLocked(tab: string, itemName: string)
+-- From the Loadout, for something the player doesn't own yet: opens the place that has it, at the item. Closing that goes back to the Loadout.
+local function getLocked(tab: string, itemName: string, rarity: string)
+	local from = source(tab, itemName)
+	if from == nil then return end
 	if not inLobby() then
 		say("You can get this in the lobby")
 		return
 	end
+	local function back() if inLobby() then LoadoutController.openMenu(tab, itemName, nil, rarity) end end
 	LoadoutController.closeMenu()
-	if LevelRewards.levelOf(tab, itemName) then
-		LevelRewardsController.open(itemName)
-		return
+	if from.place == "Level" then
+		LevelRewardsController.open(itemName, nil, back)
+	elseif from.place == "Shop" then
+		ShopController.setOpen(true, from.section, from.id, back)
+	else
+		CaseController.openMenu(from.id, back)
 	end
-	if Products.packWith(tab, itemName) then
-		ShopController.setOpen(true, "Bundles")
-		return
-	end
-	if tab ~= "Revolvers" then
-		ShopController.setOpen(true, if tab == "Characters" then "Outfits" else "Deaths")
-		return
-	end
-	local found: string? = nil
-	for caseId, case in Cases.Cases do
-		if table.find(case.Skins, itemName) and (found == nil or case.Order < Cases.Cases[found].Order) then found = caseId end
-	end
-	CaseController.openMenu(found)
 end
 
 -- Only for someone who joined while a match runs; the server answers by giving a team (SpawnService).

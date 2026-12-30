@@ -44,6 +44,8 @@ local WIDE, HIGH, BAR = 1600, 900, 104 -- the screen this was drawn on, and its 
 local SCROLL = 0.45 -- seconds to a section
 local TURN = 0.7 -- seconds from one Featured case to the next
 local BLUR = 16
+local POINT = TweenInfo.new(0.28, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 1, true) -- a card someone was sent to swells twice
+local POINT_SIZE = 1.06
 local ENTER = TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local QUICK = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local STARS = { Color3.fromHex("ffd257"), Color3.fromHex("fff3b0"), Color3.fromHex("f59a0c") }
@@ -84,6 +86,7 @@ ShopController.say = function(_text: string) end -- set by HudController
 local player = Players.LocalPlayer
 local gui: any, menu: any, page: any, bar: any, hero: any
 local isOpen = false
+local whenClosed: (() -> ())? = nil -- runs once when the player closes the shop
 local time = 0
 local unit = 1 -- screen pixels in one pixel of the drawing
 local section = ""
@@ -564,11 +567,30 @@ end
 
 ---------------------------------------------------------------- open and close
 
--- at: the section to start in
-function ShopController.setOpen(open: boolean, at: string?)
+-- The card someone was sent to: in the middle of the screen, and it swells when it has arrived.
+local function pointAt(id: string)
+	for _, card in cards do
+		if card.frame.Name ~= id then continue end
+		local tall = page.List.AbsoluteSize.Y
+		local middle = (card.home.Y.Scale + card.frame.Size.Y.Scale / 2) * tall
+		page.CanvasPosition = Vector2.new(0, math.clamp(middle - page.AbsoluteWindowSize.Y / 2, 0, math.max(page.AbsoluteCanvasSize.Y - page.AbsoluteWindowSize.Y, 0)))
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = card.buy end
+		if GuiService.ReducedMotionEnabled then return end
+		task.delay(ENTER.Time + (card.frame:GetAttribute("Column") or 0) * 0.07 + 0.1, function()
+			if not isOpen then return end
+			local size, more = card.frame.Size, (POINT_SIZE - 1) / 2 -- from its middle
+			TweenService:Create(card.frame.UIScale, POINT, { Scale = POINT_SIZE }):Play()
+			TweenService:Create(card.frame, POINT, { Position = card.home - UDim2.fromScale(size.X.Scale * more, size.Y.Scale * more) }):Play()
+		end)
+		return
+	end
+end
+
+-- at: the section to start in; id: the card to start at. closed: runs once when the player closes the shop.
+function ShopController.setOpen(open: boolean, at: string?, id: string?, closed: (() -> ())?)
 	if open == isOpen or gui == nil then return end
 	if at == "Stars" and not mayBuyRandom() then at = nil end
-	isOpen = open
+	isOpen, whenClosed = open, closed
 	menuInput.Enabled, menu.Visible = open, open
 	GuiService.TouchControlsEnabled = not open
 	GuiService.SelectedObject = nil
@@ -589,6 +611,7 @@ function ShopController.setOpen(open: boolean, at: string?)
 		ShopArt.resetPrize(slides[slide].prize, 1)
 		mark(at or "Featured")
 		if at then page.CanvasPosition = Vector2.new(0, sectionTop(at)) end
+		if id then pointAt(id) end
 	else
 		closeConfirm()
 		if scrolling then scrolling:Cancel() end
@@ -601,6 +624,12 @@ function ShopController.setOpen(open: boolean, at: string?)
 		for _, other in hidden do other.Enabled = true end
 		table.clear(hidden)
 	end
+end
+
+local function leave()
+	local back = whenClosed
+	ShopController.setOpen(false)
+	if back then back() end
 end
 
 local function buildInput()
@@ -619,7 +648,7 @@ local function buildInput()
 	end
 	-- While the shop is open this swallows the gameplay keys and the other menus' keys.
 	action("Block", { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.K, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 })
-	action("Close", { K.ButtonB }, function() if confirming then closeConfirm() else ShopController.setOpen(false) end end)
+	action("Close", { K.ButtonB }, function() if confirming then closeConfirm() else leave() end end)
 	action("Left", { K.Left }, function() arrow(-1) end)
 	action("Right", { K.Right }, function() arrow(1) end)
 	action("SectionBack", { K.ButtonL1 }, function() step(-1) end)
@@ -722,7 +751,7 @@ function ShopController.start()
 	buttonFx(hero.Prev, function() arrow(-1) end)
 	buttonFx(hero.Next, function() arrow(1) end)
 	buttonFx(bar.Money.More, function() jump("Stars") end)
-	buttonFx(bar.Close, function() ShopController.setOpen(false) end)
+	buttonFx(bar.Close, leave)
 	for _, name in SECTIONS do
 		local tab = bar.Tabs[name]
 		tab:SetAttribute("OwnSound", true)

@@ -22,12 +22,12 @@ local Cases = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Con
 local CaseOdds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CaseOdds") :: ModuleScript)
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
 local Products = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Products") :: ModuleScript) :: any
-local LevelRewards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LevelRewards") :: ModuleScript)
 local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
 local RobuxPrice = require((script.Parent :: any).Parent.Ui:WaitForChild("RobuxPrice") :: ModuleScript) :: any
+local source = require((script.Parent :: any).Parent.Ui:WaitForChild("Source") :: ModuleScript)
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
@@ -61,7 +61,7 @@ local TABS: { [string]: any } = {
 local LoadoutController = {}
 LoadoutController.openMastery = function(_gun: string) end -- the charms of a gun; set by MasteryController
 LoadoutController.picture = nil :: any -- further down
-LoadoutController.getLocked = function(_tab: string, _itemName: string) end -- goes to where a locked item can be had; set by HudController
+LoadoutController.getLocked = function(_tab: string, _itemName: string, _rarity: string) end -- goes to where a locked item can be had; set by HudController
 
 local player = Players.LocalPlayer
 local assets: any, effects: any, gui: any, menu: any, canvas: any
@@ -79,6 +79,7 @@ local equipped: { [string]: string } = { Revolvers = "Base", Eliminations = "Dra
 local cards: { [Instance]: any } = {}
 local shown: { Instance } = {} -- the tab's items in the order of their cards
 local filter = "All" -- or a rarity
+local firePlace: UDim2 -- next to Equip; next to the wider Get it is at its attribute Beside
 
 local model: Model? = nil
 local dying: Model? = nil -- the death being played in the preview
@@ -320,10 +321,17 @@ local function refresh()
 	end
 	local worn = selected ~= nil and equipped[tab] == selected.Name
 	local label = canvas.Equip.Top.Label :: TextLabel
-	local level = selected and LevelRewards.levelOf(tab, selected.Name)
-	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif pack then RobuxPrice.text(pack) elseif level then `Reach level {level}` elseif tab == "Revolvers" and not Products.packWith(tab, (selected :: Instance).Name) then "Win in Cases" else "Get in Shop"
+	local from = if selected and pack == nil and locked(selected) then source(tab, selected.Name) else nil
+	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif pack then RobuxPrice.text(pack) else "Locked"
 	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
+	canvas.Equip.Visible, canvas.Get.Visible, canvas.Where.Visible = from == nil, from ~= nil, from ~= nil
+	if from then
+		local top = canvas.Get.Top
+		top.Label.Text, top.Icon.Image, canvas.Where.Text = from.label, from.icon, from.note
+		top.Icon.Level.Visible, top.Icon.Level.Text = from.level ~= nil, tostring(from.level) -- on the empty badge
+	end
 	canvas.Fire.Visible = tab == "Revolvers"
+	canvas.Fire.Position = if from then canvas.Fire:GetAttribute("Beside") else firePlace
 	canvas.Mastery.Visible = tab == "Revolvers" and selected ~= nil and not locked(selected) and inLobby() and pack == nil
 	local sell = canvas.Sell
 	sell.Visible = tab == "Revolvers" and selected ~= nil and pack == nil and Owned.copies(player, selected.Name) > 1
@@ -420,11 +428,7 @@ end
 local function equip()
 	if selected == nil or equipped[tab] == nil or equipped[tab] == selected.Name then return end
 	if locked(selected) then
-		if pack then
-			Remotes.get("BuyItem"):FireServer(pack)
-			return
-		end
-		LoadoutController.getLocked(tab, selected.Name)
+		if pack then Remotes.get("BuyItem"):FireServer(pack) end
 		return
 	end
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
@@ -525,7 +529,7 @@ local function setOpen(open: boolean)
 	if open then
 		backdrop.Parent = Workspace
 		showTab(tab)
-		GuiService.SelectedObject = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then canvas.Equip else nil
+		GuiService.SelectedObject = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then (if canvas.Get.Visible then canvas.Get else canvas.Equip) else nil
 	else
 		clearPreview()
 		backdrop.Parent, floor.Parent, dragging = nil, nil, nil
@@ -537,11 +541,15 @@ local function setOpen(open: boolean)
 	end
 end
 
--- From the HUD, or to look at one item. closed: runs once when the menu closes again.
-function LoadoutController.openMenu(newTab: string?, itemName: string?, closed: (() -> ())?)
+-- From the HUD, or to look at one item. closed: runs once when the menu closes again. rarity: the filter to start with.
+function LoadoutController.openMenu(newTab: string?, itemName: string?, closed: (() -> ())?, rarity: string?)
 	if newTab then tab = newTab end
 	setOpen(true)
 	whenClosed = closed
+	if rarity then
+		filter = rarity
+		layout()
+	end
 	for item, card in cards do
 		if item.Name ~= itemName then continue end
 		select(item)
@@ -638,6 +646,8 @@ function LoadoutController.start()
 	buttonFx(canvas.Close, function() setOpen(false) end)
 	buttonFx(canvas.Fire, fire)
 	buttonFx(canvas.Equip, equip)
+	firePlace = canvas.Fire.Position
+	buttonFx(canvas.Get, function() if selected then LoadoutController.getLocked(tab, selected.Name, filter) end end)
 	buttonFx(canvas.Sell, sell)
 	buttonFx(canvas.Mastery, function()
 		local shown = selected

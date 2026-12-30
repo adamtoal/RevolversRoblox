@@ -122,6 +122,8 @@ Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/Lo
 - Since 2026-12-29 a grid that scrolls down: `Canvas.Case` is the panel, `Tabs` its three categories (each with `Picture` and `Worn`), `Row` the grid,
   `Filters` one button per rarity plus `All` (named after them; attribute `Off` = colour when not chosen), `Heading` and `OwnedCount`.
   Order: worn, owned, not owned; the rarest first in each. Rarities a category doesn't have get no filter.
+- On something locked, `Canvas.Get` and the line `Where` take Equip's place. `Ui/Source` says where it comes from (level, pack, shop or case); `HudController`
+  opens that place at the item, and closing it goes back to the Loadout. `Fire` then stands at its attribute `Beside`.
 - Card sizes are attributes on `Templates.Card`: `Columns`, and as fractions of the grid `Gap`, `Edge`, `Bar` (room for the scroll bar), `Height`.
 - Equip sends `(tab, itemName)` on the `Equip` remote and shows the player attributes `EquippedRevolvers`, `EquippedCharacters` and `EquippedEliminations`.
 - The preview is client-only, on a stage at (0, 3000, 0). It uses `ShotEffects.play`, `DeathEffects.play` and `SkinFx`, never remotes.

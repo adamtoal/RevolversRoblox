@@ -58,6 +58,7 @@ local random = Random.new()
 local gui: any, menu: any, canvas: any, wheel: any, result: any, strip: any
 local menuInput: InputContext
 local mode = "" -- see enter
+local whenClosed: (() -> ())? = nil -- runs once when the player closes the menu
 local fromMenu = false -- where Done goes back to
 local asking = false -- waiting for the server
 local finished = false -- the reward is on show
@@ -151,6 +152,7 @@ local function enter(new: string)
 	CaseReels.show(new == "Reels")
 	setSkip(new == "Case" or new == "Reels")
 	if new == "" then
+		whenClosed = nil
 		for _, other in hidden do other.Enabled = true end
 		table.clear(hidden)
 	end
@@ -468,9 +470,11 @@ local function showCase(caseId: string)
 end
 
 -- From the HUD and the K key. caseId: the case to show, otherwise the last one.
-function CaseController.openMenu(caseId: string?)
+-- closed: runs once when the player closes the menu, also after opening cases.
+function CaseController.openMenu(caseId: string?, closed: (() -> ())?)
 	if gui == nil or (player.PlayerGui :: any).Loadout.Menu.Visible then return end
 	enter("Menu")
+	if closed then whenClosed = closed end
 	if caseId and caseId ~= CaseMenu.case then CaseMenu.choose(caseId) else showCase(CaseMenu.case) end
 end
 
@@ -539,7 +543,13 @@ local function openSeveral(caseId: string, count: number)
 end
 
 local function leave()
-	if mode == "Reels" or (mode == "Case" and fromMenu) then CaseController.openMenu() else enter("") end
+	if mode == "Reels" or (mode == "Case" and fromMenu) then
+		CaseController.openMenu()
+		return
+	end
+	local back = whenClosed
+	enter("")
+	if back then back() end
 end
 
 -- Studio only: show one opening without winning anything.

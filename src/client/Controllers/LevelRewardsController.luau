@@ -57,6 +57,7 @@ local entries: { Entry } = {}
 local chosen: Entry? = nil
 local tab = "Level" -- or "Challenges"
 local mode = "" -- "" is closed, "Menu" or "Moment"
+local whenClosed: (() -> ())? = nil -- runs once when the player closes the menu
 local waiting: { Entry } = {} -- unlocks still to be shown
 local shown: Entry? = nil -- the one in the moment
 local hidden: { ScreenGui } = {}
@@ -185,7 +186,7 @@ end
 
 local function setMode(new: string)
 	if new == mode then return end
-	mode = new
+	mode, whenClosed = new, nil
 	menuInput.Enabled, blur.Enabled = new ~= "", new ~= ""
 	menu.Visible, moment.Visible = new == "Menu", new == "Moment"
 	GuiService.TouchControlsEnabled = new == ""
@@ -201,7 +202,9 @@ function LevelRewardsController.isOpen(): boolean
 end
 
 function LevelRewardsController.close()
+	local back = whenClosed
 	setMode("")
+	if back then back() end
 end
 
 -- The rail runs to both edges of the screen, also where that is wider than 16:9. Returns its width in canvases.
@@ -223,12 +226,13 @@ local function showTab(new: string)
 	if not level then ChallengesPage.draw() end
 end
 
--- itemName: the reward to start at; without it the next item to earn. newTab: "Level" or "Challenges".
-function LevelRewardsController.open(itemName: string?, newTab: string?)
+-- itemName: the reward to start at; without it the next item to earn. newTab: "Level" or "Challenges". closed: runs once when the player closes it.
+function LevelRewardsController.open(itemName: string?, newTab: string?, closed: (() -> ())?)
 	if not inLobby() or player:GetAttribute("Level") == nil then return end
 	build()
 	drawProgress()
 	setMode("Menu")
+	whenClosed = closed
 	local start = nextItem(player:GetAttribute("Level") :: number) or entries[#entries]
 	for _, entry in entries do if itemName and entry.item == itemName then start = entry end end
 	choose(start)
@@ -350,7 +354,7 @@ local function buildInput()
 	-- While it is open this swallows the gameplay keys and the other menus' keys.
 	action("Block", Enum.InputActionType.Bool, { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Left, K.Right, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.K, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 })
 	action("Close", Enum.InputActionType.Bool, { K.ButtonB }).Pressed:Connect(function()
-		if mode == "Moment" then showNext() else setMode("") end
+		if mode == "Moment" then showNext() else LevelRewardsController.close() end
 	end)
 	action("Tab", Enum.InputActionType.Bool, { K.ButtonL1, K.ButtonR1 }).Pressed:Connect(function()
 		if mode == "Menu" then showTab(if tab == "Level" then "Challenges" else "Level") end
