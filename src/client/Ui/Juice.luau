@@ -154,6 +154,11 @@ function Juice.sparksAt(object: GuiObject)
 	sparks(object.AbsolutePosition.X + object.AbsoluteSize.X / 2, object.AbsolutePosition.Y + object.AbsoluteSize.Y / 2, STARS, 6, 0, 6.3, 260)
 end
 
+-- One small spark off a burning fuse; it stays close.
+function Juice.fuseAt(object: GuiObject)
+	sparks(object.AbsolutePosition.X + object.AbsoluteSize.X / 2, object.AbsolutePosition.Y + object.AbsoluteSize.Y / 2, { FIRE[random:NextInteger(1, 3)] }, 1, -2.4, -0.2, 130)
+end
+
 -- Splinters from all over it.
 function Juice.shardsAt(object: GuiObject, color: Color3, n: number)
 	if layer == nil or still() then return end

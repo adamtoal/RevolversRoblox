@@ -154,6 +154,9 @@ and optionally `PhonePosition`. `Templates.Quest` is one quest row; attributes o
 `HudMessage.Pill`: short messages, above every menu. Settings and Shop in the top bar use the pictures of the same buttons in `Bar`.
 Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, Ranked 125750249660284, Shop 107328765909458, Settings 134833050363778, Wins 124221285914035, Stars coin 99275480082336.
 
+## Match fuse: `StarterGui.MatchFuse`
+Burns along the bottom edge for the last seconds of the countdown while a menu is open (`MatchFuseController`, numbers in `Config/UiMotion.Fuse`). `Strip` with `Rope` (filled with copies of `Templates.Twist`), `Burnt`, `Spark` (`Glow`, `Star`, `Core`), `Label`. The lowest 2.4 % of the screen must stay free in every menu.
+
 ## Party: `StarterGui.Party`, `StarterGui.PartyAsk`
 Driven by `PartyController`. `Party.Canvas.Board`: `Spot1` to `Spot4` (`Person` with `Portrait`, `Label`, `Text`, `Kick`, on the first `Crown`; `Free` with `Plus`, `Add`),
 `Roblox.Invite`, `Leave`, `Alone`, `List.Rows`; `Party.Templates.Row` is one player. `PartyAsk` is the invite that pops up. `Profile.Canvas.Board.Party` invites from a profile.

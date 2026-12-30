@@ -94,4 +94,12 @@ return table.freeze({
 	GlintEvery = 7, -- a small glint walks along the row
 	GlintStep = 0.14,
 	GlintTime = 0.5,
+
+	-- The fuse at the bottom of a menu when a match is about to start (MatchFuseController). It is as long as From.
+	Fuse = {
+		From = 10, -- seconds before the match
+		Hurry = 3, -- the number turns red
+		SlideTime = 0.3,
+		SparkEvery = 0.09,
+	},
 })
