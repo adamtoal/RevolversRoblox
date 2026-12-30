@@ -1,7 +1,7 @@
 --!strict
 -- The Loadout menu (UI: adamtoal). Drives the hand-built StarterGui.Loadout; the look lives there.
 -- Items are found by themselves: everything in Assets.Revolvers, Assets.Outfits and Effects.DeathEffects
--- becomes a card, described by its attributes DisplayName, Rarity, Description, Order and Icon.
+-- becomes a card in the grid (what is worn first, then owned, then the rest, the rarest first), described by its attributes DisplayName, Rarity, Description, Order and Icon.
 -- Keep Description to 50 characters: longer text attributes never reach the client under Server Authority.
 -- The preview is the real model on a small client-only stage far above the map. Dragging moves the camera
 -- around it, so moving parts, shots and deaths play exactly as they do in a match.
@@ -48,6 +48,8 @@ local RARITY: { [string]: { Color3 } } = { -- light, middle, dark
 	Legendary = { Color3.fromHex("ffd257"), Color3.fromHex("f59a0c"), Color3.fromHex("a34d00") },
 	Mythic = { Color3.fromHex("ff7d5e"), Color3.fromHex("dd2a2a"), Color3.fromHex("7d0d18") },
 }
+local LOCKED = Color3.fromHex("858585") -- what isn't owned is this much darker
+local RANK = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5 }
 
 -- fit: studs that must stay visible (width, height). view: starting yaw and pitch. pitch: how far it can tilt.
 local TABS: { [string]: any } = {
@@ -58,6 +60,7 @@ local TABS: { [string]: any } = {
 
 local LoadoutController = {}
 LoadoutController.openMastery = function(_gun: string) end -- the charms of a gun; set by MasteryController
+LoadoutController.picture = nil :: any -- further down
 LoadoutController.getLocked = function(_tab: string, _itemName: string) end -- goes to where a locked item can be had; set by HudController
 
 local player = Players.LocalPlayer
@@ -74,6 +77,8 @@ local pack: string? = nil -- the shop's pack that is being looked at (openPack):
 local sureUntil = 0 -- pressing Sell again before this sells
 local equipped: { [string]: string } = { Revolvers = "Base", Eliminations = "Dramatic", Characters = "Default" }
 local cards: { [Instance]: any } = {}
+local shown: { Instance } = {} -- the tab's items in the order of their cards
+local filter = "All" -- or a rarity
 
 local model: Model? = nil
 local dying: Model? = nil -- the death being played in the preview
@@ -266,8 +271,14 @@ local function items(name: string): { Instance }
 	for _, item in folder:GetChildren() do -- someone else's gift stays hidden
 		if item:GetAttribute("OnlyFor") == nil or Owned.get(player, name, item.Name) then table.insert(list, item) end
 	end
-	table.sort(list, function(a: any, b: any)
-		return (a:GetAttribute("Order") or 100) < (b:GetAttribute("Order") or 100)
+	-- What you wear, then what you own, then the rest; the rarest first in each.
+	local place: { [Instance]: number } = {}
+	for _, item in list do
+		local mine = if equipped[name] == item.Name then 2 elseif Owned.get(player, name, item.Name) ~= false then 1 else 0
+		place[item] = -mine * 100000 - (RANK[info(item, "Rarity", "Common")] or 1) * 10000 + ((item:GetAttribute("Order") or 100) :: number)
+	end
+	table.sort(list, function(a, b)
+		return if place[a] == place[b] then a.Name < b.Name else place[a] < place[b]
 	end)
 	return list
 end
@@ -283,15 +294,29 @@ local function locked(item: Instance): boolean
 	return Owned.get(player, tabOf(item), item.Name) == false
 end
 
+-- The picture and name of what you wear, on each tab.
+local function showWorn()
+	for name, itemName in equipped do
+		local button, item = canvas.Tabs[name], folderOf(name):FindFirstChild(itemName)
+		if item == nil or button:GetAttribute("Shows") == itemName then continue end
+		button:SetAttribute("Shows", itemName)
+		button.Worn.Text = info(item, "DisplayName", itemName)
+		button.Picture.UIGradient.Color = gradient(info(item, "Rarity", "Common"))
+		LoadoutController.picture(button.Picture, item)
+	end
+end
+
 local function refresh()
+	showWorn()
 	for item, card in cards do
 		local have = if item.Parent == assets.Revolvers and pack == nil then Owned.copies(player, item.Name) else 0
 		card.Copies.Visible, card.Copies.Label.Text = have > 1, "x" .. have
-		card.Lock.Visible = locked(item)
-		local on = item == selected
-		card.Ring.Visible = on
+		local shut = locked(item)
+		local light = if shut then LOCKED else Color3.new(1, 1, 1)
+		card.Lock.Visible = shut
+		card.BackgroundColor3, card.Icon.ImageColor3, card.Viewport.ImageColor3 = light, light, light
+		card.Ring.Visible = item == selected
 		card.Check.Visible = equipped[tabOf(item)] == item.Name
-		tween(card, 0.16, { Position = UDim2.fromScale(card.Position.X.Scale, if on then card:GetAttribute("Up") else card:GetAttribute("Down")) }, Enum.EasingStyle.Back)
 	end
 	local worn = selected ~= nil and equipped[tab] == selected.Name
 	local label = canvas.Equip.Top.Label :: TextLabel
@@ -350,8 +375,9 @@ local function select(item: Instance)
 	end
 end
 
--- Cards without a picture show the model itself.
+-- Items without a picture show the model itself.
 local function fillViewport(viewport: ViewportFrame, item: Instance)
+	viewport:ClearAllChildren()
 	local prop = item:GetAttribute("CardModel")
 	local source = if type(prop) == "string" then effects[prop] elseif item:IsA("Model") then item elseif item:IsA("Configuration") then dressed(item) else assets.Characters.Cowboy
 	local copy = source:Clone()
@@ -372,6 +398,14 @@ local function fillViewport(viewport: ViewportFrame, item: Instance)
 	camera.CFrame = CFrame.lookAt(target + direction * (size.Magnitude * (if bust then 1.05 else 1.7)), target)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
+end
+
+-- place: a card, or the picture of a tab.
+function LoadoutController.picture(place: any, item: Instance)
+	local icon = item:GetAttribute("Icon")
+	place.Icon.Visible = type(icon) == "string"
+	place.Viewport.Visible = not place.Icon.Visible
+	if type(icon) == "string" then place.Icon.Image = icon else fillViewport(place.Viewport, item) end
 end
 
 -- What the server says you wear, whenever it says so.
@@ -403,44 +437,71 @@ local function equip()
 	end
 end
 
-local function showTab(name: string)
-	tab = name
-	for _, card in cards do card:Destroy() end
-	table.clear(cards)
-	canvas.Tabs.Visible, canvas.Case.Visible = pack == nil, pack == nil
-	for _, button in canvas.Tabs:GetChildren() do
-		if button:IsA("GuiButton") then
-			local on = button.Name == name
-			button.Size = UDim2.fromScale(button.Size.X.Scale, if on then 1 else 0.86)
-			button.Lit.Visible = on
-			button.Label.TextColor3 = if on then Color3.new(1, 1, 1) else Color3.fromHex("dcb894")
-			button.Label.UIStroke.Enabled = on
-		end
-	end
-
+-- Puts the cards of the chosen rarity in rows. Sizes are fractions of the Row, from the template's attributes.
+local function layout()
 	local row = canvas.Row :: ScrollingFrame
 	local template = gui.Templates.Card
-	local width, gap = template:GetAttribute("Width") :: number, template:GetAttribute("Gap") :: number -- fractions of the row
-	local list = items(name)
-	local edge = template:GetAttribute("Edge") :: number -- room at both ends for the selected card's outline
-	local total = math.max(1, #list * (width + gap) - gap + 2 * edge)
-	row.CanvasSize = UDim2.fromScale(total * row.Size.X.Scale, 0) -- measured against the row's parent
+	local room = if pack then 2.5 else 1 -- a pack's cards are bigger, and so are their outlines
+	local gap, edge = (template:GetAttribute("Gap") :: Vector2) * room, (template:GetAttribute("Edge") :: Vector2) * room -- edge: room for the selected card's outline
+	local columns = if pack then 2 else template:GetAttribute("Columns") :: number
+	local height = (template:GetAttribute("Height") :: number) * (template:GetAttribute("Columns") :: number) / columns
+	local width = (1 - 2 * edge.X - (template:GetAttribute("Bar") :: number) - (columns - 1) * gap.X) / columns
+
+	local list, have = {}, 0
+	for _, item in shown do
+		local fits = filter == "All" or info(item, "Rarity", "Common") == filter
+		cards[item].Visible = fits
+		if not fits then continue end
+		table.insert(list, item)
+		if not locked(item) then have += 1 end
+	end
+	local total = math.max(1, math.ceil(#list / columns) * (height + gap.Y) - gap.Y + 2 * edge.Y)
+	row.CanvasSize = UDim2.fromScale(0, total * row.Size.Y.Scale) -- measured against the row's parent
 	row.CanvasPosition = Vector2.zero
 	for i, item in list do
-		local card = template:Clone()
-		card.Name, card.Visible = item.Name, true
-		card.Size = UDim2.fromScale(width / total, template.Size.Y.Scale)
-		card.Position = UDim2.fromScale((edge + (i - 1) * (width + gap)) / total, template:GetAttribute("Down"))
-		card.UIGradient.Color = gradient(info(item, "Rarity", "Common"))
+		local across, down = (i - 1) % columns, (i - 1) // columns
+		cards[item].Size = UDim2.fromScale(width, height / total)
+		cards[item].Position = UDim2.fromScale(edge.X + across * (width + gap.X), (edge.Y + down * (height + gap.Y)) / total)
+		cards[item].LayoutOrder = i
+	end
+
+	canvas.OwnedCount.Text = `{have} / {#list} owned`
+	for _, button in canvas.Filters:GetChildren() do
+		local on = button.Name == filter
+		button.Lit.Visible = on
+		button.Label.TextColor3 = if on then Color3.new(1, 1, 1) else button:GetAttribute("Off")
+	end
+end
+
+local function showTab(name: string)
+	tab, filter = name, "All"
+	for _, card in cards do card:Destroy() end
+	table.clear(cards)
+	for _, part in { "Tabs", "Case", "Heading", "OwnedCount", "Filters" } do canvas[part].Visible = pack == nil end
+	canvas.Heading.Text = name
+	for _, button in canvas.Tabs:GetChildren() do
+		local on = button.Name == name
+		button.Lit.Visible = on
+		button.Label.TextColor3 = if on then Color3.new(1, 1, 1) else Color3.fromHex("dcb894")
+	end
+
+	local list = items(name)
+	shown = list
+	local rarities: { [string]: boolean } = { All = true }
+	for _, item in list do
+		local card = gui.Templates.Card:Clone()
+		local rarity = info(item, "Rarity", "Common")
+		rarities[rarity] = true
+		card.Name = item.Name
+		card.UIGradient.Color = gradient(rarity)
 		card.Label.Text = info(item, "DisplayName", item.Name)
-		local icon = item:GetAttribute("Icon")
-		card.Icon.Visible = type(icon) == "string"
-		card.Viewport.Visible = not card.Icon.Visible
-		if type(icon) == "string" then card.Icon.Image = icon else fillViewport(card.Viewport, item) end
+		LoadoutController.picture(card, item)
 		card.Activated:Connect(function() select(item) end)
-		card.Parent = row
+		card.Parent = canvas.Row
 		cards[item] = card
 	end
+	for _, button in canvas.Filters:GetChildren() do button.Visible = rarities[button.Name] == true end
+	layout()
 
 	local first = list[1]
 	for _, item in list do
@@ -484,8 +545,8 @@ function LoadoutController.openMenu(newTab: string?, itemName: string?, closed: 
 	for item, card in cards do
 		if item.Name ~= itemName then continue end
 		select(item)
-		local row, edge = canvas.Row, gui.Templates.Card:GetAttribute("Edge") :: number
-		row.CanvasPosition = Vector2.new(card.AbsolutePosition.X - row.AbsolutePosition.X - edge * row.AbsoluteSize.X, 0)
+		local row, edge = canvas.Row, gui.Templates.Card:GetAttribute("Edge") :: Vector2
+		row.CanvasPosition = Vector2.new(0, card.AbsolutePosition.Y - row.AbsolutePosition.Y + row.CanvasPosition.Y - edge.Y * row.AbsoluteSize.Y)
 	end
 end
 -- From the shop: only what is in one pack, with its price on the button. closed: runs once when the menu closes again.
@@ -593,9 +654,14 @@ function LoadoutController.start()
 	player:GetAttributeChangedSignal("Stars"):Connect(showStars)
 	showStars()
 	for _, button in canvas.Tabs:GetChildren() do
-		if button:IsA("GuiButton") then
-			button.Activated:Connect(function() if tab ~= button.Name then showTab(button.Name) end end)
-		end
+		button.Activated:Connect(function() if tab ~= button.Name then showTab(button.Name) end end)
+	end
+	for _, button in canvas.Filters:GetChildren() do
+		button.Activated:Connect(function()
+			if filter == button.Name then return end
+			filter = button.Name
+			layout()
+		end)
 	end
 
 	-- Dragging anywhere that isn't a button turns the item.

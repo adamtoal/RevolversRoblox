@@ -119,8 +119,11 @@ Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/Lo
 - Every model in `Assets.Revolvers` and `Assets.Characters`, and every module in `DeathEffects`, becomes a card by itself. Attributes on it:
   `DisplayName`, `Rarity` (Common, Rare, Epic, Legendary, Mythic), `Description`, `Order`, `Icon` (without one, the card shows the model).
 - **Text attributes must be 50 characters or less.** Longer ones never reach the client while Server Authority is on.
-- Rarities and the coin counter are placeholders. Equip sends `(tab, itemName)` on the `Equip` remote and shows the player attributes
-  `EquippedRevolvers` and `EquippedEliminations`. Until the server has that remote, Equip only changes the menu.
+- Since 2026-12-29 a grid that scrolls down: `Canvas.Case` is the panel, `Tabs` its three categories (each with `Picture` and `Worn`), `Row` the grid,
+  `Filters` one button per rarity plus `All` (named after them; attribute `Off` = colour when not chosen), `Heading` and `OwnedCount`.
+  Order: worn, owned, not owned; the rarest first in each. Rarities a category doesn't have get no filter.
+- Card sizes are attributes on `Templates.Card`: `Columns`, and as fractions of the grid `Gap`, `Edge`, `Bar` (room for the scroll bar), `Height`.
+- Equip sends `(tab, itemName)` on the `Equip` remote and shows the player attributes `EquippedRevolvers`, `EquippedCharacters` and `EquippedEliminations`.
 - The preview is client-only, on a stage at (0, 3000, 0). It uses `ShotEffects.play`, `DeathEffects.play` and `SkinFx`, never remotes.
 
 ## Map vote sign: `StarterGui.MapVote`
