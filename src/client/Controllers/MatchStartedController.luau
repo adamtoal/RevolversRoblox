@@ -1,7 +1,7 @@
 --!strict
 -- A match started without you because you were in a menu: a sign drops down over it and swings, with the map's card of the vote and a
--- Join button (hand-built StarterGui.MatchStarted, numbers in Config/UiMotion.Started). It goes away with its X or by itself, but not
--- while the mouse is on it, and it waits until a case that is being opened shows its prize.
+-- Join button (hand-built StarterGui.MatchStarted, numbers in Config/UiMotion.Started). It goes away with its X, with the menu,
+-- or by itself, but not while the mouse is on it, and it waits until a case that is being opened shows its prize.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -21,6 +21,7 @@ local MenuController = require(script.Parent:WaitForChild("MenuController") :: M
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript) :: any
 
 local HIDDEN = -0.75 -- of the screen: the sign and its swing are above the edge
+local SETTLE = 0.15 -- seconds without a menu that count as closed: going from one to the next isn't
 
 local MatchStartedController = {}
 
@@ -31,6 +32,7 @@ function MatchStartedController.start()
 	local swing = gui:WaitForChild("Canvas"):WaitForChild("Swing")
 	local board = swing:WaitForChild("Board")
 	local since, leaving = 0, nil :: number? -- when it came, when it began to go
+	local menuAt = 0 -- when a menu was last open
 
 	local function out(): boolean return player:GetAttribute("SittingOut") == true and Round.state() == "Playing" end
 	local function over(): boolean
@@ -72,7 +74,8 @@ function MatchStartedController.start()
 		if not gui.Enabled then return end
 		local now = os.clock()
 		local time = now - since
-		if leaving == nil and (not out() or time > Config.Stay and not over()) then leaving = now end
+		if MenuController.isOpen() then menuAt = now end
+		if leaving == nil and (not out() or now - menuAt > SETTLE or time > Config.Stay and not over()) then leaving = now end
 		local gone = if leaving then (now - leaving) / Config.Out else 0
 		if gone >= 1 then
 			gui.Enabled = false
