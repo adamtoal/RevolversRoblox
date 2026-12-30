@@ -19,6 +19,8 @@ local Revolver = require(Config.Parent:WaitForChild("Revolver") :: ModuleScript)
 
 -- How fast the sway blends between "follow the arm fully" (while Fire plays) and FirstPersonSway.
 local RECOIL_BLEND_SPEED = 12
+local TURN = Camera.FirstPersonGunTurn
+local PLACE = CFrame.new(Camera.FirstPersonGun) * CFrame.fromEulerAnglesYXZ(math.rad(TURN.X), math.rad(TURN.Y), math.rad(TURN.Z))
 -- Seconds after a roll ends before the viewmodel follows the arm again (the roll animation fading out).
 local ROLL_SETTLE = 0.3
 
@@ -95,6 +97,7 @@ local function build(character: Model): boolean
 		if source == nil then return false end
 		local view = source:Clone()
 		prepare(view)
+		view.Size *= Camera.FirstPersonArmScale
 		view.Parent = newModel
 		table.insert(tracked, { source = source, view = view })
 	end
@@ -126,17 +129,29 @@ local function build(character: Model): boolean
 	return true
 end
 
+-- An attachment's place on an arm part, at the size the arm is drawn.
+local function onArm(character: Model, part: string, attachment: string): Vector3
+	return ((character :: any)[part][attachment] :: Attachment).Position * Camera.FirstPersonArmScale
+end
+
+-- Where the smaller hand goes, so it still holds the gun: its grip stays where the full-size hand has it.
+local function smallHand(character: Model, hand: CFrame): CFrame
+	local grip = ((character :: any).RightHand.RightGripAttachment :: Attachment).Position
+	return hand * CFrame.new(grip * (1 - Camera.FirstPersonArmScale))
+end
+
 -- The standing pose to begin with, from the Hold pose: a new character starts with a spawn move, which isn't it.
-local function startRest(character: Model, head: BasePart)
+local function startRest(character: Model, head: BasePart): boolean
 	local torso = character:FindFirstChild("UpperTorso")
 	local held = Revolver.held(character)
 	local neck, headNeck = torso and torso:FindFirstChild("NeckRigAttachment") :: Attachment?, head:FindFirstChild("NeckRigAttachment") :: Attachment?
 	follow = 1 -- a spawn move is seen from its first frame
-	if held == nil or neck == nil or headNeck == nil then return end
+	if held == nil or neck == nil or headNeck == nil then return false end
 	local headFromTorso = (neck.CFrame * headNeck.CFrame:Inverse()).Position
 	for _, item in tracked do
 		rest[item.source] = CFrame.new(-headFromTorso) * held[item.source.Name]
 	end
+	return true
 end
 
 -- The local player just fired: show the Fire animation's recoil fully while it plays.
@@ -186,10 +201,9 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 	-- Pose of each tracked part relative to the body: head position, character's facing. Looking up/down
 	-- or turning changes the camera but not this, so the arm stays put on screen.
 	local body = CFrame.new(head.Position) * root.CFrame.Rotation
-	if next(rest) == nil then startRest(character, head) end
-	local shown: { CFrame } = {}
-	local handPose: CFrame? = nil
-	for i, item in tracked do
+	if next(rest) == nil and not startRest(character, head) then return end
+	local shown: { [string]: CFrame }, still: { [string]: CFrame } = {}, {}
+	for _, item in tracked do
 		local current = body:ToObjectSpace(item.source.CFrame)
 		local pose = rest[item.source] or current
 		if standing and not rolling and not showingOff and os.clock() >= recoilUntil then
@@ -197,20 +211,30 @@ function Viewmodel.update(character: Model, cameraCFrame: CFrame, deltaTime: num
 			pose = pose:Lerp(current, ease)
 		end
 		rest[item.source] = pose
-		shown[i] = pose:Lerp(current, follow)
-		if item.source.Name == "RightHand" then
-			handPose = shown[i]
-		end
+		still[item.source.Name], shown[item.source.Name] = pose, pose:Lerp(current, follow)
 	end
 
-	-- Hold adjustment: tilt the gun down around the hand, then shift the whole arm (camera space).
-	local hand = if handPose then handPose.Position else Vector3.zero
-	local adjust = CFrame.new(Camera.FirstPersonGunShift)
-		* CFrame.new(hand)
-		* CFrame.Angles(math.rad(-Camera.FirstPersonGunTilt), 0, 0)
-		* CFrame.new(-hand)
-	for i, item in tracked do
-		item.view.CFrame = cameraCFrame * adjust * shown[i]
+	-- The standing pose puts the gun exactly in its place on screen; what the arm does from there is seen around it.
+	local placed = PLACE * still.Frame:Inverse()
+	for name in shown do
+		still[name], shown[name] = placed * still[name], placed * shown[name]
+	end
+
+	-- The arm is smaller than the real one: put it together again from the hand to the shoulder, standing towards the elbow.
+	local hand = smallHand(character, still.RightHand)
+	local along = (Camera.FirstPersonElbow - hand * onArm(character, "RightHand", "RightWristRigAttachment")).Unit
+	local back = -(hand.LookVector - along * hand.LookVector:Dot(along)).Unit
+	local arm = CFrame.fromMatrix(Vector3.zero, along:Cross(back), along, back)
+	shown.RightHand = smallHand(character, shown.RightHand)
+	local function join(name: string, to: string, attachment: string)
+		local rotation = shown[name].Rotation * still[name].Rotation:Inverse() * arm
+		shown[name] = rotation + (shown[to] * onArm(character, to, attachment) - rotation * onArm(character, name, attachment))
+	end
+	join("RightLowerArm", "RightHand", "RightWristRigAttachment")
+	join("RightUpperArm", "RightLowerArm", "RightElbowRigAttachment")
+
+	for _, item in tracked do
+		item.view.CFrame = cameraCFrame * shown[item.source.Name]
 	end
 
 	-- Hammer, cylinder and trigger keep their animated position relative to the gun's Frame.

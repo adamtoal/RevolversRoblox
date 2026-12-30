@@ -23,10 +23,12 @@ return table.freeze({
 	FirstPersonSway = 0.1,
 	-- How quickly the gun settles back after moving. Higher = snappier.
 	FirstPersonSwaySmoothing = 6,
-	-- How the gun arm sits in first person: degrees the gun tilts down (around the hand), and a shift in
-	-- studs (right, up, back) applied to the whole arm.
-	FirstPersonGunTilt = 10,
-	FirstPersonGunShift = Vector3.new(0.2, 0, 0),
+	-- Where the gun sits in first person (camera space, studs: right, up, back) and how it is turned (degrees: up,
+	-- towards you, rolled). The arm is drawn smaller, so the gun stands out, and runs from the hand towards the elbow.
+	FirstPersonGun = Vector3.new(1.3, -0.88, -2.42),
+	FirstPersonGunTurn = Vector3.new(4, 8, -2),
+	FirstPersonArmScale = 0.74,
+	FirstPersonElbow = Vector3.new(2.05, -1.45, -0.4),
 
 	-- Switch between shoulder view and first person.
 	ToggleKey = Enum.KeyCode.V,
