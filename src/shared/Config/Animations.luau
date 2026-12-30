@@ -31,5 +31,7 @@ return table.freeze({
 		{ Name = "Hammer Check", Id = "rbxassetid://118478811161875", Length = 2.5 },
 		-- Moves that belong to one gun (Skin) go last; that gun always uses its own. Vanish: made in tools/vanish_move.luau; the gun melts away in it (SkinFx.RedCloud).
 		{ Name = "Vanish", Id = "rbxassetid://131477769302134", Length = 3.6, Skin = "RedCloud" },
+		-- Shards: made in tools/shards_move.luau; the plates float off and snap back on in it (SkinFx.Rift).
+		{ Name = "Shards", Id = "rbxassetid://116535737976932", Length = 4.1, Skin = "Rift" },
 	}) :: { { Name: string, Id: string, Length: number, Skin: string? } },
 })

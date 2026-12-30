@@ -35,7 +35,7 @@ Each skin is a Model. The first one is `Base`.
 - Visual only: same muzzle, fire rate and hit checks as `Base`.
 
 ### Gifts
-`Rift`: made for one player. The attribute `OnlyFor` on the model holds their user IDs, with commas between.
+`Rift` (players see "Skygosh's Rift", rarity `Secret`): made for one player. The attribute `OnlyFor` on the model holds their user IDs, with commas between.
 - Only they and the game's owner can equip it (`LoadoutService.owns`); nobody else sees it in the Loadout.
 - Set `OnlyFor` before publishing: a gun in no case and without it is free for everyone.
 - Its armour plates are in `Effects.Skins.Rift`, moved by `SkinFx.Rift`. Keep the part names.
@@ -67,6 +67,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | `Spawn` (six) | in `Config/Animations.Spawn` | no | 0.8-1.35 s, priority Action2, right arm and gun parts. Played on every spawn in a match; source `tools/spawn_moves.luau` (PC only). `Length` in the config must match the clip |
 | `Inspect` (six) | in `Config/Animations.Inspect` | no | 2.45-3.1 s, like `Spawn`. Played with F, or X on a controller; source `tools/inspect_moves.luau` (PC only) |
 | `Inspect`: `Vanish` | `131477769302134` | no | 3.6 s, only for the gun `RedCloud` (`Skin` in the config; such moves go last in the list). Its times must match `GO, GONE, COME, BACK` in `SkinFx.RedCloud`. Source `tools/vanish_move.luau`, baked by `tools/vanish_build.py` (PC only) |
+| `Inspect`: `Shards` | `116535737976932` | no | 4.1 s, only for the gun `Rift`. The plates float off and come back in `SkinFx.Rift` (`OFF`, `SHUT`), before the gun is spun at 2.4 s. Source `tools/shards_move.luau`, baked by `tools/shards_build.py` (PC only) |
 | `Run` | Roblox default | yes | Both characters use Roblox's own run, already set in `Animate.run`, so code does not play it |
 
 - Animations play in place. **Code moves the character**, so distance and cooldown stay tunable.
