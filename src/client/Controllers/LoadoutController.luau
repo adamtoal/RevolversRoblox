@@ -208,8 +208,8 @@ local function showElimination(item: Instance)
 			local victim = newCharacter(assets.Characters.Cowboy, false)
 			task.wait(0.7)
 			if showing ~= mine or not isOpen then break end
-			-- Shot from the left of the screen, so they go down across it.
-			local killer = STAGE + base:VectorToWorldSpace(Vector3.new(-10, 0, 3))
+			-- They turn to whoever shot them: almost from the camera, so you see their face. A little from the right, or Blowback lands behind the panel.
+			local killer = STAGE + base:VectorToWorldSpace(Vector3.new(2.5, 0, 10))
 			dying = require(effects.DeathEffects :: ModuleScript).play(victim, killer, item.Name)
 			task.wait(life + 0.6)
 			victim:Destroy()
