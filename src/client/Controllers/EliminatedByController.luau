@@ -52,7 +52,7 @@ local function show(killer: any)
 	local gun = revolvers:FindFirstChild(killer:GetAttribute("EquippedRevolvers") or "Base") or revolvers.Base
 
 	poster.PlayerName.Text = Participants.displayName(killer)
-	poster.Gun.Image = gun:GetAttribute("Icon")
+	poster.Gun.Image = gun:GetAttribute("Icon") or ""
 	poster.GunName.Text = gun:GetAttribute("DisplayName")
 	poster.Photo.Visible = team ~= nil
 	poster.Seal.Visible = false

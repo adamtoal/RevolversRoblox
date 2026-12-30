@@ -48,6 +48,7 @@ local RARITY: { [string]: { Color3 } } = { -- light, middle, dark
 	Epic = { Color3.fromHex("c98bff"), Color3.fromHex("8a3be0"), Color3.fromHex("4a1690") },
 	Legendary = { Color3.fromHex("ffd257"), Color3.fromHex("f59a0c"), Color3.fromHex("a34d00") },
 	Mythic = { Color3.fromHex("ff7d5e"), Color3.fromHex("dd2a2a"), Color3.fromHex("7d0d18") },
+	Secret = { Color3.fromHex("ffffff"), Color3.fromHex("ffd9d9"), Color3.fromHex("c4131a") },
 }
 local Metal = require(script.Parent.Parent.Ui:WaitForChild("Metal") :: ModuleScript) :: any
 local StarsMoment = require(script.Parent.Parent.Ui:WaitForChild("StarsMoment") :: ModuleScript) :: any
@@ -55,7 +56,7 @@ local UiMotion = require(ReplicatedStorage.Shared.Config:WaitForChild("UiMotion"
 
 local CARD_WAYS = { "Slide", "Pop", "Flip" } -- how the cards change with the tab or the filter
 local LOCKED = Color3.fromHex("858585") -- what isn't owned is this much darker
-local RANK = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5 }
+local RANK = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5, Secret = 6 } -- Secret: only on gifts (OnlyFor), so nobody else ever sees that it exists
 
 -- fit: studs that must stay visible (width, height). view: starting yaw and pitch. pitch: how far it can tilt.
 local TABS: { [string]: any } = {
@@ -552,7 +553,12 @@ local function showTab(name: string)
 		card.Parent = canvas.Row
 		cards[item] = card
 	end
-	for _, button in canvas.Filters:GetChildren() do button.Visible = rarities[button.Name] == true end
+	local squeeze = if rarities.Secret then canvas.Filters:GetAttribute("Squeeze") :: number else 1 -- its button has no room of its own
+	for _, button in canvas.Filters:GetChildren() do
+		local home = button:GetAttribute("Home") :: Vector2 -- where it starts, and how wide it is
+		button.Position, button.Size = UDim2.fromScale(home.X * squeeze, 0), UDim2.fromScale(home.Y * squeeze, 1)
+		button.Visible = rarities[button.Name] == true
+	end
 	layout()
 
 	local first = list[1]

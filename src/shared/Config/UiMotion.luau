@@ -45,7 +45,7 @@ return table.freeze({
 
 	-- Picking a gun in the Loadout.
 	PickTime = 0.5,
-	Glow = { Common = 0.25, Rare = 0.4, Epic = 0.55, Legendary = 0.75, Mythic = 1 } :: { [string]: number }, -- the rarer, the brighter
+	Glow = { Common = 0.25, Rare = 0.4, Epic = 0.55, Legendary = 0.75, Mythic = 1, Secret = 1 } :: { [string]: number }, -- the rarer, the brighter
 
 	-- Something was bought (Ui/BuyMoment).
 	RobuxLongest = 60, -- it waits for Roblox's purchase window to close, but not longer than this

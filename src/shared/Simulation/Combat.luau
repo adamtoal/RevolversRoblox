@@ -46,14 +46,25 @@ local function getTrack(animator: Animator, animation: Animation, priority: Enum
 	return track
 end
 
--- Which inspect comes next: any but the last one. Worked out from the spawn and how many came before it, so the server and
+local COMMON = 0 -- inspects that any gun can get; they come first in the list
+for _, move in Animations.Inspect do
+	if move.Skin == nil then COMMON += 1 end
+end
+
+-- Which inspect comes next: the gun's own if it has one, else any but the last one. Worked out from the spawn and how many came before it, so the server and
 -- the player's own device pick the same.
 local function nextInspect(character: Instance, root: BasePart): number
 	local last = root:GetAttribute("InspectMove") or 0
 	local count = (root:GetAttribute("InspectCount") or 0) + 1
 	root:SetAttribute("InspectCount", count)
+	local revolver = character:FindFirstChild("Revolver")
+	local skin = revolver and revolver:GetAttribute("Skin")
+	for own = COMMON + 1, #Animations.Inspect do
+		if Animations.Inspect[own].Skin == skin then return own end
+	end
+	if last > COMMON then last = 0 end
 	local seed = (character:GetAttribute("SpawnIndex") or 0) * 1000 + count * 10 + (character:GetAttribute("SpawnMove") or 0)
-	local index = Random.new(seed):NextInteger(1, #Animations.Inspect - (if last > 0 then 1 else 0))
+	local index = Random.new(seed):NextInteger(1, COMMON - (if last > 0 then 1 else 0))
 	return if last > 0 and index >= last then index + 1 else index
 end
 

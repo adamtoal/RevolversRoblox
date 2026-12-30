@@ -29,5 +29,7 @@ return table.freeze({
 		{ Name = "Smoke Blow", Id = "rbxassetid://127034510564081", Length = 2.7 },
 		{ Name = "Flip and Catch", Id = "rbxassetid://132968976450325", Length = 2.45 },
 		{ Name = "Hammer Check", Id = "rbxassetid://118478811161875", Length = 2.5 },
-	}),
+		-- Moves that belong to one gun (Skin) go last; that gun always uses its own. Vanish: made in tools/vanish_move.luau; the gun melts away in it (SkinFx.RedCloud).
+		{ Name = "Vanish", Id = "rbxassetid://131477769302134", Length = 3.6, Skin = "RedCloud" },
+	}) :: { { Name: string, Id: string, Length: number, Skin: string? } },
 })

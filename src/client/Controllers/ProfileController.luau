@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Profiles = require(Shared:WaitForChild("Config"):WaitForChild("Profiles") :: ModuleScript)
 local Progress = require(Shared.Config:WaitForChild("Progress") :: ModuleScript) :: any
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
+local Owned = require(Shared:WaitForChild("Owned") :: ModuleScript)
 local Ui = (script.Parent :: any).Parent:WaitForChild("Ui")
 local CaseCards = require(Ui:WaitForChild("CaseCards") :: ModuleScript) :: any
 local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
@@ -71,7 +72,9 @@ local function drawGuns(who: Participants.Participant): number
 	local folder = who:FindFirstChild("Mastery")
 	for _, value in if folder then folder:GetChildren() else {} do
 		total += value.Value
-		if value.Value > 0 and (ReplicatedStorage :: any).Assets.Revolvers:FindFirstChild(value.Name) then table.insert(used, value) end
+		local model = (ReplicatedStorage :: any).Assets.Revolvers:FindFirstChild(value.Name)
+		local hidden = model and model:GetAttribute("Rarity") == "Secret" and not Owned.get(me, "Revolvers", value.Name) -- only its owners know of it
+		if value.Value > 0 and model and not hidden then table.insert(used, value) end
 	end
 	table.sort(used, function(a, b) return if a.Value ~= b.Value then a.Value > b.Value else a.Name < b.Name end)
 	board.Guns.None.Visible = #used == 0

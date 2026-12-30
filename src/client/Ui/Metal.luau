@@ -19,6 +19,7 @@ local LOOKS: { [string]: { Color3 } } = { -- top, middle, line, bottom
 	Epic = { H("f4e4ff"), H("c98bff"), H("7d34d0"), H("b36bff") },
 	Legendary = { H("fff3bd"), H("ffcf45"), H("e07a06"), H("ffb52e") },
 	Mythic = { H("ffe0d0"), H("ff7d5e"), H("c41f22"), H("ff5a48") },
+	Secret = { H("ffffff"), H("ffe6e6"), H("c4131a"), H("ff8f94") },
 }
 local SAME = { "FontFace", "TextScaled", "TextSize", "TextWrapped", "TextXAlignment", "TextYAlignment", "RichText", "Text" }
 

@@ -15,6 +15,7 @@ local COLORS: { [string]: { Color3 } } = { -- light, middle, dark; the same as i
 	Epic = { Color3.fromHex("c98bff"), Color3.fromHex("8a3be0"), Color3.fromHex("4a1690") },
 	Legendary = { Color3.fromHex("ffd257"), Color3.fromHex("f59a0c"), Color3.fromHex("a34d00") },
 	Mythic = { Color3.fromHex("ff7d5e"), Color3.fromHex("dd2a2a"), Color3.fromHex("7d0d18") },
+	Secret = { Color3.fromHex("ffffff"), Color3.fromHex("ffd9d9"), Color3.fromHex("c4131a") },
 }
 
 function CaseCards.colors(rarity: string): { Color3 }

@@ -66,6 +66,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | `DodgeRight` | `96838673077147` | no | side roll, 0.85 s, 14 studs, priority Action2 |
 | `Spawn` (six) | in `Config/Animations.Spawn` | no | 0.8-1.35 s, priority Action2, right arm and gun parts. Played on every spawn in a match; source `tools/spawn_moves.luau` (PC only). `Length` in the config must match the clip |
 | `Inspect` (six) | in `Config/Animations.Inspect` | no | 2.45-3.1 s, like `Spawn`. Played with F, or X on a controller; source `tools/inspect_moves.luau` (PC only) |
+| `Inspect`: `Vanish` | `131477769302134` | no | 3.6 s, only for the gun `RedCloud` (`Skin` in the config; such moves go last in the list). Its times must match `GO, GONE, COME, BACK` in `SkinFx.RedCloud`. Source `tools/vanish_move.luau`, baked by `tools/vanish_build.py` (PC only) |
 | `Run` | Roblox default | yes | Both characters use Roblox's own run, already set in `Animate.run`, so code does not play it |
 
 - Animations play in place. **Code moves the character**, so distance and cooldown stay tunable.
@@ -117,7 +118,7 @@ Built by adamtoal in Studio; code only calls one function, on every client, when
 ## Loadout menu: `StarterGui.Loadout`
 Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/LoadoutController`. Opens with L or the button on the left.
 - Every model in `Assets.Revolvers` and `Assets.Characters`, and every module in `DeathEffects`, becomes a card by itself. Attributes on it:
-  `DisplayName`, `Rarity` (Common, Rare, Epic, Legendary, Mythic), `Description`, `Order`, `Icon` (without one, the card shows the model).
+  `DisplayName`, `Rarity` (Common, Rare, Epic, Legendary, Mythic, Secret), `Description`, `Order`, `Icon` (without one, the card shows the model).
 - **Text attributes must be 50 characters or less.** Longer ones never reach the client while Server Authority is on.
 - Since 2026-12-29 a grid that scrolls down: `Canvas.Case` is the panel, `Tabs` its three categories (each with `Picture` and `Worn`), `Row` the grid,
   `Filters` one button per rarity plus `All` (named after them; attribute `Off` = colour when not chosen), `Heading` and `OwnedCount`.
@@ -316,6 +317,13 @@ Sounds: `SoundService.Shots` is in the place; `Music` and `Effects` are made at 
 ## Lighting
 
 `Config/Looks` changes `Lighting` and its children `Atmosphere`, `Bloom`, `ColorCorrection` and `SunRays` by name; keep those names. A map needs its `Bounds` part (centre and size of the map) for its look to come on.
+
+## Red Cloud (Studio)
+The all black gun and its elimination, both called `RedCloud`. Players see "Jonah's Red Cloud" (the attribute `DisplayName`).
+- `Assets.Revolvers.RedCloud`, `Assets.Effects.Skins.RedCloud`, `Assets.Effects.SkinFx.RedCloud`, `Assets.Effects.DeathEffects.RedCloud`; `SkinFx.RedClouds` draws the bending clouds and the ribbons for both.
+- Not for sale: `OnlyFor` on the gun and the elimination, as with `Rift`.
+- Rarity `Secret`, above Mythic: only for items with `OnlyFor`. Its filter in the Loadout (`Filters.Secret`) only shows to someone who owns one, and other people's profiles leave such guns out. Every filter button has the attribute `Home` (start and width); `Squeeze` on `Filters` makes room for the seventh.
+- The elimination sets `NoGlow` on the body: `DeathController` then leaves out the red light of dead bodies, which would shine through the clouds.
 
 ## Portal pack (Studio)
 A gun that isn't a revolver and its elimination, sold only together (`Config/Shop.Packs.PortalPack`). Both are called `Portal`; the names players see are attributes.

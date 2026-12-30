@@ -72,7 +72,7 @@ function DeathController.start()
 		local name = if type(deathName) == "string" then deathName else nil
 		local ok, problem = pcall(DeathEffects.play, character, killerPosition, name)
 		if ok and typeof(problem) == "Instance" and problem:IsA("Model") then
-			glow(problem)
+			if not problem:GetAttribute("NoGlow") then glow(problem) end -- a death can do without (RedCloud)
 		elseif not ok then
 			warn(`[DeathController] Death animation failed for {victim.Name}: {problem}`)
 		end
