@@ -637,8 +637,8 @@ local function buildInput()
 		if pressed then new.Pressed:Connect(pressed) end
 	end
 	-- While the shop is open this swallows the gameplay keys and the other menus' keys.
-	action("Block", { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.K, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 })
-	action("Close", { K.ButtonB }, function() if confirming then closeConfirm() else leave() end end)
+	action("Block", { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.J, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 })
+	action("Close", { K.ButtonB, K.K }, function() if confirming then closeConfirm() else leave() end end)
 	action("Left", { K.Left }, function() arrow(-1) end)
 	action("Right", { K.Right }, function() arrow(1) end)
 	action("SectionBack", { K.ButtonL1 }, function() step(-1) end)

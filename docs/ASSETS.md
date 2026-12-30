@@ -303,7 +303,7 @@ Every model in `Assets.Revolvers` has the attribute `CharmAt` (Vector3): x and y
 `Assets.Effects.DeathEffects` calls `Shared.Charm.hang` for the copy of the gun it drops. The Loadout's button is `Loadout.Menu.Canvas.Mastery`.
 
 ## Challenges tab: `StarterGui.LevelRewards.Menu.Canvas.Challenges`
-Panels `Mastery`, `Quests` (`Tabs.Daily`, `Tabs.Weekly`; `Inner.Daily`, `Inner.Weekly` with the posters), `Medals`, `Punch`, each with `Inner`. Templates in `LevelRewards.Templates`: `Charm`, `Quest` (attribute `Step`), `Medal`, `Punch` (`Day`, `Last`). `Ui/ChallengesPage` fills them.
+Panels `Mastery`, `Quests` (`Tabs.Daily`, `Tabs.Weekly`; `Inner.Daily`, `Inner.Weekly` with the posters), `Medals`, `Punch`, each with `Inner`. Templates in `LevelRewards.Templates`: `Charm`, `Quest` (attribute `Step`), `Medal`, `Punch` (`Day`, `Last`). `Ui/ChallengesPage` fills them. `Quests.Spot` (rings with the attribute `Clear`) and `Dim` on the other three make the quests stand out.
 - `BountyController`: `Poster1` to `Poster3` (`Icon`, `Label`, `Bar` with `Fill` and `Label`, `Reward`, `Check`). What each week has: `Config/Progress.Bounties`, picked by `Shared/Bounties`. Pictures: a medal's own, else the attribute on `Hud.Templates`. "BOUNTY" is the font Rye, 12187372175.
 - `MedalCaseController`: `Medal` (`Icon`, `Count`) is copied for each medal in `Config/Medals.List`; its attributes `Across` and `Step` (parts of the board) lay them out.
 - `PunchCardController`: `Punch.Day` (attribute `Step`: to the next one across and down) is copied for days 1 to 6, `Punch.Last` is day 7. Attributes `Stars` and `Case` on `Punch` are the pictures.
@@ -326,7 +326,7 @@ Nothing is needed: bots find their own places and routes from the map's `Spawns`
 
 ## Settings menu
 
-`StarterGui.Settings` (`Enabled` off; `SettingsController` opens it). `Root.Sign.Board` has the plates `Controls`, `View` and `Sound`, with a row per setting: `Sensitivity`, `RollKey`, `FieldOfView`, `Crosshair`, `Names`, `KillFeed`, `Music`, `Effects`. A slider row has `Track` (`Fill`, `Knob`), `Hit` (what the mouse grabs) and `Value`; a switch row has `Switch` (`UIGradient`, `Knob`); `RollKey` has the button `Key`; `Crosshair` has `Color1`..`Color5` and `Preview` with frames named `Line`. Buttons: `Board.Close`, `Reset`, `Leave`; `Confirm.Stay`, `Confirm.Leave`.
+`StarterGui.Settings` (`Enabled` off; `SettingsController` opens it). `Root.Sign.Board` has the plates `Controls`, `View` and `Sound`, with a row per setting: `Sensitivity`, `RollKey`, `FieldOfView`, `Crosshair`, `Names`, `KillFeed`, `Music`, `Effects`. A slider row has `Track` (`Fill`, `Knob`), `Hit` (what the mouse grabs) and `Value`; a switch row has `Switch` (`UIGradient`, `Knob`); `RollKey` has the button `Key`; `Crosshair` has `Color1`..`Color5` and `Preview` with frames named `Line`. Buttons: `Board.Close`, `Reset`, `Codes`. The top bar's Leave Match has its picture in `Hud.Templates.LeaveIcon`; the key on a top bar button is `Hud.Templates.KeyBadge`.
 
 Sounds: `SoundService.Shots` is in the place; `Music` and `Effects` are made at run time.
 

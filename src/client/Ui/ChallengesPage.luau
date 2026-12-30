@@ -3,6 +3,7 @@
 -- Drives the hand-built StarterGui.LevelRewards.Menu.Canvas.Challenges. The bounties, medals and punch card are drawn by
 -- their own controllers; the gun is the one the player carries. LevelRewardsController shows the page and calls draw and render.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,10 +17,13 @@ local BountyController = require(Controllers:WaitForChild("BountyController") ::
 local MasteryController = require(Controllers:WaitForChild("MasteryController") :: ModuleScript) :: any
 local MedalCaseController = require(Controllers:WaitForChild("MedalCaseController") :: ModuleScript) :: any
 local PunchCardController = require(Controllers:WaitForChild("PunchCardController") :: ModuleScript) :: any
+local Spot = (require(Shared.Config:WaitForChild("UiMotion") :: ModuleScript) :: any).Spot
+local Juice = require(script.Parent:WaitForChild("Juice") :: ModuleScript) :: any
 local Metal = require(script.Parent:WaitForChild("Metal") :: ModuleScript) :: any
 local buttonFx = require(script.Parent:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local charmView = require(script.Parent:WaitForChild("CharmView") :: ModuleScript)
 
+local OTHERS = { "Mastery", "Medals", "Punch" } -- the panels next to the quests
 local CHARM_TALL = 0.95 -- studs a charm's picture shows
 
 local ChallengesPage = {}
@@ -28,6 +32,7 @@ local player = Players.LocalPlayer
 local page: any
 local cards: { [string]: any } = {}
 local rows: { [string]: any } = {} -- daily quests
+local spotAt: number? = nil -- since when the quests stand out
 
 local function gun(): string
 	return (player:GetAttribute("EquippedRevolvers") or "Base") :: string
@@ -72,6 +77,34 @@ function ChallengesPage.showQuests(name: string)
 	end
 end
 
+-- The quests stand out: the other panels are dark for a moment, theirs swells and keeps a golden edge.
+function ChallengesPage.spot(on: boolean)
+	spotAt = if on then os.clock() else nil
+	page.Quests.Spot.Visible = on
+	for _, name in OTHERS do page[name].Dim.Visible = on end
+	Juice.rest(page.Quests)
+	if not on then return end
+	ChallengesPage.showQuests("Daily")
+	Juice.play(page.Quests, Spot.Pop, function(u: number)
+		local size = 1 + Spot.Swell * math.sin(math.pi * u) * (1 - u) * 2
+		return 0, 0, size, size, 0
+	end)
+end
+
+local function drawSpot()
+	if spotAt == nil then return end
+	local time = os.clock() - spotAt
+	local clear = 1 - Spot.Dim * math.clamp(1 - (time - Spot.Stay) / Spot.Fade, 0, 1)
+	for _, name in OTHERS do
+		local dim = page[name].Dim
+		dim.BackgroundTransparency, dim.UIStroke.Transparency = clear, clear
+	end
+	local breath = if GuiService.ReducedMotionEnabled then 0 else Spot.Deep * (1 - math.cos(time * Spot.Speed)) / 2
+	for _, ring in page.Quests.Spot:GetChildren() do
+		if ring:IsA("Frame") then ring.UIStroke.Transparency = 1 - (1 - ring:GetAttribute("Clear")) * (1 - breath) end
+	end
+end
+
 function ChallengesPage.draw()
 	drawGun()
 	drawDaily()
@@ -81,6 +114,7 @@ end
 
 -- Every frame while the page is on screen.
 function ChallengesPage.render()
+	drawSpot()
 	page.Quests.Sub.Text = if page.Quests.Inner.Weekly.Visible then BountyController.timeLeft() else `New ones in {PunchCardController.timeLeft()}`
 	PunchCardController.draw()
 end

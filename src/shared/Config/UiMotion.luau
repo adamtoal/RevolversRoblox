@@ -96,6 +96,17 @@ return table.freeze({
 	GlintStep = 0.14,
 	GlintTime = 0.5,
 
+	-- The quests on the Challenges page, for who pressed Quests in the saloon (ChallengesPage.spot).
+	Spot = {
+		Pop = 0.45, -- the panel swells and settles
+		Swell = 0.04,
+		Dim = 0.5, -- how dark the other panels are at first
+		Stay = 1.8, -- seconds they stay so
+		Fade = 0.6,
+		Speed = 3.2, -- the golden edge breathes as long as the page is open
+		Deep = 0.45,
+	},
+
 	-- The fuse at the bottom of a menu when a match is about to start (MatchFuseController). It is as long as From.
 	Fuse = {
 		From = 10, -- seconds before the match

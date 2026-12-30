@@ -14,7 +14,7 @@ local inLobby = require(script.Parent:WaitForChild("InLobby") :: ModuleScript) :
 local HIDE = { "Hud", "Scoreboard", "MapVote", "Nameplates" }
 local BLUR = 18
 local K = Enum.KeyCode
-local BLOCK = { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Left, K.Right, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.K, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 }
+local BLOCK = { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Left, K.Right, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.J, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 }
 
 return function(gui: any, first: GuiObject, everyFrame: (() -> ())?): (() -> boolean, () -> ())
 	local hidden: { ScreenGui } = {}

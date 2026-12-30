@@ -34,7 +34,7 @@ local Stage = require(Ui:WaitForChild("CaseStage") :: ModuleScript) :: any
 local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 
 local CASE = "Outlaw" -- for the admin menu's previews
-local OPEN_KEY = Enum.KeyCode.K
+local OPEN_KEY = Enum.KeyCode.J
 local SPIN = 6.5 -- seconds the wheel turns
 local ROLL = 44 -- cards that go past
 local FIRST = 3 -- cards left of the pointer when it starts

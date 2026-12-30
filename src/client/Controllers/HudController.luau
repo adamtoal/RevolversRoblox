@@ -1,6 +1,6 @@
 --!strict
 -- The lobby HUD (UI: adamtoal): money, daily quests, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
--- Hidden during a match. Settings, Shop and Challenges (Ui/ChallengesPage) are in the top bar (Packages/TopbarPlus, not our code), which the winner screen and the menus hide.
+-- Hidden during a match. Settings and Shop are in the top bar (Packages/TopbarPlus, not our code), which the winner screen and the menus hide.
 -- Reads the player attributes in Config/Progress (set by ProgressService and CaseService) and State, EndsAt on ReplicatedStorage.Round.
 
 local GuiService = game:GetService("GuiService")
@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Client = script.Parent.Parent
@@ -18,6 +19,7 @@ local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") 
 local Juice = require(Client:WaitForChild("Ui"):WaitForChild("Juice") :: ModuleScript) :: any
 local StarsMoment = require(Client.Ui:WaitForChild("StarsMoment") :: ModuleScript) :: any
 local UiSounds = require(Client.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
+local keyBadge = require(Client.Ui:WaitForChild("KeyBadge") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local source = require(Client.Ui:WaitForChild("Source") :: ModuleScript)
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
@@ -26,17 +28,18 @@ local CaseController = require(script.Parent:WaitForChild("CaseController") :: M
 local Bounties = require(Shared:WaitForChild("Bounties") :: ModuleScript) :: any
 local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
-local MapVoteController = require(script.Parent:WaitForChild("MapVoteController") :: ModuleScript) :: any
+local MenuController = require(script.Parent:WaitForChild("MenuController") :: ModuleScript) :: any
 local PartyController = require(script.Parent:WaitForChild("PartyController") :: ModuleScript) :: any
 local PunchCardController = require(script.Parent:WaitForChild("PunchCardController") :: ModuleScript) :: any
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript) :: any
 local TradeController = require(script.Parent:WaitForChild("TradeController") :: ModuleScript) :: any
 local ShopController = require(script.Parent:WaitForChild("ShopController") :: ModuleScript) :: any
 
-local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, and the quests start folded
+local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, without the quests on the left
 local SAY_TIME = 2 -- seconds a message stays
-local NOTICE = Color3.fromHex("e8453a") -- the red of the other badges
 local TOPBAR_ORDER = 30 -- above every menu (Cases is 25)
+local TOPBAR_MATCH = 41 -- in a match also above Settings
+local KEYS = { Settings = Enum.KeyCode.P, Shop = Enum.KeyCode.K, Quests = Enum.KeyCode.I, ["Leave Match"] = Enum.KeyCode.L } -- shown on the top bar's buttons; Settings listens itself
 local HOVER, PRESS = 1.1, 0.94 -- size of a menu button's picture
 local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
@@ -46,7 +49,6 @@ local player = Players.LocalPlayer
 local gui: any, root: any, message: any, round: any
 local rows: { [string]: any } = {}
 local topIcons: { [string]: any } = {}
-local questsOpen: boolean? = nil -- nil until the player presses Quests: open, except on a phone
 local phone = false
 local said = 0
 local news: { string } = {} -- quests and levels finished, told one by one in the lobby
@@ -70,8 +72,8 @@ local function soon(what: string): () -> ()
 	return function() say(`{what}: coming soon!`) end
 end
 
-local function openChallenges()
-	if root.Visible then LevelRewardsController.open(nil, "Challenges") else say("Challenges are open in the lobby") end
+local function openQuests()
+	LevelRewardsController.open(nil, "Quests")
 end
 
 local function openShop(at: string?)
@@ -104,6 +106,11 @@ local function pressPlay()
 	Remotes.get("Play"):FireServer()
 end
 
+local function leaveMatch()
+	SettingsController.close()
+	Remotes.get("LeaveMatch"):FireServer()
+end
+
 -- What was finished since the last look. The first look after joining only remembers.
 local function findNews()
 	local now = player:GetAttribute("Level")
@@ -130,13 +137,6 @@ local function findNews()
 	level = now
 	LevelRewardsController.showWaiting()
 	if #news > 0 and not message.Pill.Visible and not LevelRewardsController.isOpen() then say(table.remove(news, 1) :: string) end
-end
-
--- The vote sign hides the quests, so this puts it away first.
-local function pressQuests()
-	local voting = (player.PlayerGui :: any).MapVote.Root.Sign.Visible
-	questsOpen = voting or not root.Quests.Visible
-	if voting then MapVoteController.hide() end
 end
 
 local function badge(frame: any, count: number)
@@ -180,13 +180,25 @@ local function fit()
 	for name, icon in topIcons do icon:setLabel(if phone then "" else name) end -- no room next to the money
 end
 
+local barAbove = false -- the top bar is above Settings
+
 local function refresh()
 	local menus = player.PlayerGui :: any
 	local voting = menus.MapVote.Root.Sign.Visible
 	local result = menus.WinnerScreen.Enabled
 	local bare = result or not gui.Enabled or menus.Loadout.Menu.Visible -- a menu is open (the shop and Cases switch this gui off)
 	if Icon.topbarEnabled == bare then Icon.setTopbarEnabled(not bare) end
-	root.Visible = not bare and inLobby()
+	-- In a match only Settings and Leave Match (and the owner's Admin).
+	local lobby = inLobby()
+	local show = { Shop = lobby, ["Leave Match"] = not lobby and player.Team ~= nil and round:GetAttribute("State") == "Playing" }
+	for name, on in show do
+		if topIcons[name].isEnabled ~= on then topIcons[name]:setEnabled(on) end
+	end
+	if barAbove == lobby then
+		barAbove = not lobby
+		Icon.setDisplayOrder(if lobby then TOPBAR_ORDER else TOPBAR_MATCH)
+	end
+	root.Visible = not bare and lobby
 	if not root.Visible then
 		local selected = GuiService.SelectedObject
 		if selected and selected:IsDescendantOf(root) then GuiService.SelectedObject = nil end
@@ -217,17 +229,9 @@ local function refresh()
 		button.Position = UDim2.fromScale(at.X + shift, at.Y)
 	end
 	root.PlayRow.Visible = not (phone and voting) -- the sign covers it there
-	local open = if questsOpen == nil then not phone else questsOpen
-	root.Quests.Visible = open and not voting
+	root.Quests.Visible = not phone and not voting
 	root.Quests.Time.Text = PunchCardController.timeLeft()
-	local challenges, ready = topIcons.Challenges, PunchCardController.ready()
-	if ready and challenges.totalNotices == 0 then -- today's punch is waiting. A click clears it, so this may put it back
-		challenges:notify()
-		challenges.notice.BackgroundColor3, challenges.notice.BackgroundTransparency = NOTICE, 0
-		challenges.notice.NoticeLabel.TextColor3, challenges.notice.NoticeLabel.Font = Color3.new(1, 1, 1), Enum.Font.FredokaOne
-	elseif not ready and challenges.totalNotices > 0 then
-		challenges:clearNotices()
-	end
+	badge(root.Bar.Quests.Badge, if PunchCardController.ready() then 1 else 0) -- today's punch is waiting on the same page
 	for _, quest in Progress.Quests do
 		local row, progress = rows[quest.Id], math.clamp(player:GetAttribute("Quest_" .. quest.Id) or 0, 0, quest.Goal)
 		row.Count.Text = `{progress} / {quest.Goal}`
@@ -249,12 +253,21 @@ local function buildTopBar()
 		{ "IconLabel", "TextSize", 17 },
 		{ "IconImageScale", "Value", 0.8 },
 	})
-	local pressed = { Settings = SettingsController.toggle, Shop = function() openShop() end, Challenges = openChallenges }
-	for i, name in { "Settings", "Shop", "Challenges" } do
-		local icon = Icon.new():setName(name):setLabel(name):setImage(if name == "Challenges" then gui.Templates:GetAttribute("Wins") else root.Bar[name].Icon.Image):setOrder(i):align("Left"):oneClick()
+	local pressed = { Settings = SettingsController.toggle, Shop = function() openShop() end }
+	for i, name in { "Settings", "Shop" } do
+		local icon = Icon.new():setName(name):setLabel(name):setImage(root.Bar[name].Icon.Image):setOrder(i):align("Left"):oneClick()
 		icon:bindEvent("selected", pressed[name])
 		topIcons[name] = icon
 	end
+	-- Its picture is made of frames (Templates.LeaveIcon); the icon's own image only keeps the place.
+	local leave = Icon.new():setName("Leave Match"):setLabel("Leave Match"):setImage(root.Bar.Settings.Icon.Image):align("Right"):oneClick()
+	leave:modifyTheme({ "IconImage", "ImageTransparency", 1 })
+	leave:bindEvent("selected", leaveMatch)
+	local picture = gui.Templates.LeaveIcon:Clone()
+	picture.Visible, picture.Parent = true, leave:getInstance("IconImage")
+	leave:setEnabled(false)
+	topIcons["Leave Match"] = leave
+	for name, icon in topIcons do keyBadge(icon, KEYS[name]) end
 end
 
 -- Controller: d-pad down goes to Play or the menu buttons, B leaves the buttons. (D-pad up goes to the top bar: TopbarPlus does that.)
@@ -273,6 +286,14 @@ local function buildKeys()
 	key("Leave", Enum.KeyCode.ButtonB, function()
 		local selected = GuiService.SelectedObject
 		if selected and selected:IsDescendantOf(root) then GuiService.SelectedObject = nil end
+	end)
+	local function inSaloon(open: () -> ()): () -> ()
+		return function() if root.Visible and not MenuController.isOpen() and UserInputService:GetFocusedTextBox() == nil then open() end end
+	end
+	key("Shop", KEYS.Shop, inSaloon(function() openShop() end)) -- the same key closes it (ShopController)
+	key("Quests", KEYS.Quests, inSaloon(openQuests))
+	key("LeaveMatch", KEYS["Leave Match"], function()
+		if topIcons["Leave Match"].isEnabled and UserInputService:GetFocusedTextBox() == nil then leaveMatch() end
 	end)
 	context.Parent = ReplicatedStorage
 end
@@ -303,7 +324,7 @@ function HudController.start()
 	menuButton(root.Bar.Loadout, function() LoadoutController.openMenu() end)
 	menuButton(root.Bar.Rewards, function() LevelRewardsController.open() end)
 	menuButton(root.Bar.Cases, function() CaseController.openMenu() end)
-	menuButton(root.Bar.Quests, pressQuests)
+	menuButton(root.Bar.Quests, openQuests)
 	menuButton(root.Bar.Shop, function() openShop() end)
 	menuButton(root.Bar.Settings, SettingsController.toggle)
 	menuButton(root.Bar.Ranked, soon("Ranked"))

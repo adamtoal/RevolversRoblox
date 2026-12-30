@@ -638,7 +638,9 @@ end
 local function buildInput()
 	local always = Instance.new("InputContext")
 	always.Name = "LoadoutKey"
-	newAction(always, "Toggle", Enum.InputActionType.Bool, { OPEN_KEY }).Pressed:Connect(function() setOpen(not isOpen) end)
+	newAction(always, "Toggle", Enum.InputActionType.Bool, { OPEN_KEY }).Pressed:Connect(function()
+		if isOpen or inLobby() then setOpen(not isOpen) end -- in a match it is Leave Match (HudController)
+	end)
 	always.Parent = ReplicatedStorage
 
 	-- While the menu is open this swallows the gameplay keys, so you don't shoot or walk behind it.

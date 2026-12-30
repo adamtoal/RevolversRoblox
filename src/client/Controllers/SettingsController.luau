@@ -1,7 +1,7 @@
 --!strict
--- The Settings menu (UI: adamtoal): sliders, switches, the roll key, codes, and the way out of a match. Drives the hand-built
+-- The Settings menu (UI: adamtoal): sliders, switches, the roll key and codes. Drives the hand-built
 -- StarterGui.Settings; the look lives there. What the settings do is up to the screens that follow them (Ui/PlayerSettings).
--- Opens from the lobby HUD, the top bar and the O key (in first person the mouse can't reach the top bar). A match goes on behind it.
+-- Opens from the lobby HUD, the top bar and the P key (in first person the mouse can't reach the top bar). A match goes on behind it.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -13,25 +13,23 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Codes = require(Shared:WaitForChild("Config"):WaitForChild("Codes") :: ModuleScript)
 local Settings = require(Shared:WaitForChild("Config"):WaitForChild("Settings") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
-local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Ui = (script.Parent :: any).Parent:WaitForChild("Ui")
 local PlayerSettings = require(Ui:WaitForChild("PlayerSettings") :: ModuleScript) :: any
 local UiSounds = require(Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 
-local OPEN_KEY = Enum.KeyCode.O
+local OPEN_KEY = Enum.KeyCode.P
 local TAKEN_TIME = 1.3 -- seconds the roll key says a key can't be used
 local ON, OFF = ColorSequence.new(Color3.fromHex("3fae2a"), Color3.fromHex("74dc4c")), ColorSequence.new(Color3.fromHex("56606e"), Color3.fromHex("8a94a3"))
 local KNOB_IN = 18 / 74 -- of a switch: from its edge to the middle of its knob
 local FADED = 0.55 -- see-through part of a slider whose switch is off
 local WORKED, FAILED = Color3.fromHex("8df06a"), Color3.fromHex("ff9a8a") -- what a code answered
-local CODES_NARROW, CODES_WIDE = 0.257, 0.6186 -- of the board
 local PICKED, UNPICKED = Color3.fromHex("ffc23a"), Color3.fromHex("2a1409") -- ring around a crosshair colour
 
 local SettingsController = {}
 
 local player = Players.LocalPlayer
-local gui: any, board: any, confirm: any, codes: any
+local gui: any, board: any, codes: any
 local menuInput: InputContext
 local listening = false -- waiting for a new roll key
 
@@ -47,17 +45,6 @@ local SLIDERS: { [string]: (number) -> string } = {
 local function blocked(): boolean
 	local menus = player.PlayerGui :: any
 	return menus.WinnerScreen.Enabled or menus.Loadout.Menu.Visible or not menus.Hud.Enabled
-end
-
-local function inMatch(): boolean
-	return player.Team ~= nil and Round.state() == "Playing"
-end
-
--- Codes fills the row when there is no match to leave.
-local function showLeave()
-	local leave, button = inMatch(), board.Codes
-	board.Leave.Visible = leave
-	button.Size = UDim2.fromScale(if leave then CODES_NARROW else CODES_WIDE, button.Size.Y.Scale)
 end
 
 local function row(name: string): any
@@ -76,8 +63,7 @@ end
 local function setOpen(open: boolean)
 	if open == gui.Enabled or (open and blocked()) then return end
 	gui.Enabled, menuInput.Enabled = open, open
-	board.Visible, confirm.Visible, codes.Visible, listening = true, false, false, false
-	showLeave()
+	board.Visible, codes.Visible, listening = true, false, false
 	showKey()
 	GuiService.TouchControlsEnabled = not open
 	GuiService.SelectedObject = if open and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then row("Sensitivity").Hit else nil
@@ -223,7 +209,7 @@ local function buildInput()
 	local always = Instance.new("InputContext")
 	always.Name = "SettingsKey"
 	newAction(always, "Toggle", { OPEN_KEY }).Pressed:Connect(function()
-		if not listening then SettingsController.toggle() end
+		if not listening and UserInputService:GetFocusedTextBox() == nil then SettingsController.toggle() end
 	end)
 	always.Parent = ReplicatedStorage
 
@@ -242,7 +228,7 @@ function SettingsController.start()
 	local playerGui = player:WaitForChild("PlayerGui")
 	gui = playerGui:WaitForChild("Settings")
 	local sign = gui:WaitForChild("Root"):WaitForChild("Sign")
-	board, confirm, codes = sign:WaitForChild("Board"), sign:WaitForChild("Confirm"), sign:WaitForChild("Codes")
+	board, codes = sign:WaitForChild("Board"), sign:WaitForChild("Codes")
 	playerGui:WaitForChild("WinnerScreen")
 	playerGui:WaitForChild("Loadout"):WaitForChild("Menu")
 	playerGui:WaitForChild("Hud")
@@ -264,12 +250,6 @@ function SettingsController.start()
 		for name, value in Settings.Defaults do PlayerSettings.set(name, value) end
 		showKey()
 	end)
-	buttonFx(board.Leave, function() board.Visible, confirm.Visible = false, true end)
-	buttonFx(confirm.Stay, function() setOpen(false) end)
-	buttonFx(confirm.Leave, function()
-		Remotes.get("LeaveMatch"):FireServer()
-		setOpen(false)
-	end)
 
 	-- After CameraController, which locks and hides the mouse.
 	RunService:BindToRenderStep("Settings", Enum.RenderPriority.Camera.Value + 4, function()
@@ -278,8 +258,6 @@ function SettingsController.start()
 			setOpen(false)
 			return
 		end
-		showLeave()
-		if confirm.Visible and not inMatch() then board.Visible, confirm.Visible = true, false end -- it ended meanwhile
 		UserInputService.MouseBehavior, UserInputService.MouseIconEnabled = Enum.MouseBehavior.Default, true
 	end)
 end

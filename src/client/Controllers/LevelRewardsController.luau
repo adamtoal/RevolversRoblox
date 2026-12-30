@@ -216,7 +216,9 @@ local function fit(): number
 	return wide
 end
 
-local function showTab(new: string)
+-- "Quests" is the Challenges tab with the quests standing out.
+local function showTab(pressed: string)
+	local new = if pressed == "Quests" then "Challenges" else pressed
 	tab = new
 	local level = new == "Level"
 	for _, name in LEVEL_PARTS do canvas[name].Visible = level end
@@ -226,9 +228,10 @@ local function showTab(new: string)
 		if button:IsA("GuiButton") then button.Lit.Visible = button.Name == new end
 	end
 	if not level then ChallengesPage.draw() end
+	ChallengesPage.spot(pressed == "Quests")
 end
 
--- itemName: the reward to start at; without it the next item to earn. newTab: "Level" or "Challenges". closed: runs once when the player closes it.
+-- itemName: the reward to start at; without it the next item to earn. newTab: "Level", "Challenges" or "Quests". closed: runs once when the player closes it.
 function LevelRewardsController.open(itemName: string?, newTab: string?, closed: (() -> ())?)
 	if not inLobby() or player:GetAttribute("Level") == nil then return end
 	build()
@@ -355,8 +358,8 @@ local function buildInput()
 		return new
 	end
 	-- While it is open this swallows the gameplay keys and the other menus' keys.
-	action("Block", Enum.InputActionType.Bool, { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Left, K.Right, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.K, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 })
-	action("Close", Enum.InputActionType.Bool, { K.ButtonB }).Pressed:Connect(function()
+	action("Block", Enum.InputActionType.Bool, { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Left, K.Right, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.J, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 })
+	action("Close", Enum.InputActionType.Bool, { K.ButtonB, K.I }).Pressed:Connect(function()
 		if mode == "Moment" then showNext() else LevelRewardsController.close() end
 	end)
 	action("Tab", Enum.InputActionType.Bool, { K.ButtonL1, K.ButtonR1 }).Pressed:Connect(function()

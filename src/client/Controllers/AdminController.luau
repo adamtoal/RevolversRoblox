@@ -13,11 +13,12 @@ local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Client = script.Parent.Parent
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
+local keyBadge = require(Client:WaitForChild("Ui"):WaitForChild("KeyBadge") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 
 local STAR = "rbxassetid://71979648450119"
-local KEY = Enum.KeyCode.P -- also opens it: in first person the mouse is locked and can't reach the top bar
-local ORDER = 4 -- after Settings, Shop and Challenges
+local KEY = Enum.KeyCode.O -- also opens it: in first person the mouse is locked and can't reach the top bar
+local ORDER = 4 -- after Settings and Shop
 local SURE_TIME = 3 -- seconds to press again
 local SAID_TIME = 1.2 -- seconds a button shows what it did
 
@@ -30,6 +31,7 @@ function AdminController.start()
 	local board = gui.Board
 
 	local icon = Icon.new():setName("Admin"):setLabel("Admin"):setImage(STAR):setOrder(ORDER):align("Left"):bindToggleKey(KEY)
+	keyBadge(icon, KEY)
 	icon:bindEvent("selected", function() gui.Enabled = true end)
 	icon:bindEvent("deselected", function() gui.Enabled = false end)
 	local round = ReplicatedStorage:WaitForChild("Round")
