@@ -33,7 +33,7 @@ function UiSounds.play(name: string)
 		clip.SoundGroup = SoundService:FindFirstChild("Effects") :: SoundGroup?
 		clip.Parent = SoundService
 		if layer.Wait > 0 then task.delay(layer.Wait, clip.Play, clip) else clip:Play() end
-		Debris:AddItem(clip, 3)
+		Debris:AddItem(clip, layer.Wait + (layer.To - layer.From) / clip.PlaybackSpeed + 1)
 	end
 end
 

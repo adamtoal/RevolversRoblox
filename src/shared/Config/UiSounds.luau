@@ -1,7 +1,7 @@
 --!strict
 -- What the menus sound like (Client/Ui/UiSounds). Every sound was picked by the user by ear (2026-12-29), at the "Quiet" loudness.
 -- The ones heard all the time have several recordings of the same kind, so they don't get annoying: never the same one twice in a
--- row, and each a little higher or lower. All real recordings (Pro Sound Effects, licensed on Roblox).
+-- row, and each a little higher or lower. All real recordings (Pro Sound Effects; the tunes are KPM's Western Stings), licensed on Roblox.
 
 type Layer = { Id: number, From: number, To: number, Peak: number, Share: number, Wait: number, Speed: number }
 export type Take = { Layer }
@@ -72,6 +72,11 @@ return table.freeze({
 		TooFew = { Loud = 0.054, Vary = 0.04, Gap = 0.2, Takes = { { -- two dull knocks
 			layer(9120793505, 0.14, 0.5, 0.776, 1, 0, 0.85), layer(9120793505, 0.14, 0.5, 0.776, 0.8, 0.13, 0.75),
 		} } },
+
+		-- The winner screen: short western tunes, over before it closes. The long Gap: it opens again after a look in the Loadout.
+		RoundWin = { Loud = 0.1, Vary = 0, Gap = 20, Takes = one(1842190166, 1.4, 8, 0.86) },
+		RoundLoss = { Loud = 0.1, Vary = 0, Gap = 20, Takes = one(1842188456, 0, 6.5, 0.879) },
+		RoundDraw = { Loud = 0.1, Vary = 0, Gap = 20, Takes = one(1842188393, 0, 6.5, 0.806) },
 	} :: { [string]: Sound },
 
 	-- The InputContext that is on while a menu is open, and its sound. LevelRewardsMenu is also Challenges.

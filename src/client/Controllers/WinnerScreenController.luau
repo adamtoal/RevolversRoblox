@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("RoundRewards") :: ModuleScript) :: any
+local UiSounds = require((script.Parent :: any).Parent.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
@@ -309,6 +310,8 @@ local function show()
 	if alone and title == nil and winner ~= "" and standings[1] then title = { text = `{Participants.displayName(standings[1])} wins!`, color = ALONE_COLOR } end
 	if shown or title == nil or loadoutMenu.Visible or me.Team == nil then return end -- no team: in the saloon, not in this match
 	shown, shownAt = true, os.clock()
+	local won = if alone then Standings.place(me) <= PODIUM else Participants.team(me) == winner
+	UiSounds.play(if winner == "Draw" then "RoundDraw" elseif won then "RoundWin" else "RoundLoss")
 
 	local map = Workspace:FindFirstChild("Map")
 	local at = map and map:GetAttribute("WinnerSpot")
