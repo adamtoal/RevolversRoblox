@@ -52,6 +52,10 @@ return table.freeze({
 		Shop = { Loud = 0.042, Vary = 0.03, Gap = 0.3, Takes = one(9125935023, 0, 1.6, 0.686) }, -- the bell on a shop's door
 		Rewards = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9116248999, 0, 1, 0.286) }, -- a leather book
 		Settings = { Loud = 0.054, Vary = 0.05, Gap = 0.3, Takes = one(9120490110, 0, 0.35, 0.483) }, -- a wall switch
+		Profile = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9117309702, 0, 0.6, 0.184) }, -- a photograph is picked up
+		Trade = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9119670016, 0, 0.55, 0.608) }, -- a suitcase is put down
+		Mastery = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9112909615, 0, 0.6, 0.444) }, -- a shotgun is pumped
+		MapVote = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9114756156, 0, 0.62, 0.49) }, -- the sign is nailed up (MapVoteController)
 		Challenges = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = { -- a sheet of paper is turned
 			{ layer(9125722099, 0.17, 0.65, 0.33) },
 			{ layer(9125723307, 0.22, 0.6, 0.454) },
@@ -64,13 +68,17 @@ return table.freeze({
 			layer(9119717523, 0, 0.23, 0.816, 0.7), layer(9114061298, 0.68, 1.1, 1, 1, 0.08), pluck(0.3, 1, 0.5), pluck(0.4, 1.335, 0.55),
 		} } },
 		Reward = { Loud = 0.072, Vary = 0, Gap = 0.5, Takes = { { pluck(0, 1, 0.8), pluck(0.1, 1.26, 0.9), pluck(0.2, 1.5, 1), pluck(0.34, 2, 1) } } },
+		TradeAsk = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9120918497, 0.36, 1.05, 0.629) }, -- someone wants to trade: a knock on a door
 		TooFew = { Loud = 0.054, Vary = 0.04, Gap = 0.2, Takes = { { -- two dull knocks
 			layer(9120793505, 0.14, 0.5, 0.776, 1, 0, 0.85), layer(9120793505, 0.14, 0.5, 0.776, 0.8, 0.13, 0.75),
 		} } },
 	} :: { [string]: Sound },
 
 	-- The InputContext that is on while a menu is open, and its sound. LevelRewardsMenu is also Challenges.
-	Menus = { LoadoutMenu = "Loadout", CaseMenu = "Cases", ShopMenu = "Shop", SettingsMenu = "Settings", LevelRewardsMenu = "Rewards" } :: { [string]: string },
+	Menus = {
+		LoadoutMenu = "Loadout", CaseMenu = "Cases", ShopMenu = "Shop", SettingsMenu = "Settings", LevelRewardsMenu = "Rewards",
+		ProfileMenu = "Profile", TradeMenu = "Trade", GunMasteryMenu = "Mastery",
+	} :: { [string]: string },
 
 	-- Buttons by name. None: something to drag, or what is behind a window. A button with the attribute OwnSound makes its own click.
 	None = { Shade = true, Dim = true, Drag = true, Hit = true, Track = true } :: { [string]: boolean },

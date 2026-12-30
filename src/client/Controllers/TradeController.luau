@@ -17,6 +17,7 @@ local CaseCards = require(Ui:WaitForChild("CaseCards") :: ModuleScript) :: any
 local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local lobbyScreen = require(Ui:WaitForChild("LobbyScreen") :: ModuleScript) :: any
 local portrait = require(Ui:WaitForChild("Portrait") :: ModuleScript) :: any
+local UiSounds = require(Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 
 -- In a row of the player's guns: parts of the row's height and width.
 local CARD_WIDTH, CARD_HEIGHT, CARD_TOP, STEP, EDGE = 158 / 1380, 138 / 172, 14 / 172, 172 / 1380, 10 / 1380
@@ -235,6 +236,7 @@ local function onAsked(from: Player, seconds: number)
 	ask.Label.Text = from.DisplayName
 	portrait(ask.Portrait.View, from, true)
 	ask.Visible = true
+	UiSounds.play("TradeAsk")
 end
 
 function TradeController.ask(who: Player)

@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
+local UiSounds = require(script.Parent.Parent.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 
 local MAX_CARDS = 3 -- the board has room for three
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
@@ -61,6 +62,7 @@ local function setShown(show: boolean)
 	end
 	if show then
 		sign.Visible, sign.Position = true, HIDDEN
+		if gui.Enabled and not (Players.LocalPlayer :: any).PlayerGui.LoadingScreen.Enabled then UiSounds.play("MapVote") end -- else nobody sees it
 		play(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out, { Position = UDim2.fromScale(0.5, 0.5) })
 	else
 		play(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In, { Position = HIDDEN }).Completed:Connect(function(state)
