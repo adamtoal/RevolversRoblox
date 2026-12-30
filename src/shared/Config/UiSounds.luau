@@ -55,7 +55,6 @@ return table.freeze({
 		Profile = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9117309702, 0, 0.6, 0.184) }, -- a photograph is picked up
 		Trade = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9119670016, 0, 0.55, 0.608) }, -- a suitcase is put down
 		Mastery = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9112909615, 0, 0.6, 0.444) }, -- a shotgun is pumped
-		MapVote = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9114756156, 0, 0.62, 0.49) }, -- the sign is nailed up (MapVoteController)
 		Challenges = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = { -- a sheet of paper is turned
 			{ layer(9125722099, 0.17, 0.65, 0.33) },
 			{ layer(9125723307, 0.22, 0.6, 0.454) },
