@@ -25,6 +25,7 @@ local Walker = {}
 Walker.__index = Walker
 
 local random = Random.new()
+local spots: { [any]: Vector3 } = setmetatable({}, { __mode = "k" }) :: any -- walker in the saloon -> the spot it stands at or walks to
 local function between(range: any): number
 	return random:NextNumber(range[1], range[2])
 end
@@ -66,6 +67,7 @@ function Walker.new(bot: Participants.Participant)
 		restUntil = 0,
 		glanceAt = 0,
 		look = nil :: Vector3?,
+		home = nil :: Vector3?, -- which way its spot in the saloon faces
 		heading = Vector3.zAxis, -- where the body faces
 		rollAt = 0,
 		secondJumpAt = nil :: number?,
@@ -109,12 +111,40 @@ local function area(armed: boolean): (Model?, string)
 	return Workspace:FindFirstChild("Lobby") :: Model?, "Lobby"
 end
 
+-- A free spot in the saloon, rather a near one.
+function Walker.chooseSpot(self: Walker, from: Vector3, places: { Vector3 }): Vector3?
+	local best, bestScore = nil, -math.huge
+	for _, place in places do
+		local taken = place == spots[self]
+		for other, spot in spots do
+			if other ~= self and other.bot.Parent and spot == place then taken = true end
+		end
+		for _, who in Participants.all() do
+			local root = who ~= self.bot and (Participants.character(who) or who):FindFirstChild("HumanoidRootPart")
+			if root and (root.Position - place).Magnitude < Bots.SpotRoom then taken = true end
+		end
+		local score = random:NextNumber(0, 30) - (place - from).Magnitude * Bots.SpotNear
+		if not taken and score > bestScore then best, bestScore = place, score end
+	end
+	return best
+end
+
+-- True while enough others are walking through the saloon.
+function Walker.busy(self: Walker): boolean
+	local walking = 0
+	for other in spots do
+		if other ~= self and other.bot.Parent and (other.route or other.asking) then walking += 1 end
+	end
+	return walking >= Bots.LobbyWalkers
+end
+
 -- Somewhere to go from here: the best of a few random places, and rather onward than back.
 function Walker.choose(self: Walker, from: Vector3): Vector3?
 	local armed = (self.character :: Model):GetAttribute("Armed") == true
 	local model, name = area(armed)
 	if model == nil then return nil end
 	local places = Navigation.places(model, name)
+	if not armed then return self:chooseSpot(from, places) end
 	local best, bestScore = nil, -math.huge
 	for _ = 1, math.min(Bots.GoalChoices, #places) do
 		local place = places[random:NextInteger(1, #places)]
@@ -150,7 +180,11 @@ function Walker.go(self: Walker, root: BasePart, to: Vector3?)
 	end
 	local feet = root.Position - Vector3.yAxis * (humanoid.HipHeight + root.Size.Y / 2 - 1)
 	local goal = to or self:choose(root.Position)
-	if goal == nil then return end
+	if goal == nil then
+		self:stop(1)
+		return
+	end
+	if character:GetAttribute("Armed") ~= true then spots[self], self.home = goal, nil end
 	self.asking = true
 	task.spawn(function()
 		local route = Navigation.route(feet, goal)
@@ -314,6 +348,7 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 			self.route, self.goal, self.next, self.index, self.target = after.route, after.goal, nil, 2, nil
 			route = after.route
 		else
+			self.home = if armed then nil else Navigation.faces[self.goal :: Vector3]
 			self:stop(between(if armed then Bots.Rest else Bots.LobbyRest))
 			return
 		end
@@ -345,7 +380,7 @@ function Walker.follow(self: Walker, humanoid: Humanoid, root: BasePart, dt: num
 	if armed and not climb then self:fidget(humanoid) else self.glance = nil end
 
 	local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
-	if now >= self.rollAt and grounded and not Round.frozen() and self:clearAhead(feet) then
+	if armed and now >= self.rollAt and grounded and not Round.frozen() and self:clearAhead(feet) then
 		self.rollAt = now + between(Bots.RollEvery)
 		self:press("RollAction")
 	end
@@ -362,6 +397,15 @@ end
 function Walker.stand(self: Walker, humanoid: Humanoid)
 	local now = os.clock()
 	humanoid:Move(Vector3.zero)
+	if (self.character :: Model):GetAttribute("Armed") ~= true then -- in the saloon: calmly, always back to what it faces
+		if self.look == nil or now >= self.glanceAt then
+			local home = self.home or self.heading
+			self.home = home
+			self.look = if self.look ~= home then home else CFrame.Angles(0, math.rad(random:NextNumber(-1, 1) * Bots.LobbyGlanceAngle), 0) * home
+			self.glanceAt = now + between(Bots.LobbyGlance)
+		end
+		return
+	end
 	if self.look == nil then
 		self.look = self.heading
 		self.glanceAt = now + between(Bots.LookAround)
@@ -394,7 +438,8 @@ function Walker.step(self: Walker, dt: number)
 	if character ~= self.character then
 		self.character = character
 		self.startY = if root then root.Position.Y else 0
-		self:stop(random:NextNumber(0.1, 0.8)) -- not all at the same moment
+		spots[self], self.home = nil, nil
+		self:stop(if character:GetAttribute("Armed") == true then random:NextNumber(0.1, 0.8) else between(Bots.LobbyFirst)) -- not all at the same moment
 		self.rollAt = now + between(Bots.RollEvery)
 		self.direction = if root then root.CFrame.LookVector else Vector3.zAxis
 		self.heading, self.look, self.canClimb, self.wanderUntil = self.direction, nil, true, 0
@@ -470,7 +515,9 @@ function Walker.act(self: Walker, humanoid: Humanoid, root: BasePart, dt: number
 	else
 		self:stand(humanoid)
 	end
-	if rested and grounded then self:go(root, self.wish) end
+	if not rested or not grounded then return end
+	if (self.character :: Model):GetAttribute("Armed") ~= true and self:busy() then return end
+	self:go(root, self.wish)
 end
 
 return Walker

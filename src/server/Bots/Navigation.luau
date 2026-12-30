@@ -1,6 +1,6 @@
 --!strict
 -- Places to go and routes to them, for every map without any setting up (docs/ASSETS.md, "Bots on a map").
--- Places: a map's spawns (not the lobby's, or bots crowd whoever joins), the parts in its optional `Nav` folder, and spots found at random that can be walked to.
+-- Places: a map's spawns (not the lobby's, or bots crowd whoever joins; there they only go to the `Nav` parts), the parts in its optional `Nav` folder, and spots found at random that can be walked to.
 -- They are found in the background the first time a map is played and kept by its name.
 -- Routes come from PathfindingService, so PathfindingLinks and PathfindingModifiers in a map just work.
 -- A link labelled "DoubleJump" is taken with a double jump (Bots/Walker).
@@ -23,6 +23,7 @@ local working = 0
 local random = Random.new()
 
 Navigation.routes, Navigation.failed = 0, 0 -- counted for the tests
+Navigation.faces = {} :: { [Vector3]: Vector3 } -- a place from a `Nav` part -> which way its front looks
 Navigation.current = {} :: { Vector3 } -- the places last asked for, for Debug
 
 local rays = RaycastParams.new()
@@ -103,6 +104,10 @@ function Navigation.places(model: Model, name: string): { Vector3 }
 				local top = part.Position + Vector3.yAxis * part.Size.Y / 2
 				area.from = area.from or top
 				if folder == "Nav" or model.Name ~= "Lobby" then table.insert(area.places, top) end
+				if folder == "Nav" then
+					Navigation.faces[top] = part.CFrame.LookVector
+					if model.Name == "Lobby" then area.tries = Bots.PlaceTries end -- no others
+				end
 			end
 		end
 		areas[name] = area

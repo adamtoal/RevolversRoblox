@@ -37,7 +37,14 @@ return table.freeze({
 	HopEvery = table.freeze({ 5, 16 }), -- a jump for no reason
 	PersonalSpace = 5, -- steers around others closer than this
 	Rest = table.freeze({ 0.3, 1.5 }), -- how long then
-	LobbyRest = table.freeze({ 2, 10 }), -- and in the saloon
+	-- In the saloon they walk to a spot (`Lobby.Nav`), face what is there and stay.
+	LobbyRest = table.freeze({ 15, 45 }), -- how long
+	LobbyFirst = table.freeze({ 0.5, 9 }), -- after coming in, before the first walk
+	LobbyWalkers = 2, -- bots walking there at the same time, at the most
+	LobbyGlance = table.freeze({ 3, 9 }), -- between looks to the side
+	LobbyGlanceAngle = 35, -- degrees, to each side of what they face
+	SpotRoom = 4, -- a spot with someone closer than this is taken
+	SpotNear = 0.3, -- how much they prefer near spots; 0 = not at all, 1 = nearly always the nearest
 	LookAround = table.freeze({ 0.6, 1.8 }), -- between glances while standing
 	RollEvery = table.freeze({ 4, 11 }), -- at the soonest, and only on a straight, clear stretch
 	RollRoom = 24, -- length of that stretch

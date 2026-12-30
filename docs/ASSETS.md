@@ -303,6 +303,7 @@ Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `
 ## Bots on a map
 Nothing is needed: bots find their own places and routes from the map's `Spawns`, `Bounds` and floors (`Server/Bots/Navigation`). Optional help, all inside the map model:
 - `Nav` (Folder): invisible parts, not collidable, lying where bots should go besides what they find.
+- `Workspace.Lobby.Nav`: the spots where bots stand in the saloon (bar, card tables, fireplace, piano, balcony). They go nowhere else there, one bot per spot, and face the way the part's front looks. More spots than bots, please.
 - A `PathfindingLink` labelled `DoubleJump` between two attachments: a jump only a double jump can make, at most about 12 studs up.
 - `PathfindingModifier`: Roblox's own way to make a region cheaper, dearer or passable.
 
