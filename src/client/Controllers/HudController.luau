@@ -96,7 +96,7 @@ local function getLocked(tab: string, itemName: string, rarity: string)
 	end
 end
 
--- Only for someone who joined while a match runs; the server answers by giving a team (SpawnService).
+-- For someone who joined while a match runs, or was in a menu when it started; the server answers by giving a team (SpawnService).
 local function pressPlay()
 	say("Joining the match!")
 	Remotes.get("Play"):FireServer()
@@ -195,11 +195,13 @@ local function refresh()
 	local state = round:GetAttribute("State")
 	local left = math.max(math.ceil((round:GetAttribute("EndsAt") or 0) - Workspace:GetServerTimeNow()), 0)
 	root.Next.Visible = not voting -- the vote sign has its own timer
-	root.Next.Label.Text = if state == "Countdown" then `Match starts in <font color="#ffd257">0:{string.format("%02d", left)}</font>`
+	local sittingOut = state == "Countdown" and player:GetAttribute("SittingOut") == true -- everyone was in a menu: the match waits for Play
+	root.Next.Label.Text = if sittingOut then "Press Play to start"
+		elseif state == "Countdown" then `Match starts in <font color="#ffd257">0:{string.format("%02d", left)}</font>`
 		elseif state == "Lobby" then "Waiting for players"
 		else "Match in progress"
 
-	local canPlay = state == "Playing" and player.Team == nil
+	local canPlay = sittingOut or state == "Playing" and player.Team == nil
 	root.PlayRow.Play.Visible = canPlay
 	local from, to = if canPlay then 0 else 1, 0 -- what shows of the row goes in the middle: Play, the party, a free spot
 	for _, button in PartyController.spots do

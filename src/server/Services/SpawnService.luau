@@ -2,7 +2,8 @@
 -- Teams, characters and spawning. Every player is a Cowboy or a Sheriff, never their own avatar.
 -- Between matches everyone gets a team by themselves. Someone who joins while a match runs has none and waits in the
 -- saloon: the `Play` remote puts them in that match, otherwise they are in the next one.
--- Someone who is in a menu when a match starts (remote `InMenu`) stays in the saloon too, and is put in as soon as they close it.
+-- Someone who is in a menu when a match starts (remote `InMenu`) stays in the saloon too, also after closing it, until they press
+-- Play or the next match. Until then the player attribute SittingOut is true.
 -- Roblox's auto-spawning is off; this service spawns each player once they've finished loading, and
 -- again RespawnDelay seconds after they die: in the lobby (no gun) or, during a match, at the map (MapService).
 
@@ -38,7 +39,6 @@ local lastPlayAt: { [Player]: number } = {} -- cleared on leave
 local loaded: { [Player]: boolean } = {} -- their game has downloaded the saloon (or never said so for Match.LoadWait); cleared on leave
 local leftTeam: { [Player]: string } = {} -- of a match someone walked out of: they can only come back on that side. Until the next match
 local inMenu: { [Player]: boolean } = {} -- cleared on leave
-local held: { [Player]: boolean } = {} -- kept out of the running match by their menu. Until they close it, or the next match
 local random = Random.new()
 
 local function ensureTeams()
@@ -116,7 +116,6 @@ end
 -- Before a match (RoundService): a team for everyone who has loaded, and even teams after players left.
 function SpawnService.fillTeams()
 	table.clear(leftTeam)
-	table.clear(held)
 	local players = {}
 	for _, player in Players:GetPlayers() do
 		if player.Team or player.Character and loaded[player] then table.insert(players, player) end
@@ -124,21 +123,26 @@ function SpawnService.fillTeams()
 	evenTeams(players)
 end
 
--- The match is about to start (RoundService): whoever is in a menu stays out of it for now. False, with nothing changed, while
--- that would leave no real player or too few of everyone.
+-- A new vote (RoundService): everyone is in the next match again.
+function SpawnService.clearSittingOut()
+	for _, player in Players:GetPlayers() do player:SetAttribute("SittingOut", nil) end
+end
+
+-- The match is about to start (RoundService): whoever is in a menu stays out of it until they press Play. False, with the teams
+-- unchanged, while that would leave too few, bots included.
 function SpawnService.holdMenus(): boolean
-	local all, real = 0, 0
-	for _, who in Participants.all() do
-		if Participants.team(who) == nil or inMenu[who] then continue end
-		all += 1
-		if not Participants.isBot(who) then real += 1 end
-	end
-	if real == 0 or all < Match.LobbyMinPlayers then return false end
 	for player in inMenu do
-		if player.Team then player.Team, held[player] = nil, true end
+		if player.Team then player:SetAttribute("SittingOut", true) end
 	end
+	local all = 0
+	for _, who in Participants.all() do
+		if Participants.team(who) == nil or who:GetAttribute("SittingOut") then continue end
+		all += 1
+	end
+	if all < Match.LobbyMinPlayers then return false end
 	local players = {}
 	for _, player in Players:GetPlayers() do
+		if player:GetAttribute("SittingOut") then player.Team = nil end
 		if player.Team then table.insert(players, player) end
 	end
 	evenTeams(players)
@@ -324,6 +328,7 @@ local function onPlay(player: Player)
 	local now = os.clock()
 	if now - (lastPlayAt[player] or -math.huge) < Match.PlayCooldown then return end
 	lastPlayAt[player] = now
+	player:SetAttribute("SittingOut", nil) -- a match that waits for its first player starts now (holdMenus)
 	-- Between matches there is nothing to press: fillTeams takes everyone.
 	if player.Character == nil or player.Team or Round.state() ~= "Playing" then return end
 	SpawnService.enter(player)
@@ -340,13 +345,10 @@ local function onLeave(player: Player)
 	SpawnService.spawn(player)
 end
 
--- No rate limit: it only keeps the player themselves waiting, and lets them in once a match.
+-- No rate limit: it only keeps the player themselves out of a match.
 local function onInMenu(player: Player, open: unknown)
 	if type(open) ~= "boolean" then return end
 	inMenu[player] = open or nil
-	if open or not held[player] then return end
-	held[player] = nil
-	if player.Character and player.Team == nil and Round.state() == "Playing" then SpawnService.enter(player) end
 end
 
 local function onPlayer(player: Player)
@@ -375,7 +377,7 @@ function SpawnService.start()
 		spawnCounts[who] = nil
 		lastMove[who] = nil
 		lastPlayAt[who], leftTeam[who], loaded[who] = nil, nil, nil
-		inMenu[who], held[who] = nil, nil
+		inMenu[who] = nil
 	end)
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)

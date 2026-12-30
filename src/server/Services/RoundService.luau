@@ -53,13 +53,8 @@ local function teamCounts(): { [string]: number }
 	return counts
 end
 
--- Bots count, but there is never a match without a real player in it.
+-- Bots count, and a running match goes on with only bots while the real players are in the saloon (user).
 local function enoughPlayers(): boolean
-	local anyone = false
-	for _, player in Players:GetPlayers() do
-		if player.Team then anyone = true end
-	end
-	if not anyone then return false end
 	local counts = teamCounts()
 	if counts.Cowboys + counts.Sheriffs < Match.LobbyMinPlayers then return false end
 	if RoundService.isPlaying() and Round.mode() == "FreeForAll" then return true end
@@ -69,7 +64,10 @@ end
 -- Before a match: everyone gets a team first, evened out, so two players who ended up on one team can still start.
 local function canStart(): boolean
 	SpawnService.fillTeams()
-	return enoughPlayers()
+	for _, player in Players:GetPlayers() do
+		if player.Team then return enoughPlayers() end
+	end
+	return false -- nobody has loaded yet
 end
 
 local function score(team: string): number
@@ -169,6 +167,7 @@ local function runRound()
 	waitState(canStart)
 
 	-- The map vote is only open during the countdown, so the vote sign shows only once a match can start.
+	SpawnService.clearSittingOut()
 	MapService.openVote()
 	setState("Countdown", Match.Countdown)
 	if waitState(function()
@@ -177,7 +176,8 @@ local function runRound()
 		MapService.closeVote()
 		return -- someone left: back to the lobby
 	end
-	-- Nobody is pulled out of a menu. While every player is in one, the match waits for the first to close it.
+	-- Nobody is pulled out of a menu. Bots start without them; with too few bots (admin menu) the match waits for
+	-- someone to press Play.
 	while not SpawnService.holdMenus() do
 		RunService.Heartbeat:Wait()
 		if canStart() then continue end

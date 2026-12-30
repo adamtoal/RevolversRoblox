@@ -39,7 +39,7 @@ local moving: { Tween } = {}
 
 local function options(): { string }
 	local names = {}
-	if Players.LocalPlayer.Team == nil then return names end -- not in the match
+	if Players.LocalPlayer.Team == nil or Players.LocalPlayer:GetAttribute("SittingOut") then return names end -- not in the match
 	for i = 1, MAX_CARDS do
 		local name = round:GetAttribute(`MapOption{i}`)
 		if type(name) ~= "string" then break end
@@ -213,6 +213,7 @@ function MapVoteController.start()
 		MapVoteController.refresh()
 	end)
 	Players.LocalPlayer:GetPropertyChangedSignal("Team"):Connect(MapVoteController.refresh)
+	Players.LocalPlayer:GetAttributeChangedSignal("SittingOut"):Connect(MapVoteController.refresh)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(MapVoteController.refresh)
 	RunService:BindToRenderStep("MapVote", Enum.RenderPriority.Camera.Value + 3, render)
 	MapVoteController.refresh()
