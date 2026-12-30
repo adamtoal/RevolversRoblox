@@ -11,6 +11,8 @@ local StarterGui = game:GetService("StarterGui")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
+local UiSoundsConfig = require(Shared.Config:WaitForChild("UiSounds") :: ModuleScript) :: any
+local UiSounds = require(script.Parent:WaitForChild("UiSounds") :: ModuleScript) :: any
 local Levels = require(Shared:WaitForChild("Levels") :: ModuleScript) :: any
 
 local ENTER, ENTER_TIME = 1.45, 0.4 -- seconds after the screen opens the panel slides in, and how long that takes
@@ -64,6 +66,7 @@ function RoundRewards.play(panel: any, lines: { Line }): () -> ()
 	local before = math.max((Players.LocalPlayer:GetAttribute("XP") :: number) - total, 0)
 	local lastLevel = Levels.of(before)
 	local levelUpAt = -math.huge
+	local heard = 0 -- the last line that had its sound
 	local rest = panel.Position
 	local started = os.clock()
 
@@ -81,7 +84,14 @@ function RoundRewards.play(panel: any, lines: { Line }): () -> ()
 			if since >= 0 then current = i end
 		end
 		local level, into, needed = Levels.of(before + math.round(xp))
-		if level > lastLevel then lastLevel, levelUpAt = level, t end
+		if level > lastLevel then
+			lastLevel, levelUpAt = level, t
+			UiSounds.play("LevelUp")
+		end
+		if current > heard then
+			heard = current
+			UiSounds.play("XP", UiSoundsConfig.XPSteps[math.min(current, #UiSoundsConfig.XPSteps)])
+		end
 		local up = t - levelUpAt -- seconds since the level went up; huge when it didn't
 		local done = t > FIRST + #lines * STEP
 

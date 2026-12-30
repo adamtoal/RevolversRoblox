@@ -76,7 +76,13 @@ return table.freeze({
 		RoundWin = { Loud = 0.1, Vary = 0, Gap = 20, Takes = one(1842190166, 1.4, 8, 0.86) },
 		RoundLoss = { Loud = 0.1, Vary = 0, Gap = 20, Takes = one(1842188456, 0, 6.5, 0.879) },
 		RoundDraw = { Loud = 0.1, Vary = 0, Gap = 20, Takes = one(1842188393, 0, 6.5, 0.806) },
+		-- What the match paid, counting up under the board (Ui/RoundRewards).
+		XP = { Loud = 0.03, Vary = 0, Gap = 0.1, Takes = one(9117848644, 0.08, 0.35, 0.681) }, -- a soft pop for each line
+		LevelUp = { Loud = 0.06, Vary = 0, Gap = 0.5, Takes = { { -- the plucked string runs up and ends on a chord
+			pluck(0, 1, 0.7), pluck(0.08, 1.26, 0.75), pluck(0.16, 1.5, 0.85), pluck(0.26, 2, 1), pluck(0.26, 1.5, 0.6), pluck(0.26, 1.26, 0.6),
+		} } },
 	} :: { [string]: Sound },
+	XPSteps = { 1, 1.125, 1.25, 1.5, 1.667 }, -- the pop goes up with every line
 
 	-- The InputContext that is on while a menu is open, and its sound. LevelRewardsMenu is also Challenges.
 	Menus = {

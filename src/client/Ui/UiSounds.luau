@@ -14,7 +14,8 @@ local random = Random.new()
 local playedAt: { [string]: number } = {}
 local lastTake: { [string]: number } = {}
 
-function UiSounds.play(name: string)
+-- higher: times the normal pitch.
+function UiSounds.play(name: string, higher: number?)
 	local sound = Config.Sounds[name]
 	if os.clock() - (playedAt[name] or -math.huge) < sound.Gap then return end
 	playedAt[name] = os.clock()
@@ -24,7 +25,7 @@ function UiSounds.play(name: string)
 	if #takes > 1 and index >= (lastTake[name] or #takes) then index += 1 end
 	lastTake[name] = index
 
-	local pitch = 1 + random:NextNumber(-sound.Vary, sound.Vary)
+	local pitch = (higher or 1) * (1 + random:NextNumber(-sound.Vary, sound.Vary))
 	for _, layer in takes[index] do
 		local clip = Instance.new("Sound")
 		clip.Name, clip.SoundId, clip.Volume = "Ui" .. name, `rbxassetid://{layer.Id}`, sound.Loud * layer.Share / layer.Peak
