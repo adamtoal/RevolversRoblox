@@ -94,7 +94,7 @@ Prices, what is in each case, final odds, Stars for extra copies, the cases' nam
 ## Before real purchases (Roblox rules, checked 2026-12-25)
 Built: chances before every Robux purchase, the PolicyService check, saved receipts, the developer products (ids in `Product` in `Config/Cases` and
 `Config/Shop`; on sale at the placeholder prices, own icons since 2026-12-28; a price change must be made both there and on Roblox). Roblox's purchase window opens for the
-right product and price; in Studio it is a free test purchase, but pressing Buy in it hasn't been tested. Left: that, the maturity questionnaire, one real purchase.
+right product and price; in Studio it is a free test purchase, tested by the user (2026-12-30). Left: the maturity questionnaire.
 - Show every outcome's exact % before buying, for the skins that player can still win. Counts for Stars too, now that they can be bought.
 - `PolicyService:GetPolicyInfoForPlayerAsync`: no paid random items when `ArePaidRandomItemsRestricted`; no trading them unless `IsPaidItemTradingAllowed`.
 - Declare paid random items in the maturity questionnaire.
