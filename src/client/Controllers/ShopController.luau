@@ -33,6 +33,7 @@ local ShopDeaths = require(Ui:WaitForChild("ShopDeaths") :: ModuleScript) :: any
 local ShopPack = require(Ui:WaitForChild("ShopPack") :: ModuleScript) :: any
 local ShopStage = require(Ui:WaitForChild("ShopStage") :: ModuleScript) :: any
 local ShopOutfits = require(Ui:WaitForChild("ShopOutfits") :: ModuleScript) :: any
+local UiSounds = require(Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
@@ -315,6 +316,7 @@ local function payStars(price: number, button: any, top: any, ask: () -> (), has
 			jump("Stars")
 			return false
 		end
+		UiSounds.play("TooFew")
 		shake(button)
 		shake(bar.Money)
 		ShopController.say(`You need {commas(price - stars())} more Stars`)
@@ -332,6 +334,7 @@ local function payStars(price: number, button: any, top: any, ask: () -> (), has
 	if not worked then
 		if not refused then ShopController.say("That didn't work. Try again") end
 	elseif isOpen then
+		UiSounds.play("Buy")
 		flyStars(bar.Money.Coin, button)
 		task.wait(0.5)
 		write(button, "Yours!", false)
@@ -453,6 +456,7 @@ local function onBought(id: string, problem: string?, test: boolean?)
 		ShopController.say(PROBLEMS[problem] or "That didn't work. Try again")
 		return
 	end
+	UiSounds.play("Buy")
 	local item, place = Products.items[id], places[id]
 	if confirming == id then closeConfirm() end
 	local what = if item.tab then `{page.List[id .. "Front"].ItemName.Text} is yours` elseif item.kind == "Pack" then "The gun and the elimination are yours" elseif item.kind == "Stars" then `You got {commas(item.count)} Stars` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
@@ -714,12 +718,14 @@ function ShopController.start()
 	end)
 	Remotes.get("Bought").OnClientEvent:Connect(onBought)
 
+	for _, button in { hero.Prev, hero.Next, bar.Money.More } do button:SetAttribute("OwnSound", true) end
 	buttonFx(hero.Prev, function() arrow(-1) end)
 	buttonFx(hero.Next, function() arrow(1) end)
 	buttonFx(bar.Money.More, function() jump("Stars") end)
 	buttonFx(bar.Close, function() ShopController.setOpen(false) end)
 	for _, name in SECTIONS do
 		local tab = bar.Tabs[name]
+		tab:SetAttribute("OwnSound", true)
 		tab.Activated:Connect(function() jump(name) end)
 		tab.MouseEnter:Connect(function() TweenService:Create(tab.Icon.UIScale, QUICK, { Scale = 1.16 }):Play() end)
 		tab.MouseLeave:Connect(function() TweenService:Create(tab.Icon.UIScale, QUICK, { Scale = if section == name then 1.08 else 1 }):Play() end)

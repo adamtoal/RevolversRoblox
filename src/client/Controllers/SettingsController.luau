@@ -16,6 +16,7 @@ local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Ui = (script.Parent :: any).Parent:WaitForChild("Ui")
 local PlayerSettings = require(Ui:WaitForChild("PlayerSettings") :: ModuleScript) :: any
+local UiSounds = require(Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 
 local OPEN_KEY = Enum.KeyCode.O
@@ -201,6 +202,7 @@ local function buildCodes()
 	buttonFx(codes.Redeem, send)
 	Remotes.get("CodeResult").OnClientEvent:Connect(function(worked: boolean, message: string)
 		say(message, if worked then WORKED else FAILED)
+		UiSounds.play(if worked then "Reward" else "TooFew")
 		if worked then box.Text = "" end
 	end)
 end

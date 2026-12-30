@@ -23,6 +23,7 @@ local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript
 local Levels = require(Shared:WaitForChild("Levels") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
+local UiSounds = require(Client.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local ChallengesPage = require(Client.Ui:WaitForChild("ChallengesPage") :: ModuleScript) :: any
 local MasteryController = require(script.Parent:WaitForChild("MasteryController") :: ModuleScript) :: any
@@ -274,6 +275,7 @@ local function showNext()
 		stage.Next.Bar.Fill.Size = UDim2.fromScale(math.clamp((xp() - had) / (Levels.total(nextOne.level) - had), 0, 1), 1)
 	end
 	setMode("Moment")
+	UiSounds.play("Reward")
 	pop(stage.Title, 0)
 	pop(stage.Badge, 0.1)
 	pop(stage.Picture, 0.25)

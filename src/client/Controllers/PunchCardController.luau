@@ -13,7 +13,7 @@ local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared.Config:WaitForChild("Progress") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
-local CaseSounds = require(Client:WaitForChild("Ui"):WaitForChild("CaseSounds") :: ModuleScript) :: any
+local UiSounds = require(Client:WaitForChild("Ui"):WaitForChild("UiSounds") :: ModuleScript) :: any
 
 local DAY = Progress.DaySeconds
 local CARD = Progress.PunchCard
@@ -83,7 +83,7 @@ local function press(i: number, day: any)
 	local reward = CARD[i]
 	told = `You got <font color="#ffd658">{rewardText(reward)}</font>!{if reward.Cases then ` Open {if reward.Cases == 1 then "it" else "them"} in Cases` else ""}`
 	PunchCardController.draw()
-	CaseSounds.play("Tab")
+	UiSounds.play("Reward")
 	if GuiService.ReducedMotionEnabled then return end
 	day.Check.UIScale.Scale = STAMP_FROM
 	TweenService:Create(day.Check.UIScale, STAMP, { Scale = 1 }):Play()

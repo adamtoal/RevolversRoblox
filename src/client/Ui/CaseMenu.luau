@@ -13,6 +13,7 @@ local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: Mod
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(script.Parent:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local RobuxPrice = require(script.Parent:WaitForChild("RobuxPrice") :: ModuleScript) :: any
+local UiSounds = require(script.Parent:WaitForChild("UiSounds") :: ModuleScript) :: any
 local CaseCards = require(script.Parent:WaitForChild("CaseCards") :: ModuleScript) :: any
 
 -- Sizes in the pixels of a 1600 x 900 screen; the window is what can be seen of a list.
@@ -160,6 +161,7 @@ end
 
 -- What the server says the player has.
 function CaseMenu.setState(newOwned: { [string]: number }, newSkins: { [string]: boolean })
+	if browse and browse.Visible and (newOwned[CaseMenu.case] or 0) > CaseMenu.owned(CaseMenu.case) then UiSounds.play("Buy") end
 	owned, skins = newOwned, newSkins
 	if #ids > 0 then
 		buildInside()
@@ -210,6 +212,7 @@ function CaseMenu.build(gui: any, whenPressed: Pressed)
 		elseif canvas.BuyStars.Top.Label.Text == GET_STARS then
 			CaseMenu.getStars()
 		else -- too few: says so, and the button now leads to more
+			UiSounds.play("TooFew")
 			CaseMenu.say(`You need {commas(missing)} more Stars`)
 			if Players.LocalPlayer:GetAttribute("PaidRandom") then canvas.BuyStars.Top.Label.Text = GET_STARS end
 		end

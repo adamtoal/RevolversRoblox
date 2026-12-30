@@ -1,0 +1,79 @@
+--!strict
+-- What the menus sound like (Client/Ui/UiSounds). Every sound was picked by the user by ear (2026-12-29), at the "Quiet" loudness.
+-- The ones heard all the time have several recordings of the same kind, so they don't get annoying: never the same one twice in a
+-- row, and each a little higher or lower. All real recordings (Pro Sound Effects, licensed on Roblox).
+
+type Layer = { Id: number, From: number, To: number, Peak: number, Share: number, Wait: number, Speed: number }
+export type Take = { Layer }
+export type Sound = { Loud: number, Vary: number, Gap: number, Takes: { Take } }
+
+-- From, To: the part that is played. Peak: how loud the recording is, measured, so all come out alike. Share: of the sound's Loud.
+local function layer(id: number, from: number, to: number, peak: number, share: number?, wait: number?, speed: number?): Layer
+	return { Id = id, From = from, To = to, Peak = peak, Share = share or 1, Wait = wait or 0, Speed = speed or 1 }
+end
+local function pluck(wait: number, speed: number, share: number): Layer -- a muted violin string
+	return layer(9126162417, 0, 0.8, 0.302, share, wait, speed)
+end
+local function one(...: any): { Take } return { { layer(...) } } end
+
+return table.freeze({
+	-- Vary: how much higher or lower at most. Gap: seconds before the same sound may come again.
+	Sounds = {
+		Hover = { Loud = 0.018, Vary = 0.08, Gap = 0.05, Takes = { -- tiny clicks of a rotary switch
+			{ layer(9126029394, 0.03, 0.2, 0.374) },
+			{ layer(9126029146, 0.03, 0.2, 0.345) },
+			{ layer(9126028875, 0.09, 0.26, 0.259) },
+			{ layer(9126029019, 0.03, 0.2, 0.318) },
+			{ layer(9126028805, 0.21, 0.38, 0.331) },
+			{ layer(9126029067, 0.21, 0.38, 0.338) },
+			{ layer(9126028876, 0.33, 0.5, 0.404) },
+			{ layer(9126029159, 0.24, 0.41, 0.243) },
+			{ layer(9126029285, 0.24, 0.41, 0.301) },
+		} },
+		Click = { Loud = 0.045, Vary = 0.06, Gap = 0.03, Takes = { -- a wood block
+			{ layer(9120917604, 0, 0.3, 0.292, 1, 0, 0.9) },
+			{ layer(9120917605, 0, 0.3, 0.303, 1, 0, 0.9) },
+			{ layer(9120917609, 0, 0.3, 0.283, 1, 0, 0.9) },
+			{ layer(9120917438, 0, 0.3, 0.275, 1, 0, 0.9) },
+			{ layer(9120917813, 0, 0.3, 0.308, 1, 0, 0.9) },
+			{ layer(9120917978, 0, 0.3, 0.278, 1, 0, 0.9) },
+			{ layer(9120917794, 0, 0.3, 0.287, 1, 0, 0.9) },
+		} },
+		Close = { Loud = 0.045, Vary = 0.06, Gap = 0.1, Takes = { -- a wooden sign on a shop door is turned around
+			{ layer(9126280354, 0, 0.45, 0.819) },
+			{ layer(9126280360, 0.1, 0.55, 0.822) },
+			{ layer(9126280358, 0.35, 0.75, 0.722) },
+		} },
+		Equip = { Loud = 0.072, Vary = 0.05, Gap = 0.1, Takes = one(9113104176, 0, 0.55, 0.824) }, -- a gun is cocked
+
+		-- a menu opens
+		Loadout = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9114701864, 0, 0.75, 0.782) }, -- a gun leaves its holster
+		Cases = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9116323566, 0.42, 1.05, 0.361) }, -- a key in a lock
+		Shop = { Loud = 0.042, Vary = 0.03, Gap = 0.3, Takes = one(9125935023, 0, 1.6, 0.686) }, -- the bell on a shop's door
+		Rewards = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9116248999, 0, 1, 0.286) }, -- a leather book
+		Settings = { Loud = 0.054, Vary = 0.05, Gap = 0.3, Takes = one(9120490110, 0, 0.35, 0.483) }, -- a wall switch
+		Challenges = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = { -- a sheet of paper is turned
+			{ layer(9125722099, 0.17, 0.65, 0.33) },
+			{ layer(9125723307, 0.22, 0.6, 0.454) },
+			{ layer(9125723208, 0.4, 0.75, 0.319) },
+			{ layer(9125723592, 0.4, 0.85, 0.209) },
+		} },
+
+		-- moments
+		Buy = { Loud = 0.084, Vary = 0, Gap = 1, Takes = { { -- a cash drawer, and two notes going up
+			layer(9119717523, 0, 0.23, 0.816, 0.7), layer(9114061298, 0.68, 1.1, 1, 1, 0.08), pluck(0.3, 1, 0.5), pluck(0.4, 1.335, 0.55),
+		} } },
+		Reward = { Loud = 0.072, Vary = 0, Gap = 0.5, Takes = { { pluck(0, 1, 0.8), pluck(0.1, 1.26, 0.9), pluck(0.2, 1.5, 1), pluck(0.34, 2, 1) } } },
+		TooFew = { Loud = 0.054, Vary = 0.04, Gap = 0.2, Takes = { { -- two dull knocks
+			layer(9120793505, 0.14, 0.5, 0.776, 1, 0, 0.85), layer(9120793505, 0.14, 0.5, 0.776, 0.8, 0.13, 0.75),
+		} } },
+	} :: { [string]: Sound },
+
+	-- The InputContext that is on while a menu is open, and its sound. LevelRewardsMenu is also Challenges.
+	Menus = { LoadoutMenu = "Loadout", CaseMenu = "Cases", ShopMenu = "Shop", SettingsMenu = "Settings", LevelRewardsMenu = "Rewards" } :: { [string]: string },
+
+	-- Buttons by name. None: something to drag, or what is behind a window. A button with the attribute OwnSound makes its own click.
+	None = { Shade = true, Dim = true, Drag = true, Hit = true, Track = true } :: { [string]: boolean },
+	Closes = { Close = true, Back = true, Later = true, Cancel = true, Decline = true, Done = true } :: { [string]: boolean },
+	CloseWait = 0.3, -- seconds after a click in which a closing menu needs no sound of its own
+})
