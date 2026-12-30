@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local QuietShots = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("QuietShots") :: ModuleScript) :: any
+local vary = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Vary") :: ModuleScript) :: any
 
 local TURN_TIME = 1.1 -- seconds to turn down to the body and move over it
 local LOW, HIGH = 5, 15 -- studs above the body where the float starts and where it ends up
@@ -35,6 +36,7 @@ local since, back, roof = 0, 0, 0 -- back, roof: free studs behind and above the
 local from, focus = CFrame.identity, Vector3.zero
 local drain: ColorCorrectionEffect
 local scoreboard: any, crosshair: any, thump: Sound
+local thumpSpeed = 1 -- as set on the Sound in Studio
 
 local function chest(model: Model): Vector3?
 	local part = (model:FindFirstChild("Watch") or model:FindFirstChild("UpperTorso")) :: BasePart? -- Watch: a death whose body leaves (Smoking Boots)
@@ -55,6 +57,7 @@ local function die(character: Model, camera: Camera)
 		if model then table.insert(ignore, model) end
 	end
 	rays.FilterDescendantsInstances = ignore
+	thump.PlaybackSpeed = thumpSpeed * vary()
 	thump:Play()
 	QuietShots(1)
 end
@@ -127,6 +130,7 @@ function DeathCameraController.start()
 	scoreboard = playerGui:WaitForChild("Scoreboard")
 	playerGui:WaitForChild("Crosshair")
 	thump = playerGui:WaitForChild("KillEffects"):WaitForChild("Death") :: Sound
+	thumpSpeed = thump.PlaybackSpeed
 	drain = Instance.new("ColorCorrectionEffect")
 	drain.Name, drain.Enabled = "DeathDrain", false
 	drain.Parent = Lighting

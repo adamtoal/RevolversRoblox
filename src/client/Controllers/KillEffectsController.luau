@@ -21,6 +21,7 @@ local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local CrosshairController = require(script.Parent:WaitForChild("CrosshairController") :: ModuleScript) :: any
 local KillCylinder = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("KillCylinder") :: ModuleScript) :: any
 local QuietShots = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("QuietShots") :: ModuleScript) :: any
+local vary = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Vary") :: ModuleScript) :: any
 local ShotSounds = require(ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects"):WaitForChild("ShotSounds") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.3
@@ -150,13 +151,14 @@ local function playKill()
 	task.delay(wait, function()
 		if soundId == id then QuietShots(QUIET) end
 	end)
+	local pitch = vary() -- one for all layers, so they stay one sound
 	for i, layer in KILL_SOUND do
 		task.delay(wait + layer.at, function()
 			if soundId ~= id then return end
 			local sound = sounds[i]
-			sound.Volume, sound.PlaybackSpeed = layer.volume, layer.speed[1]
+			sound.Volume, sound.PlaybackSpeed = layer.volume, layer.speed[1] * pitch
 			sound:Play()
-			TweenService:Create(sound, TweenInfo.new(layer.bend, Enum.EasingStyle.Sine), { PlaybackSpeed = layer.speed[2] }):Play()
+			TweenService:Create(sound, TweenInfo.new(layer.bend, Enum.EasingStyle.Sine), { PlaybackSpeed = layer.speed[2] * pitch }):Play()
 			TweenService:Create(sound, TweenInfo.new(layer.fade, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, layer.hold), { Volume = 0 }):Play()
 		end)
 	end
