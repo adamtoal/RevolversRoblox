@@ -192,7 +192,7 @@ Each map is a Model with:
 First map: `Outpost`, in `ServerStorage.Maps` since 2026-12-22, centred on (0, 0, -1200). The server copies the winner of the vote to `Workspace.Map`.
 The model in `ServerStorage.Maps` is the finished one: cleaned up by hand on 2026-12-28. `ServerStorage.OutpostBuilder` still makes the version before that, so don't run it over the map.
 
-Second map: `TimberFalls` (2026-12-28), centred on (0, 0, -1700), about 5,200 plain parts. `ServerStorage.TimberFallsBuilder` returns a fresh copy of the whole map (`require` a clone of it); once the map is edited by hand, that copy is out of date. Its light is in `Config/Looks`, its name on the vote in `Assets.MapCards.TimberFalls` (picture 135309926263315, also used by the Tab scoreboard).
+Second map: `TimberFalls` (2026-12-28), centred on (0, 0, -1700), about 5,200 plain parts. `ServerStorage.TimberFallsBuilder` returns a fresh copy of the whole map (`require` a clone of it); that copy is out of date since the clean-up of 2026-12-29, so don't run it over the map. Its light is in `Config/Looks`, its name on the vote in `Assets.MapCards.TimberFalls` (picture 135309926263315, also used by the Tab scoreboard).
 To edit it in Studio, move it to Workspace and put it back afterwards. Every indoor floor is 16 studs tall, which fits a normal 7.2 stud jump.
 
 ## Lobby: `Workspace.Lobby`
