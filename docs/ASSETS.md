@@ -137,7 +137,7 @@ Next to the Rojo folder `First`, not in it. Code: `src/first` (screen, facts and
   `Text` > `Map` (`Label`, a tag per mode), `Fact`; `Flash`. The code fades each piece itself.
 - `Logo` attributes `Place` and `MatchPlace`: how far down, and how big. `Western`, `RoV` and `lvers` are the name without its second o; `Cylinder` is that o
   (`Plate`, `Rotor` with `Hole1`-`6`, `Bullet1`-`6`, `Streak`, `Smear` for a fast turn); `Burst` is behind the letters (`Glow`, `Ring`, `Arm1`-`16` with a `Spark`, attribute `Reach`).
-- Mockup `Assets/UI/Loading mockup/Loading 3.html`; picture ids `Assets/Export/loading/ids.json`. The saloon sign comes from `Assets/saloon_design.py`.
+- Mockup `Assets/UI/Loading mockup/Loading 3.html`; picture ids `Assets/Export/loading/ids.json`. The saloon sign (`Workspace.Lobby.Geometry.Sign`: `SignLetters`, `SignBack`) comes from `Assets/sign_design.py`, version B.
   Without them the card shows a plain sunset and the map's own name.
 
 ## Lobby HUD: `StarterGui.Hud`, `StarterGui.HudMessage`
