@@ -24,6 +24,7 @@ local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local lobbyScreen = require(Ui:WaitForChild("LobbyScreen") :: ModuleScript) :: any
 local portrait = require(Ui:WaitForChild("Portrait") :: ModuleScript) :: any
+local PartyController = require(script.Parent:WaitForChild("PartyController") :: ModuleScript) :: any
 local TradeController = require(script.Parent:WaitForChild("TradeController") :: ModuleScript) :: any
 local MenuController = require(script.Parent:WaitForChild("MenuController") :: ModuleScript) :: any
 
@@ -187,6 +188,7 @@ function ProfileController.start()
 	open, close = lobbyScreen(gui, board.Trade)
 	buttonFx(board.Close, function() close() end)
 	buttonFx(board.Trade, trade)
+	buttonFx(board.Party, function() if shown then PartyController.invite(shown) end end)
 	TradeController.say = function(text: string): boolean -- over the profile while one is open
 		if gui.Enabled then say(text) end
 		return gui.Enabled

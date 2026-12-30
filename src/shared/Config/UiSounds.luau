@@ -68,6 +68,7 @@ return table.freeze({
 		} } },
 		Reward = { Loud = 0.072, Vary = 0, Gap = 0.5, Takes = { { pluck(0, 1, 0.8), pluck(0.1, 1.26, 0.9), pluck(0.2, 1.5, 1), pluck(0.34, 2, 1) } } },
 		TradeAsk = { Loud = 0.066, Vary = 0.05, Gap = 0.3, Takes = one(9120918497, 0.36, 1.05, 0.629) }, -- someone wants to trade: a knock on a door
+		PartyNews = { Loud = 0.066, Vary = 0, Gap = 0.3, Takes = { { pluck(0, 1, 0.8), pluck(0.1, 1.335, 1) } } }, -- something happened in the party
 		TooFew = { Loud = 0.054, Vary = 0.04, Gap = 0.2, Takes = { { -- two dull knocks
 			layer(9120793505, 0.14, 0.5, 0.776, 1, 0, 0.85), layer(9120793505, 0.14, 0.5, 0.776, 0.8, 0.13, 0.75),
 		} } },
@@ -87,7 +88,7 @@ return table.freeze({
 	-- The InputContext that is on while a menu is open, and its sound. LevelRewardsMenu is also Challenges.
 	Menus = {
 		LoadoutMenu = "Loadout", CaseMenu = "Cases", ShopMenu = "Shop", SettingsMenu = "Settings", LevelRewardsMenu = "Rewards",
-		ProfileMenu = "Profile", TradeMenu = "Trade", GunMasteryMenu = "Mastery",
+		ProfileMenu = "Profile", TradeMenu = "Trade", PartyMenu = "Profile", GunMasteryMenu = "Mastery",
 	} :: { [string]: string },
 
 	-- Buttons by name. None: something to drag, or what is behind a window. A button with the attribute OwnSound makes its own click.

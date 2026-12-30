@@ -25,6 +25,7 @@ local NAMES: { string } = {
 	"CaseState", -- server -> one client: (cases, skins) how many of each case the player owns, and the skins won. On join and after every change.
 	"SellGun", -- client -> server: (skin) one extra copy of a gun for Stars; checked by CaseService. Answered through Shared/Owned and the player attribute Stars.
 	"Trade", -- both ways: (action, ...) everything about trading guns; the lists of actions are in TradeService, which checks every one.
+	"Party", -- both ways: (action, ...) everything about parties; the lists of actions are in PartyService, which checks every one.
 	"PunchCard", -- client -> server: () today's punch on the daily punch card; checked by CaseService. Answered through the player attributes PunchDay and Punches.
 	"BuyCase", -- client -> server: (caseId) one case for Stars; checked by CaseService. Answered through CaseState and the player attribute Stars.
 	"BuyItem", -- client -> server: (id) something of Shared/Products for Robux, or a death for Stars; checked by ShopService.

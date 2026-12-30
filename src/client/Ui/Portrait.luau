@@ -1,5 +1,6 @@
 --!strict
--- Draws someone's whole character, standing and breathing, in a ViewportFrame; or, for small pictures, only the head with the whole hat. Always with room round it: nothing is ever cut off.
+-- Draws someone's whole character, standing and breathing, in a ViewportFrame; or, for small pictures, from the shoulders up,
+-- still (standing around, they look away). There `view` is a CanvasGroup holding the ViewportFrame `Picture`: only that cuts the shoulders off along round corners. The hat always fits.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,11 +10,13 @@ local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript
 
 local FIELD_OF_VIEW = 20
 local FROM = Vector3.new(0.28, 0.1, -1).Unit -- where the camera stands, from the character
-local NECK = 0.45 -- studs under the middle of the head: everything below is left out of a head picture
-local HEAD_ROOM = 1.02
+local NECK = 0.45 -- studs under the middle of the head: what is above has to fit in a small picture
+local CHEST = 1.5 -- studs under the middle of the head: where a small picture ends
+local HAT_ROOM = 1.12 -- times the height or the width of what has to fit
 local ROOM_X, ROOM_Y = 1.17, 1.12 -- times the size of the character
 
-return function(view: ViewportFrame, who: Participants.Participant, headOnly: boolean?)
+return function(view: any, who: Participants.Participant, small: boolean?)
+	if small then view = view.Picture end
 	view:ClearAllChildren()
 	local body = Participants.character(who)
 	local side = body and body:GetAttribute("Side")
@@ -24,14 +27,13 @@ return function(view: ViewportFrame, who: Participants.Participant, headOnly: bo
 	local copy = template:Clone()
 	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
 	copy:PivotTo(CFrame.identity)
-	local from = if headOnly then (copy :: any).Head.Position.Y - NECK else -math.huge
+	local from = if small then (copy :: any).Head.Position.Y - NECK else -math.huge
 	for _, d in copy:GetDescendants() do
 		if d:IsA("LuaSourceContainer") then
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			d.Anchored = d.Name == "HumanoidRootPart"
-			if d.Position.Y < from then d.Transparency = 1 end
-			if d.Transparency >= 1 then continue end
+			if d.Transparency >= 1 or d.Position.Y < from then continue end
 			local x, y, z = d.CFrame.XVector:Abs() * d.Size.X, d.CFrame.YVector:Abs() * d.Size.Y, d.CFrame.ZVector:Abs() * d.Size.Z
 			local half = (x + y + z) / 2
 			low, high = low:Min(d.Position - half), high:Max(d.Position + half)
@@ -43,11 +45,16 @@ return function(view: ViewportFrame, who: Participants.Participant, headOnly: bo
 	copy.Parent = world
 	world.Parent = view
 	local animator = copy:FindFirstChildWhichIsA("Animator", true)
-	if animator then animator:LoadAnimation(idle):Play(0) end
+	if animator and not small then animator:LoadAnimation(idle):Play(0) end
 
 	local middle, size = (low + high) / 2, high - low
 	local aspect = view.AbsoluteSize.X / math.max(view.AbsoluteSize.Y, 1)
-	local need = if headOnly then math.max(size.Y, size.X / aspect) * HEAD_ROOM else math.max(size.Y * ROOM_Y, size.X * ROOM_X / aspect)
+	local need = math.max(size.Y * ROOM_Y, size.X * ROOM_X / aspect)
+	if small then
+		local tall = high.Y - (copy :: any).Head.Position.Y + CHEST
+		need = math.max(tall, size.X / aspect) * HAT_ROOM
+		middle = Vector3.new(middle.X, high.Y + tall * (HAT_ROOM - 1) / 2 - need / 2, middle.Z)
+	end
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = FIELD_OF_VIEW
 	camera.CFrame = CFrame.lookAt(middle + FROM * (need / 2 / math.tan(math.rad(FIELD_OF_VIEW / 2)) + size.Z / 2), middle)

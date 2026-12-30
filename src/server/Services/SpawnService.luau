@@ -19,6 +19,7 @@ local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("O
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
 local MapService = require(script.Parent:WaitForChild("MapService") :: ModuleScript)
+local PartyService = require(script.Parent:WaitForChild("PartyService") :: ModuleScript)
 
 -- Team name -> side (which version of an outfit they wear, Shared/Outfits) and team colour.
 local TEAMS = {
@@ -72,9 +73,14 @@ local function realPlayers(team: string): number
 	return count
 end
 
--- Join the smaller team; a coin flip if they're even. A player joins the team with fewer players, where BotService then
--- takes out a bot.
+-- Join the smaller team; a coin flip if they're even. A player joins their party while that team has room, otherwise the
+-- team with fewer players. BotService then takes out a bot there.
 local function assignTeam(player: Participants.Participant)
+	local party = if Participants.isBot(player) then nil else PartyService.team(player)
+	if party and realPlayers(party) < Match.MaxPlayers // 2 then
+		Participants.setTeam(player, party)
+		return
+	end
 	local cowboys, sheriffs = #members("Cowboys"), #members("Sheriffs")
 	if not Participants.isBot(player) then
 		local a, b = realPlayers("Cowboys"), realPlayers("Sheriffs")
@@ -84,22 +90,38 @@ local function assignTeam(player: Participants.Participant)
 	Participants.setTeam(player, if cowboys < sheriffs then "Cowboys" elseif sheriffs < cowboys then "Sheriffs" else coin)
 end
 
--- Bots change sides first.
-local function evenTeams()
+-- Even teams with every party on one of them (PartyService); bots fill up the smaller side.
+local function evenTeams(players: { Player })
+	local groups, current = PartyService.groups(players), {}
+	if #groups == 1 and #Participants.bots() == 0 then -- nobody else to play against
+		groups = {}
+		for _, player in players do table.insert(groups, { player }) end
+	end
+	for _, player in players do current[player] = Participants.team(player) end
+	for player, team in PartyService.sides(groups, current) do
+		if team ~= current[player] then Participants.setTeam(player, team) end
+	end
+	for _, bot in Participants.bots() do
+		if Participants.team(bot) == nil and Participants.character(bot) then assignTeam(bot) end
+	end
 	local cowboys, sheriffs = members("Cowboys"), members("Sheriffs")
 	local more, fewer = cowboys, "Sheriffs"
 	if #sheriffs > #cowboys then more, fewer = sheriffs, "Cowboys" end
-	for i = 1, math.abs(#cowboys - #sheriffs) // 2 do Participants.setTeam(more[#more + 1 - i], fewer) end
+	for i = 1, math.abs(#cowboys - #sheriffs) // 2 do
+		local who = more[#more + 1 - i] -- bots come last
+		if Participants.isBot(who) then Participants.setTeam(who, fewer) end
+	end
 end
 
 -- Before a match (RoundService): a team for everyone who has loaded, and even teams after players left.
 function SpawnService.fillTeams()
 	table.clear(leftTeam)
 	table.clear(held)
-	for _, who in Participants.all() do
-		if Participants.team(who) == nil and Participants.character(who) and (Participants.isBot(who) or loaded[who]) then assignTeam(who) end
+	local players = {}
+	for _, player in Players:GetPlayers() do
+		if player.Team or player.Character and loaded[player] then table.insert(players, player) end
 	end
-	evenTeams()
+	evenTeams(players)
 end
 
 -- The match is about to start (RoundService): whoever is in a menu stays out of it for now. False, with nothing changed, while
@@ -115,7 +137,11 @@ function SpawnService.holdMenus(): boolean
 	for player in inMenu do
 		if player.Team then player.Team, held[player] = nil, true end
 	end
-	evenTeams()
+	local players = {}
+	for _, player in Players:GetPlayers() do
+		if player.Team then table.insert(players, player) end
+	end
+	evenTeams(players)
 	return true
 end
 

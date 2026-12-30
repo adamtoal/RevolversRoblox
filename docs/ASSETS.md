@@ -148,11 +148,17 @@ Next to the Rojo folder `First`, not in it. Code: `src/first` (screen, facts and
   Without them the card shows a plain sunset and the map's own name.
 
 ## Lobby HUD: `StarterGui.Hud`, `StarterGui.HudMessage`
-Driven by `HudController`. `Root` holds the blocks `Money`, `Next`, `Quests`, `PlayRow` (`Play`, `Face`, `Invite`) and `Bar` (one button per menu,
+Driven by `HudController`. `Root` holds the blocks `Money`, `Next`, `Quests`, `PlayRow` (`Play`, and your party: `Spot1` to `Spot4`, each with `Person`, `Empty`, `Plus`) and `Bar` (one button per menu,
 each with `Icon`, `Label`, `Badge`). Every block has the attributes `DesignSize` and `DesignPosition` (what the code uses: change these, not Size and Position),
 and optionally `PhonePosition`. `Templates.Quest` is one quest row; attributes on `Templates` with a quest's Id are its picture.
 `HudMessage.Pill`: short messages, above every menu. Settings and Shop in the top bar use the pictures of the same buttons in `Bar`.
 Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, Ranked 125750249660284, Shop 107328765909458, Settings 134833050363778, Wins 124221285914035, Stars coin 99275480082336.
+
+## Party: `StarterGui.Party`, `StarterGui.PartyAsk`
+Driven by `PartyController`. `Party.Canvas.Board`: `Spot1` to `Spot4` (`Person` with `Portrait`, `Label`, `Text`, `Kick`, on the first `Crown`; `Free` with `Plus`, `Add`),
+`Roblox.Invite`, `Leave`, `Alone`, `List.Rows`; `Party.Templates.Row` is one player. `PartyAsk` is the invite that pops up. `Profile.Canvas.Board.Party` invites from a profile.
+`StarterGui.PartyNews`: what happens in the party (`Ui/PartyNews`). `Bubble` over a spot in the saloon; `Canvas.Card` in a match or over a menu, with one of `Card.Badges` (`Out`, `No`, `Host`).
+Small portraits (party, party news, trade, both invites): `View` is a CanvasGroup, which cuts the round corners, with the ViewportFrame `Picture` in it.
 
 ## Level Rewards: `StarterGui.LevelRewards`
 Driven by `LevelRewardsController`: `Menu` (every reward on a rail, opened with Rewards in the bar) and `Moment` ("Level up!", in the lobby, once per item). What each level gives: `Config/LevelRewards`; `RewardService` gives it.

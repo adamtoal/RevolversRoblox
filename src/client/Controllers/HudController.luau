@@ -6,7 +6,6 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SocialService = game:GetService("SocialService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -27,13 +26,13 @@ local Bounties = require(Shared:WaitForChild("Bounties") :: ModuleScript) :: any
 local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local MapVoteController = require(script.Parent:WaitForChild("MapVoteController") :: ModuleScript) :: any
+local PartyController = require(script.Parent:WaitForChild("PartyController") :: ModuleScript) :: any
 local PunchCardController = require(script.Parent:WaitForChild("PunchCardController") :: ModuleScript) :: any
 local SettingsController = require(script.Parent:WaitForChild("SettingsController") :: ModuleScript) :: any
 local TradeController = require(script.Parent:WaitForChild("TradeController") :: ModuleScript) :: any
 local ShopController = require(script.Parent:WaitForChild("ShopController") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- small screens: everything a bit bigger, and the quests start folded
-local ALONE_SHIFT = 0.385 -- of the Play row: how far the two round buttons move left without Play
 local SAY_TIME = 2 -- seconds a message stays
 local NOTICE = Color3.fromHex("e8453a") -- the red of the other badges
 local TOPBAR_ORDER = 30 -- above every menu (Cases is 25)
@@ -101,15 +100,6 @@ end
 local function pressPlay()
 	say("Joining the match!")
 	Remotes.get("Play"):FireServer()
-end
-
-local function invite()
-	local ok, can = pcall(SocialService.CanSendGameInviteAsync, SocialService, player)
-	if ok and can then
-		SocialService:PromptGameInvite(player)
-	else
-		say("You can't invite friends right now")
-	end
 end
 
 -- What was finished since the last look. The first look after joining only remembers.
@@ -211,9 +201,16 @@ local function refresh()
 
 	local canPlay = state == "Playing" and player.Team == nil
 	root.PlayRow.Play.Visible = canPlay
-	for _, button in { root.PlayRow.Face, root.PlayRow.Invite } do -- in the middle when Play isn't there
+	local from, to = if canPlay then 0 else 1, 0 -- what shows of the row goes in the middle: Play, the party, a free spot
+	for _, button in PartyController.spots do
+		local x = (button:GetAttribute("DesignPosition") :: Vector2).X
+		if button.Visible then from, to = math.min(from, x), math.max(to, x + button.Size.X.Scale) end
+	end
+	local shift = 0.5 - (from + to) / 2
+	root.PlayRow.Play.Position = UDim2.fromScale(shift, 0)
+	for _, button in PartyController.spots do
 		local at = button:GetAttribute("DesignPosition") :: Vector2
-		button.Position = UDim2.fromScale(at.X - (if canPlay then 0 else ALONE_SHIFT), at.Y)
+		button.Position = UDim2.fromScale(at.X + shift, at.Y)
 	end
 	root.PlayRow.Visible = not (phone and voting) -- the sign covers it there
 	local open = if questsOpen == nil then not phone else questsOpen
@@ -291,14 +288,13 @@ function HudController.start()
 	buildQuests()
 	buildTopBar()
 	buildKeys()
-	root.PlayRow.Face.Picture.Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=150&h=150`
+	PartyController.buildSpots(root.PlayRow)
 	buttonFx(root.PlayRow.Play, pressPlay)
 	buttonFx(root.Money.More, function() openShop("Stars") end)
 	CaseMenu.getStars = function()
 		CaseController.closeMenu()
 		ShopController.setOpen(true, "Stars")
 	end
-	root.PlayRow.Invite.Activated:Connect(invite)
 	menuButton(root.Bar.Loadout, function() LoadoutController.openMenu() end)
 	menuButton(root.Bar.Rewards, function() LevelRewardsController.open() end)
 	menuButton(root.Bar.Cases, function() CaseController.openMenu() end)
