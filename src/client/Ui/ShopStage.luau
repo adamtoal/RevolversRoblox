@@ -1,7 +1,7 @@
 --!strict
 -- One ViewportFrame for all the figures of a shop section. Roblox redraws only one or two ViewportFrames per frame, still ones included,
 -- so one per card made the acts run at a fraction of the frame rate; a single one is redrawn every frame.
--- It lies between the cards and their fronts (name, rim, button), so a card is split in two when the shop starts.
+-- It lies between the cards and their fronts (name, rarity, rim, button), so a card is split in two when the shop starts.
 
 local FIELD_OF_VIEW = 11 -- small, so figures at the sides aren't seen from the side
 local CARD_VIEW = 24 -- the field of view the acts were made for
@@ -9,7 +9,7 @@ local MARGIN = 0.012 -- of the page's height, above and below the cards, for car
 local AWAY = CFrame.new(0, -500, 0)
 
 local FOCAL = 0.5 / math.tan(math.rad(FIELD_OF_VIEW / 2))
-local FRONT = { "Buy", "Top", "ItemName", "Rim", "Teams" }
+local FRONT = { "Buy", "Top", "ItemName", "Rarity", "Rim", "Teams" }
 
 local ShopStage = { AWAY = AWAY }
 

@@ -30,6 +30,7 @@ local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local CaseCards = require(Ui:WaitForChild("CaseCards") :: ModuleScript) :: any
 local CaseMenu = require(Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
 local CaseSounds = require(Ui:WaitForChild("CaseSounds") :: ModuleScript) :: any
+local Metal = require(Ui:WaitForChild("Metal") :: ModuleScript) :: any
 local RobuxPrice = require(Ui:WaitForChild("RobuxPrice") :: ModuleScript) :: any
 local ShopArt = require(Ui:WaitForChild("ShopArt") :: ModuleScript) :: any
 local ShopDeaths = require(Ui:WaitForChild("ShopDeaths") :: ModuleScript) :: any
@@ -716,7 +717,15 @@ function ShopController.start()
 			end)
 			setOnce(frame.Buy, id, top)
 		end
-		if stages[kind] then card.stage, card.front = stages[kind], ShopStage.split(frame) end
+		if stages[kind] then
+			local assets = (ReplicatedStorage :: any).Assets
+			local rarity = (if kind == "Outfit" then assets.Outfits else assets.Effects.DeathEffects)[id]:GetAttribute("Rarity") or "Common"
+			local plate = frame.Rarity
+			plate.Label.Text = rarity
+			Metal.dress(plate.Label, rarity, true)
+			for _, part in { plate.Left.Stone, plate.Right.Stone } do part.UIGradient.Color = CaseCards.gradient(rarity) end
+			card.stage, card.front = stages[kind], ShopStage.split(frame)
+		end
 	end
 	for i = 1, #hero.Dots:GetChildren() - 1 do -- a dot for every slide, and their layout
 		local frame = hero["Slide" .. i]
