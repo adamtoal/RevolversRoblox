@@ -15,6 +15,7 @@ local Charms = require(Shared:WaitForChild("Config"):WaitForChild("Charms") :: M
 local Mastery = require(Shared:WaitForChild("Mastery") :: ModuleScript)
 local Owned = require(Shared:WaitForChild("Owned") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
+local Metal = require(Client:WaitForChild("Ui"):WaitForChild("Metal") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local charmView = require(Client.Ui:WaitForChild("CharmView") :: ModuleScript)
 local lobbyScreen = require(Client.Ui:WaitForChild("LobbyScreen") :: ModuleScript) :: any
@@ -83,6 +84,7 @@ local function drawGun()
 	local kills, hung = Mastery.get(player, gun)
 	local model, show = models()[gun], canvas.Show
 	show.GunName.Text, show.Kills.Text = model:GetAttribute("DisplayName") or gun, count(kills)
+	Metal.dress(show.GunName, model:GetAttribute("Rarity") or "Common", true)
 	local key = `{gun} {hung} {kills}`
 	if key ~= drawn then
 		if hung and not drawn:find(`{gun} {hung} `, 1, true) then hungAt = os.clock() end

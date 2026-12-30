@@ -1,0 +1,96 @@
+--!strict
+-- How the menus move (Client/Ui/Juice). Picked by the user from 30 concepts (2026-12-29). Where several were liked they take turns
+-- at random, never the same one twice in a row. Sizes are pixels on a screen 900 high, angles are degrees, times are seconds.
+
+return table.freeze({
+	-- Every button with a Top (Ui/ButtonFx). Hover, Press: how far it moves down, of its height. Squash: how flat it gets.
+	-- Stiff, Damp: the spring. Little Damp wobbles longer.
+	Buttons = {
+		Jelly = { Hover = -0.03, Press = 0.04, Squash = 0.16, Stiff = 620, Damp = 13 },
+		Heavy = { Hover = -0.08, Press = 0.1, Squash = 0.06, Stiff = 1300, Damp = 38 }, -- and dust
+		Spark = { Hover = -0.03, Press = 0.07, Squash = 0.08, Stiff = 900, Damp = 26 }, -- a light runs over it, and stars
+	} :: { [string]: { Hover: number, Press: number, Squash: number, Stiff: number, Damp: number } },
+	Kick = 14, -- how hard a click hits the spring
+	ShadePressed = 0.82, -- transparency of a pressed button's shade
+	SweepTime = 0.45,
+
+	-- Buttons without a Top (tabs, switches, cards) give way a little, in these screens. Not wider than FlatWidest.
+	Flat = { Loadout = true, Cases = true, LevelRewards = true, GunMastery = true, Settings = true, MapVote = true } :: { [string]: boolean },
+	FlatTime = 0.3,
+	FlatSquash = 0.08,
+	FlatWidest = 420,
+
+	-- Menus by their InputContext. Move: what drops in. Cards: a list that can be dealt instead. The shop has its own.
+	Menus = {
+		LoadoutMenu = { Move = "Loadout.Menu.Canvas", Cards = "Row" },
+		CaseMenu = { Move = "Cases.Browse.Canvas", Cards = "Left.List" },
+		LevelRewardsMenu = { Move = "LevelRewards.Menu.Canvas", Cards = "Row" },
+		GunMasteryMenu = { Move = "GunMastery.Canvas", Cards = "Guns.List" },
+		SettingsMenu = { Move = "Settings.Root.Sign" },
+		ProfileMenu = { Move = "Profile.Canvas.Board" },
+		TradeMenu = { Move = "Trade.Canvas.Board" },
+	} :: { [string]: { Move: string, Cards: string? } },
+	DropTime = 0.62,
+	DropRock = 1.6, -- boards that hold no list rock when they land
+	DealRise = 60, -- how far the board comes up while its cards are dealt
+
+	-- Cards one after another. Wait: between two of them, and all together never longer than Longest.
+	Cards = {
+		Deal = { Time = 0.34, Wait = 0.035 },
+		Slide = { Time = 0.32, Wait = 0.018 },
+		Pop = { Time = 0.34, Wait = 0.022 },
+		Flip = { Time = 0.34, Wait = 0.025 },
+	} :: { [string]: { Time: number, Wait: number } },
+	Longest = 0.5,
+
+	-- Picking a gun in the Loadout.
+	PickTime = 0.5,
+	Glow = { Common = 0.25, Rare = 0.4, Epic = 0.55, Legendary = 0.75, Mythic = 1 } :: { [string]: number }, -- the rarer, the brighter
+
+	-- Something was bought (Ui/BuyMoment).
+	RobuxLongest = 60, -- it waits for Roblox's purchase window to close, but not longer than this
+	RobuxAfter = 0.3, -- and then a moment for that window to fade
+	BuyShade = 0.62, -- how dark the shop gets behind it
+
+	-- Stars that come in (Ui/StarsMoment). Under BigFrom they always fly one by one.
+	BigFrom = 100,
+	CoinsFrom = 8,
+	CoinsTo = 24,
+	CoinWait = 0.035,
+	CoinTime = 0.8,
+	BigCount = 0.55, -- counting up
+	BigStay = 0.45,
+
+	-- Equipping in the Loadout: it flies into its category button.
+	HolsterTime = 0.42,
+	HolsterBack = 0.35, -- then it grows back on the left
+
+	-- A new level: the bar shakes and bursts up into the badge.
+	OverflowTime = 0.45,
+
+	-- Text like metal (Ui/Metal): the menus' titles. true: with a light that runs over it. Names of items have their rarity's metal.
+	MetalEvery = 5,
+	MetalTime = 0.8,
+	Metal = {
+		["Loadout.Menu.Canvas.Title"] = true, ["Loadout.Menu.Canvas.Heading"] = false, ["Loadout.Menu.Canvas.Coins.Label"] = false,
+		["Cases.Browse.Canvas.Title"] = true, ["Cases.Browse.Canvas.Left.Title"] = false, ["Cases.Browse.Canvas.Right.Title"] = false,
+		["Cases.Browse.Canvas.ItemName"] = true, ["Cases.Reels.Canvas.Title"] = true,
+		["Hud.Root.Money.Label"] = false, ["Hud.Root.Quests.Title"] = false, ["MapVote.Root.Sign.Board.Title"] = true,
+		["Shop.Menu.Bar.Money.Label"] = false,
+		["Settings.Root.Sign.Board.Title"] = true, ["Settings.Root.Sign.Codes.Title"] = true,
+		["LevelRewards.Menu.Canvas.Bar.Title"] = true, ["LevelRewards.Moment.Canvas.Title"] = true,
+		["LevelRewards.Menu.Canvas.Challenges.Mastery.Title"] = false, ["LevelRewards.Menu.Canvas.Challenges.Quests.Title"] = false,
+		["LevelRewards.Menu.Canvas.Challenges.Medals.Title"] = false, ["LevelRewards.Menu.Canvas.Challenges.Punch.Title"] = false,
+		["GunMastery.Canvas.Bar.Title"] = true, ["GunMastery.Canvas.Guns.Title"] = false,
+		["Trade.Canvas.Board.Title"] = true, ["Trade.Canvas.Board.StockTitle"] = false, ["Profile.Canvas.Board.GunsTitle"] = false,
+		["WinnerScreen.Root.Board.Rewards.Stars"] = false,
+	} :: { [string]: boolean },
+
+	-- The lobby's big buttons float.
+	Float = 3, -- up and down
+	FloatSpeed = 1.6,
+	FloatTurn = 0.3, -- never 0: what isn't turned at all jumps from pixel to pixel, which looks choppy when it is this slow
+	GlintEvery = 7, -- a small glint walks along the row
+	GlintStep = 0.14,
+	GlintTime = 0.5,
+})

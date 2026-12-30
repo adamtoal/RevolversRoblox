@@ -16,6 +16,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
+local Juice = require(Client:WaitForChild("Ui"):WaitForChild("Juice") :: ModuleScript) :: any
+local StarsMoment = require(Client.Ui:WaitForChild("StarsMoment") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local source = require(Client.Ui:WaitForChild("Source") :: ModuleScript)
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
@@ -125,7 +127,14 @@ local function findNews()
 		if done and not questDone[key] and level then table.insert(news, `Bounty done: {bounty.Text}! +{bounty.XP} XP`) end
 		questDone[key] = done
 	end
-	if level and now > level then table.insert(news, `You reached level {now}!{LevelRewardsController.levelUp(level, now)}`) end
+	if level and now > level then
+		local icon = root.Bar.Rewards.Icon
+		Juice.overflow(root.Bar.Board, icon, function()
+			icon.UIScale.Scale = 1.5
+			TweenService:Create(icon.UIScale, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		end)
+		table.insert(news, `You reached level {now}!{LevelRewardsController.levelUp(level, now)}`)
+	end
 	level = now
 	LevelRewardsController.showWaiting()
 	if #news > 0 and not message.Pill.Visible and not LevelRewardsController.isOpen() then say(table.remove(news, 1) :: string) end
@@ -192,7 +201,7 @@ local function refresh()
 		return
 	end
 
-	root.Money.Label.Text = commas(player:GetAttribute("Stars") or 0)
+	root.Money.Label.Text = commas(StarsMoment.stars())
 	local state = round:GetAttribute("State")
 	local left = math.max(math.ceil((round:GetAttribute("EndsAt") or 0) - Workspace:GetServerTimeNow()), 0)
 	root.Next.Visible = not voting -- the vote sign has its own timer
@@ -300,6 +309,7 @@ function HudController.start()
 
 	gui.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
+	StarsMoment.changed:Connect(refresh)
 	while true do
 		refresh()
 		task.wait(0.1)

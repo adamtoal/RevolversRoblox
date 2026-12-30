@@ -22,6 +22,7 @@ local CaseOdds = require(Shared:WaitForChild("CaseOdds") :: ModuleScript) :: any
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Ui = script.Parent.Parent:WaitForChild("Ui")
+local Metal = require(Ui:WaitForChild("Metal") :: ModuleScript) :: any
 local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local Openings = require(Ui:WaitForChild("CaseOpenings") :: ModuleScript) :: any
 local CaseBox = require(Ui:WaitForChild("CaseBox") :: ModuleScript) :: any
@@ -373,6 +374,7 @@ local function showResult(opening: any)
 	tags.New.Visible, tags.Duplicate.Visible = not opening.duplicate, opening.duplicate
 	tags.Duplicate.Copies.Text = "x" .. opening.copies
 	result.ItemName.Text = CaseCards.name(skin)
+	Metal.dress(result.ItemName, rarity, true)
 	result.Hint.Visible, tags.Visible, result.Equip.Visible, result.Done.Visible, result.Fire.Visible = false, true, false, false, false
 	refreshEquip()
 	result.Visible = true

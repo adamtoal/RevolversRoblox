@@ -16,6 +16,7 @@ local BountyController = require(Controllers:WaitForChild("BountyController") ::
 local MasteryController = require(Controllers:WaitForChild("MasteryController") :: ModuleScript) :: any
 local MedalCaseController = require(Controllers:WaitForChild("MedalCaseController") :: ModuleScript) :: any
 local PunchCardController = require(Controllers:WaitForChild("PunchCardController") :: ModuleScript) :: any
+local Metal = require(script.Parent:WaitForChild("Metal") :: ModuleScript) :: any
 local buttonFx = require(script.Parent:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local charmView = require(script.Parent:WaitForChild("CharmView") :: ModuleScript)
 
@@ -37,6 +38,7 @@ local function drawGun()
 	local kills, hung = Mastery.get(player, name)
 	local model = (ReplicatedStorage :: any).Assets.Revolvers[name]
 	panel.GunName.Text = model:GetAttribute("DisplayName") or name
+	Metal.dress(panel.GunName, model:GetAttribute("Rarity") or "Common", true)
 	MasteryController.drawPicture(panel.Picture, name)
 	local goal: any = nil
 	for _, charm in Charms.List do

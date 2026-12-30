@@ -22,6 +22,7 @@ local Rewards = require(Shared:WaitForChild("Config"):WaitForChild("LevelRewards
 local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript)
 local Levels = require(Shared:WaitForChild("Levels") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
+local Metal = require(Client:WaitForChild("Ui"):WaitForChild("Metal") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local UiSounds = require(Client.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
@@ -49,7 +50,7 @@ local LEVEL_PARTS = { "Preview", "Rays", "Picture", "Badge", "ItemName", "Descri
 
 local LevelRewardsController = {}
 
-type Entry = { level: number, tab: string?, item: string?, name: string, text: string, picture: string, card: any }
+type Entry = { level: number, rarity: string?, tab: string?, item: string?, name: string, text: string, picture: string, card: any }
 
 local player = Players.LocalPlayer
 local gui: any, menu: any, canvas: any, moment: any, row: any, blur: BlurEffect, menuInput: InputContext
@@ -86,7 +87,7 @@ local function describe(reward: LevelRewards.Reward): Entry?
 		local item = folder:FindFirstChild(reward.item)
 		if item == nil then return nil end
 		return {
-			level = reward.level, tab = reward.tab, item = reward.item, card = nil,
+			level = reward.level, rarity = item:GetAttribute("Rarity"), tab = reward.tab, item = reward.item, card = nil,
 			name = item:GetAttribute("DisplayName") or item.Name, text = item:GetAttribute("Description") or "",
 			picture = item:GetAttribute("Picture") or item:GetAttribute("Icon") or "",
 		}
@@ -113,6 +114,7 @@ local function choose(entry: Entry)
 	cardLook(entry, true)
 	setBadge(canvas.Badge, entry.level)
 	canvas.ItemName.Text, canvas.Description.Text = entry.name, entry.text
+	Metal.dress(canvas.ItemName, entry.rarity or "Gold", true)
 	local color = if entry.tab then KINDS[entry.tab][5] else PLAIN
 	canvas.Description.TextColor3 = color
 	for _, ray in canvas.Rays:GetChildren() do ray.BackgroundColor3 = color end
@@ -268,6 +270,7 @@ local function showNext()
 	local stage, kind = moment.Canvas, KINDS[entry.tab :: string]
 	setBadge(stage.Badge, entry.level)
 	stage.Kind.Text, stage.ItemName.Text, stage.Picture.Image, stage.Wear.Top.Label.Text = kind[2], entry.name, entry.picture, kind[3]
+	Metal.dress(stage.ItemName, entry.rarity or "Gold", true)
 	for _, ray in stage.Rays:GetChildren() do ray.BackgroundColor3 = PLAIN end
 	local nextOne = nextItem(player:GetAttribute("Level") :: number)
 	stage.Next.Visible = nextOne ~= nil

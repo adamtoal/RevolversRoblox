@@ -30,6 +30,7 @@ local RobuxPrice = require((script.Parent :: any).Parent.Ui:WaitForChild("RobuxP
 local source = require((script.Parent :: any).Parent.Ui:WaitForChild("Source") :: ModuleScript)
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
+local Juice = require(script.Parent.Parent.Ui:WaitForChild("Juice") :: ModuleScript) :: any
 
 local OPEN_KEY = Enum.KeyCode.L
 local STAGE = Vector3.new(0, 3000, 0) -- middle of the previewed item
@@ -48,6 +49,11 @@ local RARITY: { [string]: { Color3 } } = { -- light, middle, dark
 	Legendary = { Color3.fromHex("ffd257"), Color3.fromHex("f59a0c"), Color3.fromHex("a34d00") },
 	Mythic = { Color3.fromHex("ff7d5e"), Color3.fromHex("dd2a2a"), Color3.fromHex("7d0d18") },
 }
+local Metal = require(script.Parent.Parent.Ui:WaitForChild("Metal") :: ModuleScript) :: any
+local StarsMoment = require(script.Parent.Parent.Ui:WaitForChild("StarsMoment") :: ModuleScript) :: any
+local UiMotion = require(ReplicatedStorage.Shared.Config:WaitForChild("UiMotion") :: ModuleScript) :: any
+
+local CARD_WAYS = { "Slide", "Pop", "Flip" } -- how the cards change with the tab or the filter
 local LOCKED = Color3.fromHex("858585") -- what isn't owned is this much darker
 local RANK = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5 }
 
@@ -90,6 +96,7 @@ local stick = Vector2.zero
 local touchedAt = 0
 local firedAt = -math.huge
 local shots = 0
+local holsterAt = -math.huge -- when what is previewed flew off to its category button
 
 local function tween(object: Instance, time: number, goal: { [string]: any }, style: Enum.EasingStyle?)
 	TweenService:Create(object, TweenInfo.new(time, style or Enum.EasingStyle.Quad), goal):Play()
@@ -235,6 +242,11 @@ local function render(deltaTime: number)
 	local tan = math.tan(math.rad(FIELD_OF_VIEW / 2))
 	local distance = math.max(spec.fit.X / (size.X / view.Y), spec.fit.Y / (size.Y / view.Y)) / (2 * tan)
 	if tab == "Revolvers" and model then distance *= (model:GetAttribute("Fit") or 1) :: number end
+	local gone = os.clock() - holsterAt -- away while its picture flies, then it grows back
+	if gone < UiMotion.HolsterTime + UiMotion.HolsterBack then
+		local u = math.max((gone - UiMotion.HolsterTime) / UiMotion.HolsterBack, 0) - 1
+		distance /= math.max(1 + 2.7 * u ^ 3 + 1.7 * u ^ 2, 0.02)
+	end
 	local studs = 2 * distance * tan / view.Y -- per pixel
 	local offset = Vector3.new((middle.X - view.X / 2) * studs, (view.Y / 2 - middle.Y) * studs, -distance)
 	local orbit = CFrame.new(STAGE) * base * CFrame.Angles(0, yaw + sway, 0) * CFrame.Angles(pitch, 0, 0)
@@ -297,6 +309,7 @@ end
 
 -- The picture and name of what you wear, on each tab.
 local function showWorn()
+	if os.clock() - holsterAt < UiMotion.HolsterTime then return end -- it is still on its way there
 	for name, itemName in equipped do
 		local button, item = canvas.Tabs[name], folderOf(name):FindFirstChild(itemName)
 		if item == nil or button:GetAttribute("Shows") == itemName then continue end
@@ -348,6 +361,7 @@ local function sell()
 	if gun == nil then return end
 	if os.clock() < sureUntil then
 		sureUntil = 0
+		StarsMoment.from(canvas.Sell)
 		Remotes.get("SellGun"):FireServer(gun.Name)
 	else
 		sureUntil = os.clock() + Cases.SellConfirm
@@ -362,6 +376,8 @@ local function select(item: Instance)
 	canvas.ItemName.Text = info(item, "DisplayName", item.Name)
 	canvas.Description.Text = info(item, "Description", "")
 	canvas.Rarity.Label.Text = rarity
+	Metal.dress(canvas.ItemName, rarity, true)
+	Metal.glint(canvas.ItemName)
 	canvas.Rarity.UIGradient.Color = gradient(rarity)
 	refresh()
 
@@ -425,6 +441,27 @@ local function readEquipped()
 	if isOpen then refresh() end
 end
 
+-- What was just put on flies from the left into its category button.
+local function holster()
+	local item, place = selected, canvas.Tabs[tab].Picture
+	if item == nil or not isOpen or pack or equipped[tab] ~= item.Name or GuiService.ReducedMotionEnabled then return end
+	local card, preview = cards[item], canvas.Preview
+	if card == nil then return end
+	local picture = (if card.Icon.Visible then card.Icon else card.Viewport):Clone()
+	local shape = card.Icon.AbsoluteSize.X / math.max(card.Icon.AbsoluteSize.Y, 1)
+	local tall = preview.AbsoluteSize.Y * 0.95
+	local from = preview.AbsolutePosition + preview.AbsoluteSize / 2
+	local to = place.AbsolutePosition + place.AbsoluteSize / 2
+	holsterAt = os.clock()
+	Juice.fly(picture, from, from:Lerp(to, 0.5) - Vector2.yAxis * tall * 0.55, place, 0, UiMotion.HolsterTime, Vector2.new(tall * shape, tall), 0.24, 360, function()
+		if not isOpen then return end
+		holsterAt = math.min(holsterAt, os.clock() - UiMotion.HolsterTime) -- the last frame may come a little early
+		refresh()
+		Juice.bump(canvas.Tabs[tab])
+		Juice.stars(place)
+	end)
+end
+
 local function equip()
 	if selected == nil or equipped[tab] == nil or equipped[tab] == selected.Name then return end
 	if locked(selected) then
@@ -453,6 +490,7 @@ local function layout()
 
 	local list, have = {}, 0
 	for _, item in shown do
+		Juice.rest(cards[item])
 		local fits = filter == "All" or info(item, "Rarity", "Common") == filter
 		cards[item].Visible = fits
 		if not fits then continue end
@@ -475,6 +513,13 @@ local function layout()
 		button.Lit.Visible = on
 		button.Label.TextColor3 = if on then Color3.new(1, 1, 1) else button:GetAttribute("Off")
 	end
+end
+
+-- After the cards changed: they come in one after another. side: 1 = from the right.
+local function moveCards(way: string, side: number)
+	local list = {}
+	for _, card in cards do table.insert(list, card) end
+	Juice.cards(list, canvas.Row, way, side)
 end
 
 local function showTab(name: string)
@@ -500,7 +545,10 @@ local function showTab(name: string)
 		card.UIGradient.Color = gradient(rarity)
 		card.Label.Text = info(item, "DisplayName", item.Name)
 		LoadoutController.picture(card, item)
-		card.Activated:Connect(function() select(item) end)
+		card.Activated:Connect(function()
+			select(item)
+			Juice.picked(card, RARITY[rarity] or RARITY.Common, rarity)
+		end)
 		card.Parent = canvas.Row
 		cards[item] = card
 	end
@@ -655,22 +703,38 @@ function LoadoutController.start()
 		LoadoutController.closeMenu()
 		LoadoutController.openMastery(shown.Name)
 	end)
-	for name in equipped do player:GetAttributeChangedSignal("Equipped" .. name):Connect(readEquipped) end
+	for name in equipped do
+		player:GetAttributeChangedSignal("Equipped" .. name):Connect(function()
+			if name == tab and selected and player:GetAttribute("Equipped" .. name) == selected.Name then
+				equipped[name] = selected.Name
+				holster() -- first: refresh must not show it there yet
+			end
+			readEquipped()
+		end)
+	end
 	readEquipped()
 	player.AttributeChanged:Connect(function(name: string) if isOpen and name == "OwnedVersion" then refresh() end end)
 	local function showStars()
-		canvas.Coins.Label.Text = tostring(player:GetAttribute("Stars") or 0):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
+		canvas.Coins.Label.Text = tostring(StarsMoment.stars()):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
 	end
 	player:GetAttributeChangedSignal("Stars"):Connect(showStars)
+	StarsMoment.changed:Connect(showStars)
 	showStars()
 	for _, button in canvas.Tabs:GetChildren() do
-		button.Activated:Connect(function() if tab ~= button.Name then showTab(button.Name) end end)
+		button.Activated:Connect(function() 
+			if tab == button.Name then return end
+			showTab(button.Name)
+			moveCards(Juice.pick("Cards", CARD_WAYS), 1)
+		end)
 	end
 	for _, button in canvas.Filters:GetChildren() do
 		button.Activated:Connect(function()
 			if filter == button.Name then return end
+			local old, way = canvas.Filters[filter], Juice.pick("Cards", CARD_WAYS)
 			filter = button.Name
 			layout()
+			Juice.filter(button, old, way)
+			moveCards(way, if button.AbsolutePosition.X > old.AbsolutePosition.X then 1 else -1)
 		end)
 	end
 

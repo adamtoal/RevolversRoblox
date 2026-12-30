@@ -104,6 +104,7 @@ local function onBuyItem(player: Player, id: unknown)
 		return answer(player, item.id, "Restricted")
 	end
 	if item.product ~= 0 then
+		player:SetAttribute("RobuxWindow", true) -- the client shows nothing behind Roblox's window (Ui/RobuxWindow)
 		MarketplaceService:PromptProductPurchase(player, item.product)
 	elseif RunService:IsStudio() then
 		receive(player, item, "Studio-" .. HttpService:GenerateGUID(false), true)
@@ -132,6 +133,10 @@ end
 
 function ShopService.start()
 	MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct, onReceipt)
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number) -- closed; says nothing about paid or not
+		local player = Players:GetPlayerByUserId(userId)
+		if player then player:SetAttribute("RobuxWindow", nil) end
+	end)
 	Remotes.get("BuyItem").OnServerEvent:Connect(onBuyItem)
 	Players.PlayerAdded:Connect(checkPolicy)
 	for _, player in Players:GetPlayers() do task.spawn(checkPolicy, player) end

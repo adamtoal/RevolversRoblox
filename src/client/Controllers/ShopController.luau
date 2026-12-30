@@ -23,6 +23,9 @@ local Ui = script.Parent.Parent:WaitForChild("Ui")
 local CaseOdds = require(ReplicatedStorage.Shared:WaitForChild("CaseOdds") :: ModuleScript) :: any
 local Owned = require(ReplicatedStorage.Shared:WaitForChild("Owned") :: ModuleScript)
 local Products = require(ReplicatedStorage.Shared:WaitForChild("Products") :: ModuleScript) :: any
+local BuyMoment = require(Ui:WaitForChild("BuyMoment") :: ModuleScript) :: any
+local robuxWindow = require(Ui:WaitForChild("RobuxWindow") :: ModuleScript) :: any
+local StarsMoment = require(Ui:WaitForChild("StarsMoment") :: ModuleScript) :: any
 local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local CaseCards = require(Ui:WaitForChild("CaseCards") :: ModuleScript) :: any
 local CaseMenu = require(Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
@@ -267,20 +270,6 @@ local function shake(object: GuiObject)
 	end)
 end
 
-local function flyStars(from: GuiObject, to: GuiObject)
-	local a, b = from.AbsolutePosition + from.AbsoluteSize / 2 - menu.AbsolutePosition, to.AbsolutePosition + to.AbsoluteSize / 2 - menu.AbsolutePosition
-	for i = 1, 8 do
-		task.delay(i * 0.045, function()
-			local coin = Instance.new("ImageLabel")
-			coin.BackgroundTransparency, coin.Image, coin.AnchorPoint, coin.ZIndex = 1, bar.Money.Coin.Image, Vector2.new(0.5, 0.5), 20
-			coin.Size, coin.Position, coin.Parent = UDim2.fromOffset(44 * unit, 44 * unit), UDim2.fromOffset(a.X, a.Y), menu
-			local move = TweenService:Create(coin, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(b.X, b.Y), Rotation = 300 })
-			move.Completed:Once(function() coin:Destroy() end)
-			move:Play()
-		end)
-	end
-end
-
 -- Writes on a buy button. With a price in Stars the coin stands next to it, otherwise the text has the button to itself.
 local function write(button: any, text: string, coin: boolean, grey: boolean?)
 	local label, picture = button.Top.Label, button.Top:FindFirstChild("Coin")
@@ -338,8 +327,6 @@ local function payStars(price: number, button: any, top: any, ask: () -> (), has
 		if not refused then ShopController.say("That didn't work. Try again") end
 	elseif isOpen then
 		UiSounds.play("Buy")
-		flyStars(bar.Money.Coin, button)
-		task.wait(0.5)
 		write(button, "Yours!", false)
 		sparkle(button, top)
 		task.wait(1.3)
@@ -365,6 +352,7 @@ local function setCase(button: any, caseId: string, top: any)
 		payStars(price, button, top, function() Remotes.get("BuyCase"):FireServer(caseId) end, function()
 			local now = CaseMenu.owned(caseId)
 			if now <= before then return false end
+			BuyMoment.play(caseId)
 			ShopController.say(`You own {commas(now)} {Cases.Cases[caseId].DisplayName} {if now == 1 then "Case" else "Cases"}`)
 			return true
 		end)
@@ -459,8 +447,10 @@ local function onBought(id: string, problem: string?, test: boolean?)
 		ShopController.say(PROBLEMS[problem] or "That didn't work. Try again")
 		return
 	end
+	robuxWindow()
 	UiSounds.play("Buy")
 	local item, place = Products.items[id], places[id]
+	if item.kind ~= "Stars" then BuyMoment.play(id) end
 	if confirming == id then closeConfirm() end
 	local what = if item.tab then `{page.List[id .. "Front"].ItemName.Text} is yours` elseif item.kind == "Pack" then "The gun and the elimination are yours" elseif item.kind == "Stars" then `You got {commas(item.count)} Stars` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
 	ShopController.say(what .. (if test then " (test, no Robux paid)" else "!"))
@@ -468,7 +458,6 @@ local function onBought(id: string, problem: string?, test: boolean?)
 		buying = place.button
 		write(place.button, "Yours!", false)
 		sparkle(place.button, place.top)
-		if item.kind == "Stars" then flyStars(place.button, bar.Money.Coin) end
 		task.wait(1.3)
 		buying = nil
 		dressAll()
@@ -509,7 +498,8 @@ local function render(dt: number)
 	UserInputService.MouseBehavior, UserInputService.MouseIconEnabled = Enum.MouseBehavior.Default, true
 	if GuiService.SelectedObject == nil and scrolling == nil and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = firstBuy() end
 	followScroll()
-	if starsShown ~= stars() then setPrice(if math.abs(stars() - starsShown) < 2 then stars() else starsShown + (stars() - starsShown) * (1 - math.exp(-7 * dt))) end
+	local arrived = StarsMoment.stars()
+	if starsShown ~= arrived then setPrice(if math.abs(arrived - starsShown) < 2 then arrived else starsShown + (arrived - starsShown) * (1 - math.exp(-12 * dt))) end
 
 	local calm = GuiService.ReducedMotionEnabled
 	local shine = (time % 5.5) / 0.9 -- a glint over the price buttons now and then
@@ -662,6 +652,7 @@ function ShopController.start()
 	page, bar = menu:WaitForChild("Page"), menu:WaitForChild("Bar")
 	hero = page:WaitForChild("List"):WaitForChild("Hero")
 	ShopArt.build(screen)
+	BuyMoment.picture = LoadoutController.picture
 	blur = Instance.new("BlurEffect")
 	blur.Name, blur.Size, blur.Enabled, blur.Parent = "ShopBlur", BLUR, false, Lighting
 	buildInput()
@@ -701,7 +692,10 @@ function ShopController.start()
 			setPack(frame, id)
 		elseif kind == "Stars" then
 			frame.Amount.Label.Text = commas(Shop.Stars[id].Stars)
-			setBuy(frame.Buy, function() return RobuxPrice.text(id), false end, function() Remotes.get("BuyItem"):FireServer(id) end)
+			setBuy(frame.Buy, function() return RobuxPrice.text(id), false end, function()
+				StarsMoment.from(frame)
+				Remotes.get("BuyItem"):FireServer(id)
+			end)
 		elseif kind == "Outfit" then
 			outfits += 1
 			local teams = frame.Teams

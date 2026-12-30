@@ -275,6 +275,11 @@ Attributes on each model, for the menu: `Icon` (picture), `CardLight` and `CardD
 `BuyRobux`. `Reels` (several at once): `Canvas` with `Title`, `Box.List`, `Line`, `Skip`, `Again`, `Done`.
 `Templates`: `Card`, `CaseCard`, `Section`, `SkinCard`, `Reel`, `Backdrop`. Positions, sizes and colours are free to change; names are not.
 
+## Something was bought: `StarterGui.BuyMoment`
+`Shade` (button, skips it), `Flash`, `Canvas` with `Glow`, `Card` (`Sky`, `Land`, `Label`), `Figure` (`Icon`, `Viewport`, `Count`), `ItemName`, `Word`, `Sign.Label`,
+`Crate` (`Plank1`-`Plank6`, `Fragile`), `Target.New`. `Templates`: `Letter`, `Big` (`Label`, `Coin`; also the big number of Stars).
+The big words have TextSize 100 and a `UIScale` the code sets: TextScaled stops at 100 pixels.
+
 ## Gun mastery: `StarterGui.GunMastery`, `Assets.Charms`
 `Assets.Charms`: MeshParts `Bracket`, `Bullet`, `Horseshoe`, `Boot`, `Skull`, `Badge` (names = Ids in `Config/Charms`; pivot = the loop it hangs from; `Badge.Plate.Gui.Kills` shows the kills).
 Every model in `Assets.Revolvers` has the attribute `CharmAt` (Vector3): x and y of the hanging point on its `Icon` picture, and how much of the picture's width is one stud. A new gun needs it too.

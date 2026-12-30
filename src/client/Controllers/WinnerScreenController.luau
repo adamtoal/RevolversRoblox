@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("RoundRewards") :: ModuleScript) :: any
+local Metal = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Metal") :: ModuleScript) :: any
 local UiSounds = require((script.Parent :: any).Parent.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
@@ -329,7 +330,8 @@ local function show()
 	local tall = drawBoard(if alone then { "Alone" } elseif winner == "Sheriffs" then { "Sheriffs", "Cowboys" } else { "Cowboys", "Sheriffs" }, due)
 	coverOthers(true)
 	local label = gui.Root.Title
-	label.Text, label.TextColor3 = title.text, title.color
+	label.Text = title.text
+	Metal.dress(label, title.color, true)
 	label.UIScale.Scale = 1.5
 	tween(label.UIScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 

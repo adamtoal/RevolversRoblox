@@ -11,6 +11,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CaseOdds = require(Shared:WaitForChild("CaseOdds") :: ModuleScript) :: any
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
+local robuxWindow = require(script.Parent:WaitForChild("RobuxWindow") :: ModuleScript) :: any
+local BuyMoment = require(script.Parent:WaitForChild("BuyMoment") :: ModuleScript) :: any
 local buttonFx = require(script.Parent:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local RobuxPrice = require(script.Parent:WaitForChild("RobuxPrice") :: ModuleScript) :: any
 local UiSounds = require(script.Parent:WaitForChild("UiSounds") :: ModuleScript) :: any
@@ -161,7 +163,14 @@ end
 
 -- What the server says the player has.
 function CaseMenu.setState(newOwned: { [string]: number }, newSkins: { [string]: boolean })
-	if browse and browse.Visible and (newOwned[CaseMenu.case] or 0) > CaseMenu.owned(CaseMenu.case) then UiSounds.play("Buy") end
+	if browse and browse.Visible and (newOwned[CaseMenu.case] or 0) > CaseMenu.owned(CaseMenu.case) then
+		local bought = CaseMenu.case
+		task.spawn(function()
+			robuxWindow()
+			UiSounds.play("Buy")
+			BuyMoment.play(bought)
+		end)
+	end
 	owned, skins = newOwned, newSkins
 	if #ids > 0 then
 		buildInside()

@@ -13,6 +13,7 @@ local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") 
 local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local UiSoundsConfig = require(Shared.Config:WaitForChild("UiSounds") :: ModuleScript) :: any
 local UiSounds = require(script.Parent:WaitForChild("UiSounds") :: ModuleScript) :: any
+local Juice = require(script.Parent:WaitForChild("Juice") :: ModuleScript) :: any
 local Levels = require(Shared:WaitForChild("Levels") :: ModuleScript) :: any
 
 local ENTER, ENTER_TIME = 1.45, 0.4 -- seconds after the screen opens the panel slides in, and how long that takes
@@ -66,6 +67,7 @@ function RoundRewards.play(panel: any, lines: { Line }): () -> ()
 	local before = math.max((Players.LocalPlayer:GetAttribute("XP") :: number) - total, 0)
 	local lastLevel = Levels.of(before)
 	local levelUpAt = -math.huge
+	local badgeLevel, badgeAt = lastLevel, -math.huge -- the badge changes when the bar has burst up into it
 	local heard = 0 -- the last line that had its sound
 	local rest = panel.Position
 	local started = os.clock()
@@ -87,6 +89,7 @@ function RoundRewards.play(panel: any, lines: { Line }): () -> ()
 		if level > lastLevel then
 			lastLevel, levelUpAt = level, t
 			UiSounds.play("LevelUp")
+			Juice.overflow(panel.Bar, panel.Badge, function() badgeLevel, badgeAt = level, os.clock() - started end)
 		end
 		if current > heard then
 			heard = current
@@ -97,12 +100,13 @@ function RoundRewards.play(panel: any, lines: { Line }): () -> ()
 
 		local tier = 1
 		for i, from in Progress.LevelTiers do
-			if level >= from then tier = i end
+			if badgeLevel >= from then tier = i end
 		end
 		panel.Badge.Image = badges:GetAttribute("Level" .. tier)
-		panel.Badge.Label.Text = tostring(level)
-		panel.Badge.UIScale.Scale = 1 + 0.34 * math.exp(-5 * up) * math.cos(9 * math.min(up, 10))
-		panel.Glow.ImageTransparency = 1 - math.clamp(1.25 - 0.62 * up, 0, 1)
+		panel.Badge.Label.Text = tostring(badgeLevel)
+		local burst = t - badgeAt
+		panel.Badge.UIScale.Scale = 1 + 0.5 * math.exp(-5 * burst) * math.cos(9 * math.min(burst, 10))
+		panel.Glow.ImageTransparency = 1 - math.clamp(1.25 - 0.62 * burst, 0, 1)
 		panel.Bar.Fill.Size = UDim2.fromScale(into / needed, 1)
 		panel.Bar.Flash.BackgroundTransparency = 1 - math.clamp(0.85 - 2.6 * up, 0, 1)
 		panel.Bar.Label.Text = `{into} / {needed} XP`
