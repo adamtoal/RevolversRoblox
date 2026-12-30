@@ -7,12 +7,12 @@ local Music = {
 	FadeOut = 1.5,
 	Tracks = {
 		Match = { -- quiet, so shots and steps stay clear
-			{ Id = 112208739082065, Volume = 0.25 }, -- "Saloon Lights Are Dancing"
-			{ Id = 116862997264860, Volume = 0.25 }, -- "Frontier Sunset"
+			{ Id = 112208739082065, Volume = 0.136 }, -- "Saloon Lights Are Dancing"
+			{ Id = 116862997264860, Volume = 0.136 }, -- "Frontier Sunset"
 		},
 		Lobby = {
-			{ Id = 120368159245492, Volume = 0.35 }, -- "Saloon Piano Nights"
-			{ Id = 117989631067290, Volume = 0.25 }, -- "Saddlebag Dreams"; a louder recording
+			{ Id = 120368159245492, Volume = 0.19 }, -- "Saloon Piano Nights"
+			{ Id = 117989631067290, Volume = 0.136 }, -- "Saddlebag Dreams"; a louder recording
 		},
 	} :: { [string]: { { Id: number, Volume: number } } },
 }

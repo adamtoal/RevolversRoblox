@@ -1,5 +1,5 @@
 --!strict
--- A slightly different pitch each time, so the kill sound and death thump never sound copied. sound.PlaybackSpeed = normal * vary()
+-- A slightly different pitch each time, so the kill sound, death thump and footsteps never sound copied. sound.PlaybackSpeed = normal * vary()
 
 local RANGE = 0.08 -- either way; 0.04 was barely heard (Adam)
 
