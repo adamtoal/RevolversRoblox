@@ -18,4 +18,7 @@ return table.freeze({
 	RollSpeed = 28,
 	RollDuration = 0.75, -- forward roll; matches Adam's animation
 	DodgeDuration = 0.85, -- side roll (first person, moving sideways); matches Adam's animation
+
+	-- Maps without ladders. Roblox takes stacked logs, shelves and door frames for one and throws the character up and down the wall.
+	NoClimb = table.freeze({ TradingPost = true } :: { [string]: boolean }),
 })

@@ -195,6 +195,11 @@ function group.SimulatePlayer(player: any, humanoid: Humanoid, root: BasePart, c
 	local speed, jump = if waiting then 0 else Movement.WalkSpeed, if waiting then 0 else Movement.JumpPower
 	if humanoid.WalkSpeed ~= speed then humanoid.WalkSpeed = speed end
 	if humanoid.JumpPower ~= jump then humanoid.JumpPower = jump end
+	if player:IsA("Player") then -- bots: Bots/Walker decides
+		local folder = Round.folder()
+		local climbs = not Movement.NoClimb[(folder and folder:GetAttribute("Map") or "") :: string]
+		if humanoid:GetStateEnabled(Enum.HumanoidStateType.Climbing) ~= climbs then humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, climbs) end
+	end
 	simulateFacing(humanoid, root, context)
 end
 

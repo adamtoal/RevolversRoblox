@@ -47,4 +47,24 @@ return {
 		SunRays = { Intensity = 0.04, Spread = 0.4 },
 		Clouds = { Cover = 0.5, Density = 0.35, Color = rgb(255, 255, 255) },
 	},
+	-- Crisp winter day: cooler and a little darker than the others, or the snow glares. No shadows.
+	TradingPost = {
+		Lighting = {
+			ClockTime = 14.2,
+			GeographicLatitude = 28,
+			Brightness = 1.7,
+			Ambient = rgb(150, 154, 166),
+			OutdoorAmbient = rgb(160, 168, 184),
+			ColorShift_Top = rgb(40, 30, 12),
+			EnvironmentDiffuseScale = 0.3,
+			EnvironmentSpecularScale = 0.15,
+			ExposureCompensation = 0.05,
+			GlobalShadows = false,
+		},
+		Atmosphere = { Density = 0.3, Offset = 0, Color = rgb(214, 230, 246), Decay = rgb(200, 220, 240), Glare = 0, Haze = 1.4 },
+		Bloom = { Intensity = 0.25, Size = 24, Threshold = 2 },
+		ColorCorrection = { Brightness = 0, Contrast = 0.08, Saturation = 0.1, TintColor = rgb(250, 252, 255) },
+		SunRays = { Intensity = 0.02, Spread = 0.4 },
+		Clouds = { Cover = 0.55, Density = 0.3, Color = rgb(255, 255, 255) },
+	},
 } :: { [string]: Look }
