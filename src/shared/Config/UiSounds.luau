@@ -85,6 +85,25 @@ return table.freeze({
 	} :: { [string]: Sound },
 	XPSteps = { 1, 1.125, 1.25, 1.5, 1.667 }, -- the pop goes up with every line
 
+	-- The fuse at the bottom of a menu when a match is about to start (MatchFuseController); picked by ear 2026-12-30. A sizzle that
+	-- gets louder at the end, and a short fizz. No notes and no low part (Low, Mid: dB), so it stays out of the saloon music's way.
+	Fuse = {
+		Low = -30,
+		Mid = -6,
+		Music = 0.55, -- how loud the music is meanwhile
+		MusicDown = 0.6, -- seconds
+		MusicUp = 1,
+		FadeOut = 0.3, -- the menu is closed
+		-- At: seconds after the fuse is lit. From, Long: the part of the recording. Loud to LoudEnd. In, Out: fades.
+		Parts = {
+			{ Id = 9114447277, Peak = 0.368, At = 0, From = 0.45, Long = 3, Loud = 0.045, LoudEnd = 0.045, In = 0.03, Out = 0.4 },
+			{ Id = 9114447275, Peak = 0.414, At = 2.6, From = 1.3, Long = 3.8, Loud = 0.024, LoudEnd = 0.024, In = 0.4, Out = 0.4 },
+			{ Id = 9114447277, Peak = 0.368, At = 6, From = 2.2, Long = 2.9, Loud = 0.03, LoudEnd = 0.045, In = 0.4, Out = 0.4 },
+			{ Id = 9114447275, Peak = 0.414, At = 8.5, From = 2.7, Long = 1.6, Loud = 0.045, LoudEnd = 0.07, In = 0.4, Out = 0.15 },
+			{ Id = 9119166424, Peak = 0.793, At = 9.9, From = 0.05, Long = 1, Loud = 0.06, LoudEnd = 0.06, In = 0.01, Out = 0.5 },
+		},
+	},
+
 	-- The InputContext that is on while a menu is open, and its sound. LevelRewardsMenu is also Challenges.
 	Menus = {
 		LoadoutMenu = "Loadout", CaseMenu = "Cases", ShopMenu = "Shop", SettingsMenu = "Settings", LevelRewardsMenu = "Rewards",

@@ -15,6 +15,16 @@ local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):
 
 local SoundController = {}
 
+local softer = 1
+local applyMusic: (() -> ())? = nil
+
+-- The music at this part of the loudness the player chose; 1 = normal again.
+function SoundController.soften(part: number)
+	if part == softer then return end
+	softer = part
+	if applyMusic then applyMusic() end
+end
+
 -- Match music while this player is in a running match, Lobby music otherwise; none during a loading screen, the countdown
 -- before a match and the winner screen.
 -- Every time music starts, and whenever a song ends, it is the next song's turn.
@@ -79,7 +89,10 @@ function SoundController.start()
 		local group = Instance.new("SoundGroup")
 		group.Name, group.Parent = name, SoundService
 		groups[name] = group
-		local function apply() group.Volume = if PlayerSettings.get(name .. "On") then PlayerSettings.get(name) else 0 end
+		local function apply()
+			group.Volume = if PlayerSettings.get(name .. "On") then PlayerSettings.get(name) * (if name == "Music" then softer else 1) else 0
+		end
+		if name == "Music" then applyMusic = apply end
 		PlayerSettings.follow(name, apply)
 		PlayerSettings.follow(name .. "On", apply)
 	end

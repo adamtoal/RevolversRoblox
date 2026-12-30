@@ -6,22 +6,65 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Fuse = (require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiMotion") :: ModuleScript) :: any).Fuse
+local Sizzle = (require(ReplicatedStorage.Shared.Config:WaitForChild("UiSounds") :: ModuleScript) :: any).Fuse
+local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Juice = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Juice") :: ModuleScript) :: any
 local MenuController = require(script.Parent:WaitForChild("MenuController") :: ModuleScript)
+local SoundController = require(script.Parent:WaitForChild("SoundController") :: ModuleScript)
 
 local TWIST = Vector2.new(0.36, 0.6) -- one twist of the rope, of the strip's height; they lean and overlap a little
 local STEP = 0.36
 
 local MatchFuseController = {}
 
+-- Returns what has to run every frame. lit: the fuse is burning. t: for how long. Someone who opens a menu late hears it from there
+-- on; the fizz at the end rings out after the match has started.
+local function sizzle(): (dt: number, lit: boolean, t: number) -> ()
+	local clips, ends = {}, 0
+	for i, part in Sizzle.Parts do
+		local clip, low = Instance.new("Sound"), Instance.new("EqualizerSoundEffect")
+		clip.Name, clip.SoundId, clip.Volume = "Fuse" .. i, `rbxassetid://{part.Id}`, 0
+		low.LowGain, low.MidGain, low.HighGain, low.Parent = Sizzle.Low, Sizzle.Mid, 0, clip
+		clip.Parent = SoundService
+		clips[i], ends = clip, math.max(ends, part.At + part.Long)
+	end
+	Downloads.later(Downloads.MATCH, clips)
+
+	local at, loud, music = math.huge, 0, 1 -- at: where in the sizzle we are; past its end = silent
+	return function(dt: number, lit: boolean, t: number)
+		music = math.clamp(music + (if lit then -dt / Sizzle.MusicDown else dt / Sizzle.MusicUp) * (1 - Sizzle.Music), Sizzle.Music, 1)
+		SoundController.soften(music)
+		if lit then at, loud = t, 1 elseif at < ends then
+			at += dt
+			if at < Fuse.From then loud = math.max(loud - dt / Sizzle.FadeOut, 0) end
+			if loud == 0 then at = math.huge end
+		end
+		for i, part in Sizzle.Parts do
+			local clip, now = clips[i], at - part.At
+			if now < 0 or now >= part.Long then
+				if clip.Playing then clip:Stop() end
+				continue
+			end
+			if not clip.Playing then
+				clip:Play()
+				clip.TimePosition = part.From + now
+			end
+			local fade = math.min(1, now / part.In, (part.Long - now) / part.Out)
+			clip.Volume = loud * fade * (part.Loud + (part.LoudEnd - part.Loud) * now / part.Long) / part.Peak
+		end
+	end
+end
+
 function MatchFuseController.start()
 	local player = Players.LocalPlayer
 	local gui = player:WaitForChild("PlayerGui"):WaitForChild("MatchFuse") :: any
 	local round = ReplicatedStorage:WaitForChild("Round")
 	local strip, rope, spark = gui.Strip, gui.Strip.Rope, gui.Strip.Spark
+	local hear = sizzle()
 	local up, ropeFor, sparkAt = 0, Vector2.zero, 0 -- up: 0 = below the screen, 1 = there
 
 	local function layRope(size: Vector2)
@@ -38,6 +81,7 @@ function MatchFuseController.start()
 	RunService.PreRender:Connect(function(dt: number)
 		local left = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
 		local show = left > 0 and left <= Fuse.From and round:GetAttribute("State") == "Countdown" and player.Team ~= nil and MenuController.isOpen()
+		hear(dt, show, Fuse.From - left)
 		if not show and up == 0 then return end
 		up = if GuiService.ReducedMotionEnabled then (if show then 1 else 0) else math.clamp(up + (if show then dt else -dt) / Fuse.SlideTime, 0, 1)
 		gui.Enabled = up > 0
