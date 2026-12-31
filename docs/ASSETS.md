@@ -58,7 +58,7 @@ IDs will go in one shared config module that vrzxc sets up.
 | Name | ID | Loops | Notes |
 |---|---|---|---|
 | `Hold` | `99063724363764` | yes | right arm only, priority Action |
-| `Fire` | `108977478060232` | no | 0.5 s, priority Action2. Play with fade 0: `track:Play(0)`. Marker `Shot` on the first frame. After loading set `track.Priority = Enum.AnimationPriority.Action3`, so it shows during rolls |
+| `Fire` | `130763799177145` | no | 0.75 s, with the cylinder whirl after the kick (`Revolver_Fire_Whirl` in `tools/gun_animations.py`), priority Action2. Play with fade 0: `track:Play(0)`. Marker `Shot` on the first frame. After loading set `track.Priority = Enum.AnimationPriority.Action3`, so it shows during rolls |
 | `DoubleJump` | `138793581152070` | no | 0.55 s, priority Action2. Leaves the right arm alone, so the gun keeps aiming |
 | `RollForward` | `72958491244758` | no | 0.75 s, 14 studs, priority Action2 |
 | `RollBackward` | `131215033140776` | no | 0.75 s, priority Action2. First person only, when rolling backward |

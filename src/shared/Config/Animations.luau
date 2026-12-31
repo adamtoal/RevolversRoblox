@@ -4,7 +4,7 @@
 
 return table.freeze({
 	Hold = "rbxassetid://99063724363764", -- looping, right arm only, priority Action
-	Fire = "rbxassetid://108977478060232", -- 0.5 s; play with track:Play(0) and priority Action3 so it shows during rolls
+	Fire = "rbxassetid://130763799177145", -- the kick, then the cylinder whirls until the next shot (tools/gun_animations.py; without the whirl: 108977478060232). 0.75 s; play with track:Play(0) and priority Action3 so it shows during rolls
 	DoubleJump = "rbxassetid://138793581152070",
 	RollForward = "rbxassetid://72958491244758",
 	RollBackward = "rbxassetid://131215033140776", -- first person, rolling backward; same length as RollForward

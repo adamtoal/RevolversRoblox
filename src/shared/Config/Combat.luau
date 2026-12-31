@@ -8,9 +8,9 @@ return table.freeze({
 	-- Longest hitscan shot, in studs. Not decided yet; set high enough to cover a whole map.
 	MaxRange = 1000,
 
-	-- Length of Adam's Fire animation (docs/ASSETS.md). The first-person viewmodel shows the full recoil
+	-- Length of the Fire animation (docs/ASSETS.md); it ends when the revolver is ready again. The first-person viewmodel shows the full recoil
 	-- for this long after a shot.
-	FireAnimationLength = 0.5,
+	FireAnimationLength = 0.75,
 
 	-- Character parts a shot can hit (docs/ASSETS.md). The 15 R15 body parts plus the hat, so a shot
 	-- through the brim counts. Other cosmetics (hair, boots, belt...) and the revolver never block a shot.

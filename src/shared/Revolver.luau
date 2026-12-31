@@ -51,11 +51,13 @@ function Revolver.showingOff(character: Model, settle: number?): boolean
 end
 
 -- Where a shot starts right now: the barrel's tip, or where it would be if the gun is just being shown
--- off, so a shot in the middle of a spin goes exactly where it always does.
+-- off or still moving after the last shot (a kill makes it ready at once), so a shot in the middle of a spin goes exactly where it always does.
 function Revolver.origin(character: Model?): Vector3?
 	local muzzle = Revolver.muzzle(character)
 	if character == nil or muzzle == nil then return nil end
-	if Revolver.showingOff(character, SHOW_OFF_SETTLE) then
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local firing = root and root:GetAttribute("FireAnimationEnds")
+	if Revolver.showingOff(character, SHOW_OFF_SETTLE) or (typeof(firing) == "number" and time() < firing) then
 		local torso = character:FindFirstChild("UpperTorso") :: BasePart?
 		local held = Revolver.held(character)
 		if torso and held then return (torso.CFrame * held.Frame * muzzle.CFrame).Position end
