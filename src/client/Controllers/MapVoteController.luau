@@ -14,7 +14,10 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
+local LobbyRewardsController = require(script.Parent:WaitForChild("LobbyRewardsController") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
+
+local progressBar = require(script.Parent.Parent.Ui:WaitForChild("ProgressBar") :: ModuleScript) :: any
 
 local MAX_CARDS = 3 -- the board has room for three
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
@@ -106,7 +109,7 @@ function MapVoteController.refresh()
 	if isNew then
 		offered, myVote = key, nil
 		if #names > 0 then buildCards(names) end -- when a vote closes, the old cards leave with the sign
-		setShown(#names > 0)
+		setShown(#names > 0 and not LobbyRewardsController.busy()) -- what was earned comes first
 	end
 	input.Enabled = shown
 	gui.VoteButton.Visible = #names > 0 and not shown
@@ -122,9 +125,8 @@ function MapVoteController.refresh()
 	for i, card in cards do
 		local n, mine = counts[i], names[i] == myVote
 		card.Bar.Label.Text = `{n} {if n == 1 then "vote" else "votes"}`
-		card.Bar.Fill.Visible = n > 0
 		card.Bar.Fill.UIGradient.Color = if n == best then LEADING else TRAILING
-		TweenService:Create(card.Bar.Fill, TweenInfo.new(0.25), { Size = UDim2.fromScale(n / math.max(total, 1), 1) }):Play()
+		progressBar(card.Bar.Fill, n / math.max(total, 1), 0.25)
 		card.Check.Visible, card.Ring.Visible, card.Key.Visible = mine, mine, keyboard
 		local y = card:GetAttribute(if mine then "Up" else "Down")
 		TweenService:Create(card, TweenInfo.new(0.16, Enum.EasingStyle.Back), { Position = UDim2.fromScale(card.Position.X.Scale, y) }):Play()
@@ -224,7 +226,11 @@ function MapVoteController.start()
 
 	round.AttributeChanged:Connect(function(name: string)
 		-- Last call: the countdown started and this player hasn't voted.
-		if name == "State" and round:GetAttribute("State") == "Countdown" and myVote == nil and #options() > 0 then setShown(true) end
+		if name == "State" and round:GetAttribute("State") == "Countdown" and myVote == nil and #options() > 0 and not LobbyRewardsController.busy() then setShown(true) end
+		MapVoteController.refresh()
+	end)
+	LobbyRewardsController.finished:Connect(function()
+		if myVote == nil and #options() > 0 then setShown(true) end
 		MapVoteController.refresh()
 	end)
 	Players.LocalPlayer:GetPropertyChangedSignal("Team"):Connect(MapVoteController.refresh)

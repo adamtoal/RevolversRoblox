@@ -22,12 +22,14 @@ local UiSounds = require(Client.Ui:WaitForChild("UiSounds") :: ModuleScript) :: 
 local keyBadge = require(Client.Ui:WaitForChild("KeyBadge") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local source = require(Client.Ui:WaitForChild("Source") :: ModuleScript)
+local progressBar = require(Client.Ui:WaitForChild("ProgressBar") :: ModuleScript) :: any
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local CaseMenu = require(Client.Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 local Quests = require(Shared:WaitForChild("Quests") :: ModuleScript)
 local BountyController = require(script.Parent:WaitForChild("BountyController") :: ModuleScript) :: any
 local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsController") :: ModuleScript) :: any
+local LobbyRewardsController = require(script.Parent:WaitForChild("LobbyRewardsController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local MenuController = require(script.Parent:WaitForChild("MenuController") :: ModuleScript) :: any
 local PartyController = require(script.Parent:WaitForChild("PartyController") :: ModuleScript) :: any
@@ -52,9 +54,6 @@ local rows: { any } = {} -- the daily quests
 local topIcons: { [string]: any } = {}
 local phone = false
 local said = 0
-local news: { string } = {} -- quests and levels finished, told one by one in the lobby
-local level: number? = nil -- as last shown; nil until the player's data has loaded
-local questDone: { [string]: boolean } = {} -- by day or week, and Id
 
 local function commas(n: number): string
 	return (tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
@@ -110,35 +109,6 @@ end
 local function leaveMatch()
 	SettingsController.close()
 	Remotes.get("LeaveMatch"):FireServer()
-end
-
--- What was finished since the last look. The first look after joining only remembers.
-local function findNews()
-	local now = player:GetAttribute("Level")
-	if now == nil then return end
-	local day, quests, questCounts = Quests.readDaily(player)
-	for i, quest in quests do
-		local key, done = `Day{day}{quest.Id}`, (questCounts[i] or 0) >= quest.Goal
-		if done and not questDone[key] and level then table.insert(news, `Quest done: {quest.Text}! +{quest.Stars} Stars`) end
-		questDone[key] = done
-	end
-	local week, bounties, counts = Quests.readWeekly(player)
-	for i, bounty in bounties do
-		local key, done = `Week{week}{bounty.Id}`, (counts[i] or 0) >= bounty.Goal
-		if done and not questDone[key] and level then table.insert(news, `Bounty done: {bounty.Text}! +{bounty.XP} XP`) end
-		questDone[key] = done
-	end
-	if level and now > level then
-		local icon = root.Bar.Rewards.Icon
-		Juice.overflow(root.Bar.Board, icon, function()
-			icon.UIScale.Scale = 1.5
-			TweenService:Create(icon.UIScale, TweenInfo.new(0.5, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-		end)
-		table.insert(news, `You reached level {now}!{LevelRewardsController.levelUp(level, now)}`)
-	end
-	level = now
-	LevelRewardsController.showWaiting()
-	if #news > 0 and not message.Pill.Visible and not LevelRewardsController.isOpen() then say(table.remove(news, 1) :: string) end
 end
 
 local function badge(frame: any, count: number)
@@ -199,6 +169,7 @@ local function refresh()
 		Icon.setDisplayOrder(if lobby then TOPBAR_ORDER else TOPBAR_MATCH)
 	end
 	root.Visible = not bare and lobby
+	LobbyRewardsController.update(root.Visible, root)
 	if not root.Visible then
 		local selected = GuiService.SelectedObject
 		if selected and selected:IsDescendantOf(root) then GuiService.SelectedObject = nil end
@@ -228,7 +199,7 @@ local function refresh()
 		local at = button:GetAttribute("DesignPosition") :: Vector2
 		button.Position = UDim2.fromScale(at.X + shift, at.Y)
 	end
-	root.PlayRow.Visible = not (phone and voting) -- the sign covers it there
+	root.PlayRow.Visible = not (phone and voting) and (canPlay or not LobbyRewardsController.covers()) -- a sign stands there
 	root.Quests.Visible = not phone -- the vote sign makes room for it (MapVoteController)
 	root.Quests.Time.Text = PunchCardController.timeLeft()
 	local _, quests, counts = Quests.readDaily(player)
@@ -236,15 +207,15 @@ local function refresh()
 		local row, progress = rows[i], math.min(counts[i] or 0, quest.Goal)
 		row.Icon.Image, row.Label.Text, row.Reward.Text = BountyController.picture(quest), quest.Text, `+{quest.Stars}`
 		row.Count.Text = `{progress} / {quest.Goal}`
-		row.Bar.Fill.Size, row.Bar.Fill.Visible = UDim2.fromScale(progress / quest.Goal, 1), progress > 0
+		progressBar(row.Bar.Fill, progress / quest.Goal)
 		row.Bar.Fill.Full.Enabled, row.Bar.Fill.Partly.Enabled = progress == quest.Goal, progress < quest.Goal
 	end
-	badge(root.Bar.Cases.Badge, CaseMenu.total())
-	local reached = (player:GetAttribute("Level") or 1) :: number
+	badge(root.Bar.Cases.Badge, CaseMenu.total() - LobbyRewardsController.casesHeld())
+	local reached = LobbyRewardsController.level()
 	local tier = 1
 	for i, from in Progress.LevelTiers do if reached >= from then tier = i end end
 	root.Bar.Rewards.Icon.Image, root.Bar.Rewards.Icon.Level.Text = StarterGui.Scoreboard.Templates:GetAttribute("Level" .. tier), tostring(reached)
-	findNews()
+	if not LobbyRewardsController.busy() then LevelRewardsController.showWaiting() end
 end
 
 local function buildTopBar()

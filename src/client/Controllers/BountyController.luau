@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Medals = require(Shared:WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
 local Quests = require(Shared:WaitForChild("Quests") :: ModuleScript)
+local progressBar = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ProgressBar") :: ModuleScript) :: any
 
 local BountyController = {}
 
@@ -38,7 +39,7 @@ function BountyController.draw(board: any)
 		local poster, count = board["Poster" .. i], math.min(counts[i] or 0, bounty.Goal)
 		poster.Icon.Image, poster.Label.Text, poster.Reward.Text = BountyController.picture(bounty), bounty.Text, `+{bounty.XP} XP`
 		poster.Bar.Label.Text = `{count} / {bounty.Goal}`
-		poster.Bar.Fill.Size, poster.Bar.Fill.Visible = UDim2.fromScale(count / bounty.Goal, 1), count > 0
+		progressBar(poster.Bar.Fill, count / bounty.Goal)
 		poster.Check.Visible = count >= bounty.Goal
 	end
 end

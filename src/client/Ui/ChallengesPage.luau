@@ -20,6 +20,7 @@ local PunchCardController = require(Controllers:WaitForChild("PunchCardControlle
 local Spot = (require(Shared.Config:WaitForChild("UiMotion") :: ModuleScript) :: any).Spot
 local Juice = require(script.Parent:WaitForChild("Juice") :: ModuleScript) :: any
 local Metal = require(script.Parent:WaitForChild("Metal") :: ModuleScript) :: any
+local progressBar = require(script.Parent:WaitForChild("ProgressBar") :: ModuleScript) :: any
 local buttonFx = require(script.Parent:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local charmView = require(script.Parent:WaitForChild("CharmView") :: ModuleScript)
 
@@ -54,7 +55,7 @@ local function drawGun()
 	end
 	panel.Goal.Text = if goal then `Next charm: {goal.Name}` else "Every charm earned"
 	panel.Bar.Label.Text = if goal then `{kills} / {goal.Kills} kills` else `{kills} kills`
-	panel.Bar.Fill.Size, panel.Bar.Fill.Visible = UDim2.fromScale(if goal then kills / goal.Kills else 1, 1), kills > 0
+	progressBar(panel.Bar.Fill, if kills == 0 then 0 elseif goal then kills / goal.Kills else 1)
 end
 
 local function drawDaily()
@@ -64,7 +65,7 @@ local function drawDaily()
 		local done = count == quest.Goal
 		row.Icon.Image, row.Label.Text, row.Reward.Text = BountyController.picture(quest), quest.Text, `+{quest.Stars}`
 		row.Bar.Label.Text = `{count} / {quest.Goal}`
-		row.Bar.Fill.Size, row.Bar.Fill.Visible = UDim2.fromScale(count / quest.Goal, 1), count > 0
+		progressBar(row.Bar.Fill, count / quest.Goal)
 		row.Done.Enabled, row.NotYet.Enabled, row.Check.Visible = done, not done, done
 	end
 end

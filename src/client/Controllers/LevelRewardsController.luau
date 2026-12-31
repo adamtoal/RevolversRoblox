@@ -25,6 +25,7 @@ local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Metal = require(Client:WaitForChild("Ui"):WaitForChild("Metal") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local UiSounds = require(Client.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
+local progressBar = require(Client.Ui:WaitForChild("ProgressBar") :: ModuleScript) :: any
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local ChallengesPage = require(Client.Ui:WaitForChild("ChallengesPage") :: ModuleScript) :: any
 local MasteryController = require(script.Parent:WaitForChild("MasteryController") :: ModuleScript) :: any
@@ -50,7 +51,7 @@ local LEVEL_PARTS = { "Preview", "Rays", "Picture", "Badge", "ItemName", "Descri
 
 local LevelRewardsController = {}
 
-type Entry = { level: number, rarity: string?, tab: string?, item: string?, name: string, text: string, picture: string, card: any }
+type Entry = { level: number, rarity: string?, tab: string?, item: string?, name: string, text: string, picture: string, card: any, face: ColorSequence?, case: string?, stars: number? }
 
 local player = Players.LocalPlayer
 local gui: any, menu: any, canvas: any, moment: any, row: any, blur: BlurEffect, menuInput: InputContext
@@ -89,13 +90,17 @@ local function describe(reward: LevelRewards.Reward): Entry?
 		return {
 			level = reward.level, rarity = item:GetAttribute("Rarity"), tab = reward.tab, item = reward.item, card = nil,
 			name = item:GetAttribute("DisplayName") or item.Name, text = item:GetAttribute("Description") or "",
-			picture = item:GetAttribute("Picture") or item:GetAttribute("Icon") or "",
+			picture = item:GetAttribute("Picture") or item:GetAttribute("Icon") or "", face = KINDS[reward.tab][4],
 		}
 	elseif reward.case then
 		local case = Cases.Cases[reward.case]
-		return { level = reward.level, name = case.DisplayName .. " case", text = "A free case to open", picture = assets.Cases[case.Model]:GetAttribute("Icon"), card = nil }
+		local model = assets.Cases[case.Model]
+		return {
+			level = reward.level, name = case.DisplayName .. " case", text = "A free case to open", picture = model:GetAttribute("Icon"), card = nil,
+			case = reward.case, face = ColorSequence.new(model:GetAttribute("CardLight"), model:GetAttribute("CardDark")),
+		}
 	end
-	return { level = reward.level, name = `{commas(reward.stars :: number)} Stars`, text = "Spend them in the shop", picture = gui:GetAttribute("Stars"), card = nil }
+	return { level = reward.level, name = `{commas(reward.stars :: number)} Stars`, text = "Spend them in the shop", picture = gui:GetAttribute("Stars"), card = nil, stars = reward.stars }
 end
 
 ---------------------------------------------------------------- the menu
@@ -126,7 +131,7 @@ local function choose(entry: Entry)
 	local earned = xp() >= needed
 	canvas.Box.Note.Text = if earned then "Yours!" elseif entry.tab then "Only from leveling up" else `Reach level {entry.level}`
 	canvas.Box.Bar.Label.Text = if earned then "Earned" else `{commas(needed - xp())} XP to go`
-	canvas.Box.Bar.Fill.Size = UDim2.fromScale(math.clamp(xp() / needed, 0, 1), 1)
+	progressBar(canvas.Box.Bar.Fill, xp() / needed)
 end
 
 -- How far along the rail the line reaches: level by level, through the middle of their cards.
@@ -141,7 +146,7 @@ local function drawProgress()
 	end
 	row.Line.Fill.Size = UDim2.fromScale(if to then from + (to - from) * into / needed else last, 1)
 	setBadge(canvas.Bar.Badge, level)
-	canvas.Bar.XP.Fill.Size = UDim2.fromScale(into / needed, 1)
+	progressBar(canvas.Bar.XP.Fill, into / needed)
 	canvas.Bar.XP.Label.Text = `{commas(into)} / {commas(needed)} XP`
 	setBadge(canvas.Bar.Next, level + 1)
 end
@@ -282,7 +287,7 @@ local function showNext()
 		stage.Next.Face.Icon.Image = nextOne.picture
 		stage.Next.Face.UIGradient.Color = KINDS[nextOne.tab :: string][4]
 		local had = Levels.total(entry.level)
-		stage.Next.Bar.Fill.Size = UDim2.fromScale(math.clamp((xp() - had) / (Levels.total(nextOne.level) - had), 0, 1), 1)
+		progressBar(stage.Next.Bar.Fill, (xp() - had) / (Levels.total(nextOne.level) - had))
 	end
 	setMode("Moment")
 	UiSounds.play("Reward")
@@ -299,20 +304,24 @@ function LevelRewardsController.showWaiting()
 	showNext()
 end
 
--- The player went from one level to another: remembers what it unlocked for showWaiting. Returns what else it gave, in words.
-function LevelRewardsController.levelUp(from: number, to: number): string
-	local stars, cases = 0, 0
+-- The player went from one level to another: remembers the items for showWaiting. Returns all it gave.
+function LevelRewardsController.levelUp(from: number, to: number): { Entry }
+	local gave = {}
 	for level = from + 1, to do
 		for _, reward in LevelRewards.at(level) do
-			stars += reward.stars or 0
-			cases += if reward.case then 1 else 0
-			local entry = if reward.tab then describe(reward) else nil
-			if entry then table.insert(waiting, entry) end
+			local entry = describe(reward)
+			if entry == nil then continue end
+			table.insert(gave, entry)
+			if entry.tab then table.insert(waiting, entry) end
 		end
 	end
-	local extra = if stars > 0 then ` +{commas(stars)} Stars` else ""
-	if cases > 0 then extra ..= if cases == 1 then " +1 case" else ` +{cases} cases` end
-	return extra
+	return gave
+end
+
+-- The first thing a level gives, or nil.
+function LevelRewardsController.at(level: number): Entry?
+	local reward = LevelRewards.at(level)[1]
+	return if reward then describe(reward) else nil
 end
 
 ---------------------------------------------------------------- every frame

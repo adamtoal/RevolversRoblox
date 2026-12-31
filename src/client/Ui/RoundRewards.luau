@@ -15,6 +15,7 @@ local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local UiSoundsConfig = require(Shared.Config:WaitForChild("UiSounds") :: ModuleScript) :: any
 local UiSounds = require(script.Parent:WaitForChild("UiSounds") :: ModuleScript) :: any
 local Juice = require(script.Parent:WaitForChild("Juice") :: ModuleScript) :: any
+local progressBar = require(script.Parent:WaitForChild("ProgressBar") :: ModuleScript) :: any
 local Levels = require(Shared:WaitForChild("Levels") :: ModuleScript) :: any
 
 local ENTER, ENTER_TIME = 1.45, 0.4 -- seconds after the screen opens the panel slides in, and how long that takes
@@ -109,7 +110,7 @@ function RoundRewards.play(panel: any, lines: { Line }): () -> ()
 		local burst = t - badgeAt
 		panel.Badge.UIScale.Scale = 1 + 0.5 * math.exp(-5 * burst) * math.cos(9 * math.min(burst, 10))
 		panel.Glow.ImageTransparency = 1 - math.clamp(1.25 - 0.62 * burst, 0, 1)
-		panel.Bar.Fill.Size = UDim2.fromScale(into / needed, 1)
+		progressBar(panel.Bar.Fill, into / needed)
 		panel.Bar.Flash.BackgroundTransparency = 1 - math.clamp(0.85 - 2.6 * up, 0, 1)
 		panel.Bar.Label.Text = `{into} / {needed} XP`
 		panel.Stars.Text = `+{math.round(stars)}`

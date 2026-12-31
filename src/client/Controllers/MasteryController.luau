@@ -7,7 +7,6 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -16,6 +15,7 @@ local Mastery = require(Shared:WaitForChild("Mastery") :: ModuleScript)
 local Owned = require(Shared:WaitForChild("Owned") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Metal = require(Client:WaitForChild("Ui"):WaitForChild("Metal") :: ModuleScript) :: any
+local progressBar = require(Client.Ui:WaitForChild("ProgressBar") :: ModuleScript) :: any
 local buttonFx = require(Client:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 local charmView = require(Client.Ui:WaitForChild("CharmView") :: ModuleScript)
 local lobbyScreen = require(Client.Ui:WaitForChild("LobbyScreen") :: ModuleScript) :: any
@@ -102,9 +102,7 @@ local function drawGun()
 		local number = card.Charm:FindFirstChild("Kills")
 		if number then number.Text = tostring(math.max(kills, charm.Kills)) end
 	end
-	local fill = canvas.Charms.Bar.Fill
-	fill.Visible = kills > 0
-	TweenService:Create(fill, QUICK, { Size = UDim2.fromScale(math.max(filled(kills), 0.012), 1) }):Play()
+	progressBar(canvas.Charms.Bar.Fill, if kills > 0 then math.max(filled(kills), 0.012) else 0, QUICK.Time)
 end
 
 -- Every gun you have, the one you carry first, then by kills.

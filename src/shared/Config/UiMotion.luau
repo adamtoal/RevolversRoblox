@@ -145,6 +145,23 @@ return table.freeze({
 		PhoneY = 0.225,
 	},
 
+	-- The sign in the saloon with what was earned (LobbyRewardsController).
+	LobbyRewards = {
+		Wait = 0.5, -- after the saloon is on screen
+		In = 0.4,
+		Count = 0.6, -- the XP
+		Pop = 0.38, -- a card
+		Step = 0.15, -- from one card to the next
+		Stay = 1.2, -- the sign is there for 3 to 4 seconds in all (user)
+		FlyTime = 0.75,
+		FlyHigh = 50,
+		Leave = 0.15, -- after the last reward has left
+		Out = 0.3,
+		Most = 3, -- cards; more would be wider than the row of buttons
+		BarTall = 137, -- the row of buttons on a screen 900 high: the sign is drawn for that
+		Above = 8, -- between the two
+	},
+
 	-- The sign that says a match has started, for who was in a menu (MatchStartedController).
 	Started = {
 		In = 0.5, -- falls down

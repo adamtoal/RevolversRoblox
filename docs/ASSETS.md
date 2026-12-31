@@ -157,6 +157,9 @@ Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, 
 ## Match fuse: `StarterGui.MatchFuse`
 Burns along the bottom edge for the last seconds of the countdown while a menu is open (`MatchFuseController`, numbers in `Config/UiMotion.Fuse`). `Strip` with `Rope` (filled with copies of `Templates.Twist`), `Burnt`, `Spark` (`Glow`, `Star`, `Core`), `Label`. The lowest 2.4 % of the screen must stay free in every menu.
 
+## Lobby rewards: `StarterGui.LobbyRewards`
+The sign with what was earned (`LobbyRewardsController`). `Sign` (`Board`, `Badge`, `Title`, `Bar`, `Next`, `UIScale`) and `Templates.Card` (`Rim`, `Face`, `Icon`, `Amount`, `Note`). Sizes are pixels of a screen 900 high. Attributes of `Sign` make its width: `Cards` (where the first starts), `Card`, `Gap`, `Edge`, and `Bare` without cards. `Stars` on the ScreenGui is the coin, `Big` on `Icon` its size for cases and items.
+
 ## Match dynamite: `StarterGui.MatchDynamite`
 The countdown for who stands in the saloon (`MatchDynamiteController`, numbers in `Config/UiMotion.Dynamite`). `Stage` with `Bundle` (`Number`), `Cord` and `CordBack` (the fuse: beads `1`, at the dynamite, and up; the same names in both), `Spark`, `Flash`, `Label`, and `Blast` for when it blows up (`Puffs` with their dark `Back`s, `Bits`, `Ring`; attributes say where each one flies). `Stage`, `Bundle` and `Number` each have a `UIScale`. `Hud.Root.Next` only shows outside the countdown.
 

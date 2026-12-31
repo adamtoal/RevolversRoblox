@@ -102,6 +102,18 @@ local function bigNumber(amount: number, target: GuiObject?)
 	end)
 end
 
+-- Stars the player has but shouldn't see in the counter yet (LobbyRewardsController); a negative amount gives them back.
+function StarsMoment.hold(amount: number)
+	held = math.max(held + amount, 0)
+	moved:Fire()
+end
+
+-- And these of them fly to it now.
+function StarsMoment.pour(amount: number, from: Vector2)
+	local target = counter()
+	if target == nil or GuiService.ReducedMotionEnabled then StarsMoment.hold(-amount) else fountain(amount, from.X, from.Y, target) end
+end
+
 function StarsMoment.start()
 	local last = player:GetAttribute("Stars") :: number?
 	player:GetAttributeChangedSignal("Stars"):Connect(function()
