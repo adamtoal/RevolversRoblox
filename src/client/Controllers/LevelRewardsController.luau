@@ -389,8 +389,7 @@ function LevelRewardsController.start()
 	end)
 	-- What the page shows; the punch card draws itself every frame.
 	local function changed() if mode == "Menu" and tab == "Challenges" then ChallengesPage.draw() end end
-	for _, name in { "Bounties", "Medals", "EquippedRevolvers" } do player:GetAttributeChangedSignal(name):Connect(changed) end
-	for _, quest in Progress.Quests do player:GetAttributeChangedSignal("Quest_" .. quest.Id):Connect(changed) end
+	for _, name in { "Quests", "Bounties", "Medals", "EquippedRevolvers" } do player:GetAttributeChangedSignal(name):Connect(changed) end
 	MasteryController.onChange = changed
 	buttonFx(moment.Canvas.Later, showNext)
 	buttonFx(moment.Canvas.Wear, function()

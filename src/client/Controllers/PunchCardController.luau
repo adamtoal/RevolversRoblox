@@ -12,10 +12,10 @@ local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared.Config:WaitForChild("Progress") :: ModuleScript) :: any
+local Quests = require(Shared:WaitForChild("Quests") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local UiSounds = require(Client:WaitForChild("Ui"):WaitForChild("UiSounds") :: ModuleScript) :: any
 
-local DAY = Progress.DaySeconds
 local CARD = Progress.PunchCard
 local ANSWER_WAIT = 5 -- seconds to wait for the server
 local TELL_TIME = 4 -- seconds the reward stays in the bar below
@@ -34,12 +34,12 @@ local told, toldAt = "", -math.huge
 
 function PunchCardController.ready(): boolean
 	local last = player:GetAttribute("PunchDay")
-	return last ~= nil and last < Workspace:GetServerTimeNow() // DAY
+	return last ~= nil and last < Quests.day(Workspace:GetServerTimeNow())
 end
 
--- Until the next day (UTC): a new punch and new daily quests.
+-- Until the next day (midnight CST): a new punch and new daily quests.
 function PunchCardController.timeLeft(): string
-	local rest = DAY - math.floor(Workspace:GetServerTimeNow()) % DAY
+	local rest = Quests.dayLeft(math.floor(Workspace:GetServerTimeNow()))
 	return string.format("%02d:%02d:%02d", rest // 3600, rest // 60 % 60, rest % 60)
 end
 

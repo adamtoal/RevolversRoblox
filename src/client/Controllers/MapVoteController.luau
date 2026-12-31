@@ -20,6 +20,7 @@ local MAX_CARDS = 3 -- the board has room for three
 local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
 local TOGGLE_KEY = Enum.KeyCode.N -- shows or hides the sign; the mouse is locked in first person
 local VOTE_GAP = 0.3 -- seconds between votes, just over the server's own limit (Match.MapVoteCooldown)
+local BESIDE, SMALLEST = 0.015, 0.75 -- of the screen height: between the sign and what stands beside it; how small the sign may get for that
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.35 -- a bigger sign on small screens, so it stays readable
 local HIDDEN = UDim2.fromScale(0.5, -0.9)
 local LEADING = ColorSequence.new(Color3.fromHex("ffcf55"), Color3.fromHex("f0a11d"))
@@ -194,11 +195,25 @@ function MapVoteController.start()
 	buttonFx(board.Close, MapVoteController.hide)
 	buttonFx(gui.VoteButton, function() show(true) end)
 
+	-- The daily quests (HudController) and the list of players stay beside the sign: it moves over and shrinks just enough to fit between them.
+	local quests: any = playerGui:WaitForChild("Hud"):WaitForChild("Root"):WaitForChild("Quests")
+	local list: any = playerGui:WaitForChild("Scoreboard"):WaitForChild("List")
 	local function fit()
-		local scale = if gui.Root.AbsoluteSize.Y < PHONE_HEIGHT then PHONE_SCALE else 1
+		local screen = gui.Root.AbsoluteSize
+		if screen.Y < PHONE_HEIGHT then
+			sign.Size, gui.Root.Position = UDim2.fromScale(PHONE_SCALE, PHONE_SCALE), UDim2.new()
+			return
+		end
+		local edge = gui.Root.AbsolutePosition.X - gui.Root.Position.X.Offset
+		local from = quests.AbsolutePosition.X + quests.AbsoluteSize.X - edge + BESIDE * screen.Y
+		local to = list.AbsolutePosition.X - edge - BESIDE * screen.Y
+		local full = board.Size.X.Scale * math.min(screen.X, screen.Y * sign.UIAspectRatioConstraint.AspectRatio) -- how wide the sign is by itself
+		local scale = math.clamp((to - from) / full, SMALLEST, 1)
+		local half = full * scale / 2
 		sign.Size = UDim2.fromScale(scale, scale)
+		gui.Root.Position = UDim2.fromOffset(math.max(from + half, math.min(screen.X / 2, to - half)) - screen.X / 2, 0)
 	end
-	gui.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	for _, thing in { gui.Root, quests, list } do thing:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(fit) end) end
 	fit()
 
 	-- The Loadout menu fills the screen, so the sign waits behind it.

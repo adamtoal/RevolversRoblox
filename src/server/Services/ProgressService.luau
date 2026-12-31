@@ -11,7 +11,7 @@ local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local KillPay = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("KillPay") :: ModuleScript)
 local Levels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Levels") :: ModuleScript) :: any
 local Medals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
-local Bounties = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bounties") :: ModuleScript)
+local Quests = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Quests") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
 local vipTimes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Vip") :: ModuleScript)
@@ -22,7 +22,7 @@ local ProgressService = {}
 local seenKills: { [Player]: number } = {} -- of RoundKills, already rewarded. Plain table, cleared on leave
 
 function ProgressService.today(): number
-	return os.time() // Progress.DaySeconds
+	return Quests.day(os.time())
 end
 
 -- The saved progress, with anything missing filled in and the quests of an earlier day and bounties of an earlier week cleared.
@@ -36,7 +36,7 @@ function ProgressService.of(data: any): any
 	if progress.day < today or type(progress.quests) ~= "table" then
 		progress.day, progress.quests = today, {}
 	end
-	local week = Bounties.week(os.time())
+	local week = Quests.week(os.time())
 	if progress.week < week or type(progress.bounties) ~= "table" then
 		progress.week, progress.bounties = week, {}
 	end
@@ -52,10 +52,8 @@ function ProgressService.publish(player: Player)
 	player:SetAttribute("Stars", progress.stars)
 	player:SetAttribute("Punches", progress.punches)
 	player:SetAttribute("PunchDay", progress.dailyCase)
-	for _, quest in Progress.Quests do
-		player:SetAttribute("Quest_" .. quest.Id, progress.quests[quest.Id] or 0)
-	end
-	player:SetAttribute("Bounties", Bounties.write(progress.week, progress.bounties))
+	player:SetAttribute("Quests", Quests.write(progress.day, Quests.daily(progress.day), progress.quests))
+	player:SetAttribute("Bounties", Quests.write(progress.week, Quests.weekly(progress.week), progress.bounties))
 	local medals = {}
 	for _, medal in Medals.List do table.insert(medals, tostring(progress.medals[medal.Id] or 0)) end
 	player:SetAttribute("Medals", table.concat(medals, ",")) -- one attribute, like Bounties
@@ -93,11 +91,11 @@ local function earn(player: Player, earned: Earned)
 	progress.xp += earned.xp
 	progress.stars += earned.stars
 	progress.wins += earned.counts.Wins or 0
-	for _, quest in advance(Progress.Quests, progress.quests, earned.counts) do
+	for _, quest in advance(Quests.daily(progress.day), progress.quests, earned.counts) do
 		progress.stars += quest.Stars
 		addToRound(player, "RoundQuestStars", quest.Stars)
 	end
-	for _, bounty in advance(Bounties.of(progress.week), progress.bounties, earned.counts) do
+	for _, bounty in advance(Quests.weekly(progress.week), progress.bounties, earned.counts) do
 		progress.xp += bounty.XP
 		addToRound(player, "RoundBountyXP", bounty.XP)
 	end
@@ -109,7 +107,7 @@ end
 function ProgressService.medals(player: Player, ids: { string })
 	local profile = PlayerDataService.get(player)
 	if profile == nil then return end
-	local saved, counts: Counts = ProgressService.of(profile.data).medals, {}
+	local saved, counts: Counts = ProgressService.of(profile.data).medals, { Medals = #ids }
 	for _, id in ids do
 		saved[id] = (saved[id] or 0) + 1
 		counts[id] = 1
@@ -180,7 +178,7 @@ function ProgressService.start()
 
 	task.spawn(function() -- a new day: new quests and a new punch, on Mondays new bounties
 		while true do
-			task.wait(Progress.DaySeconds - os.time() % Progress.DaySeconds + 1)
+			task.wait(Quests.dayLeft(os.time()) + 1)
 			for _, player in Players:GetPlayers() do ProgressService.publish(player) end
 		end
 	end)

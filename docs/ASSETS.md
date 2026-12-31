@@ -150,7 +150,7 @@ Next to the Rojo folder `First`, not in it. Code: `src/first` (screen, facts and
 ## Lobby HUD: `StarterGui.Hud`, `StarterGui.HudMessage`
 Driven by `HudController`. `Root` holds the blocks `Money`, `Next`, `Quests`, `PlayRow` (`Play`, and your party: `Spot1` to `Spot4`, each with `Person`, `Empty`, `Plus`) and `Bar` (one button per menu,
 each with `Icon`, `Label`, `Badge`). Every block has the attributes `DesignSize` and `DesignPosition` (what the code uses: change these, not Size and Position),
-and optionally `PhonePosition`. `Templates.Quest` is one quest row; attributes on `Templates` with a quest's Id are its picture.
+and optionally `PhonePosition`. `Quests` always shows in the saloon; the map vote sign moves over and shrinks to fit between it and the list of players (`MapVoteController`). `Templates.Quest` is one quest row; attributes on `Templates` with a quest's Id are its picture.
 `HudMessage.Pill`: short messages, above every menu. Settings and Shop in the top bar use the pictures of the same buttons in `Bar`.
 Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, Ranked 125750249660284, Shop 107328765909458, Settings 134833050363778, Wins 124221285914035, Stars coin 99275480082336.
 
@@ -307,7 +307,7 @@ Every model in `Assets.Revolvers` has the attribute `CharmAt` (Vector3): x and y
 
 ## Challenges tab: `StarterGui.LevelRewards.Menu.Canvas.Challenges`
 Panels `Mastery`, `Quests` (`Tabs.Daily`, `Tabs.Weekly`; `Inner.Daily`, `Inner.Weekly` with the posters), `Medals`, `Punch`, each with `Inner`. Templates in `LevelRewards.Templates`: `Charm`, `Quest` (attribute `Step`), `Medal`, `Punch` (`Day`, `Last`). `Ui/ChallengesPage` fills them. `Quests.Spot` (rings with the attribute `Clear`) and `Dim` on the other three make the quests stand out.
-- `BountyController`: `Poster1` to `Poster3` (`Icon`, `Label`, `Bar` with `Fill` and `Label`, `Reward`, `Check`). What each week has: `Config/Progress.Bounties`, picked by `Shared/Bounties`. Pictures: a medal's own, else the attribute on `Hud.Templates`. "BOUNTY" is the font Rye, 12187372175.
+- `BountyController`: `Poster1` to `Poster5` (`Icon`, `Label`, `Bar` with `Fill` and `Label`, `Reward`, `Check`). What each week has: `Config/Progress.Bounties`, picked by `Shared/Quests` (the daily quests too). Pictures: a medal's own, else the attribute on `Hud.Templates`. "BOUNTY" is the font Rye, 12187372175.
 - `MedalCaseController`: `Medal` (`Icon`, `Count`) is copied for each medal in `Config/Medals.List`; its attributes `Across` and `Step` (parts of the board) lay them out.
 - `PunchCardController`: `Punch.Day` (attribute `Step`: to the next one across and down) is copied for days 1 to 6, `Punch.Last` is day 7. Attributes `Stars` and `Case` on `Punch` are the pictures.
 

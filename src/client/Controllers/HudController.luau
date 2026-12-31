@@ -25,7 +25,8 @@ local source = require(Client.Ui:WaitForChild("Source") :: ModuleScript)
 local inLobby = require(Client.Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local CaseMenu = require(Client.Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
-local Bounties = require(Shared:WaitForChild("Bounties") :: ModuleScript) :: any
+local Quests = require(Shared:WaitForChild("Quests") :: ModuleScript)
+local BountyController = require(script.Parent:WaitForChild("BountyController") :: ModuleScript) :: any
 local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local MenuController = require(script.Parent:WaitForChild("MenuController") :: ModuleScript) :: any
@@ -47,13 +48,13 @@ local HudController = {}
 
 local player = Players.LocalPlayer
 local gui: any, root: any, message: any, round: any
-local rows: { [string]: any } = {}
+local rows: { any } = {} -- the daily quests
 local topIcons: { [string]: any } = {}
 local phone = false
 local said = 0
 local news: { string } = {} -- quests and levels finished, told one by one in the lobby
 local level: number? = nil -- as last shown; nil until the player's data has loaded
-local questDone: { [string]: boolean } = {} -- by a quest's Id, or a bounty's week and Id
+local questDone: { [string]: boolean } = {} -- by day or week, and Id
 
 local function commas(n: number): string
 	return (tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
@@ -115,14 +116,15 @@ end
 local function findNews()
 	local now = player:GetAttribute("Level")
 	if now == nil then return end
-	for _, quest in Progress.Quests do
-		local done = (player:GetAttribute("Quest_" .. quest.Id) or 0) >= quest.Goal
-		if done and not questDone[quest.Id] and level then table.insert(news, `Quest done: {quest.Text}! +{quest.Stars} Stars`) end
-		questDone[quest.Id] = done
+	local day, quests, questCounts = Quests.readDaily(player)
+	for i, quest in quests do
+		local key, done = `Day{day}{quest.Id}`, (questCounts[i] or 0) >= quest.Goal
+		if done and not questDone[key] and level then table.insert(news, `Quest done: {quest.Text}! +{quest.Stars} Stars`) end
+		questDone[key] = done
 	end
-	local week, counts = Bounties.read(player)
-	for i, bounty in if week then Bounties.of(week) else {} do
-		local key, done = week .. bounty.Id, counts[i] >= bounty.Goal
+	local week, bounties, counts = Quests.readWeekly(player)
+	for i, bounty in bounties do
+		local key, done = `Week{week}{bounty.Id}`, (counts[i] or 0) >= bounty.Goal
 		if done and not questDone[key] and level then table.insert(news, `Bounty done: {bounty.Text}! +{bounty.XP} XP`) end
 		questDone[key] = done
 	end
@@ -158,14 +160,12 @@ end
 
 local function buildQuests()
 	local template = gui.Templates.Quest
-	for i, quest in Progress.Quests do
+	for i = 1, 3 do
 		local row = template:Clone()
-		row.Name, row.Visible = quest.Id, true
+		row.Name, row.Visible = "Quest" .. i, true
 		row.Position += UDim2.fromScale(0, (i - 1) * template:GetAttribute("Step"))
-		row.Label.Text, row.Reward.Text = quest.Text, `+{quest.Stars}`
-		row.Icon.Image = gui.Templates:GetAttribute(quest.Id) or ""
 		row.Parent = root.Quests
-		rows[quest.Id] = row
+		rows[i] = row
 	end
 end
 
@@ -229,11 +229,12 @@ local function refresh()
 		button.Position = UDim2.fromScale(at.X + shift, at.Y)
 	end
 	root.PlayRow.Visible = not (phone and voting) -- the sign covers it there
-	root.Quests.Visible = not phone and not voting
+	root.Quests.Visible = not phone -- the vote sign makes room for it (MapVoteController)
 	root.Quests.Time.Text = PunchCardController.timeLeft()
-	badge(root.Bar.Quests.Badge, if PunchCardController.ready() then 1 else 0) -- today's punch is waiting on the same page
-	for _, quest in Progress.Quests do
-		local row, progress = rows[quest.Id], math.clamp(player:GetAttribute("Quest_" .. quest.Id) or 0, 0, quest.Goal)
+	local _, quests, counts = Quests.readDaily(player)
+	for i, quest in quests do
+		local row, progress = rows[i], math.min(counts[i] or 0, quest.Goal)
+		row.Icon.Image, row.Label.Text, row.Reward.Text = BountyController.picture(quest), quest.Text, `+{quest.Stars}`
 		row.Count.Text = `{progress} / {quest.Goal}`
 		row.Bar.Fill.Size, row.Bar.Fill.Visible = UDim2.fromScale(progress / quest.Goal, 1), progress > 0
 		row.Bar.Fill.Full.Enabled, row.Bar.Fill.Partly.Enabled = progress == quest.Goal, progress < quest.Goal

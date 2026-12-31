@@ -11,8 +11,8 @@ local Client = script.Parent.Parent
 local Controllers = Client:WaitForChild("Controllers")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Charms = require(Shared:WaitForChild("Config"):WaitForChild("Charms") :: ModuleScript) :: any
-local Progress = require(Shared.Config:WaitForChild("Progress") :: ModuleScript) :: any
 local Mastery = require(Shared:WaitForChild("Mastery") :: ModuleScript)
+local Quests = require(Shared:WaitForChild("Quests") :: ModuleScript)
 local BountyController = require(Controllers:WaitForChild("BountyController") :: ModuleScript) :: any
 local MasteryController = require(Controllers:WaitForChild("MasteryController") :: ModuleScript) :: any
 local MedalCaseController = require(Controllers:WaitForChild("MedalCaseController") :: ModuleScript) :: any
@@ -31,7 +31,7 @@ local ChallengesPage = {}
 local player = Players.LocalPlayer
 local page: any
 local cards: { [string]: any } = {}
-local rows: { [string]: any } = {} -- daily quests
+local rows: { any } = {} -- daily quests
 local spotAt: number? = nil -- since when the quests stand out
 
 local function gun(): string
@@ -58,9 +58,11 @@ local function drawGun()
 end
 
 local function drawDaily()
-	for _, quest in Progress.Quests do
-		local row, count = rows[quest.Id], math.clamp(player:GetAttribute("Quest_" .. quest.Id) or 0, 0, quest.Goal)
+	local _, quests, counts = Quests.readDaily(player)
+	for i, quest in quests do
+		local row, count = rows[i], math.min(counts[i] or 0, quest.Goal)
 		local done = count == quest.Goal
+		row.Icon.Image, row.Label.Text, row.Reward.Text = BountyController.picture(quest), quest.Text, `+{quest.Stars}`
 		row.Bar.Label.Text = `{count} / {quest.Goal}`
 		row.Bar.Fill.Size, row.Bar.Fill.Visible = UDim2.fromScale(count / quest.Goal, 1), count > 0
 		row.Done.Enabled, row.NotYet.Enabled, row.Check.Visible = done, not done, done
@@ -133,14 +135,12 @@ function ChallengesPage.start(newPage: any, templates: any, openMastery: (string
 		card.Activated:Connect(function() MasteryController.hang(gun(), charm.Id) end)
 		cards[charm.Id] = card
 	end
-	for i, quest in Progress.Quests do
+	for i = 1, 3 do
 		local row = templates.Quest:Clone()
-		row.Name, row.Visible = quest.Id, true
+		row.Name, row.Visible = "Quest" .. i, true
 		row.Position += UDim2.fromScale(0, (i - 1) * templates.Quest:GetAttribute("Step"))
-		row.Label.Text, row.Reward.Text = quest.Text, `+{quest.Stars}`
-		row.Icon.Image = (player.PlayerGui :: any):WaitForChild("Hud").Templates:GetAttribute(quest.Id) or ""
 		row.Parent = page.Quests.Inner.Daily
-		rows[quest.Id] = row
+		rows[i] = row
 	end
 	for _, button in page.Quests.Tabs:GetChildren() do
 		if button:IsA("GuiButton") then button.Activated:Connect(function() ChallengesPage.showQuests(button.Name) end) end
