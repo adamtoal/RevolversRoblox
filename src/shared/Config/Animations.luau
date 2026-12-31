@@ -22,16 +22,17 @@ return table.freeze({
 		{ Name = "Barrel Up", Id = "rbxassetid://96237399525663", Length = 1.15 },
 	}),
 	-- Looking at the gun (F, or X on a controller): a random one, never the same twice in a row. Made in tools/inspect_moves.luau.
+	-- Whoosh: seconds into the move, halfway through each turn of the gun; it is heard then (InspectSoundController). No turns, no sound.
 	Inspect = table.freeze({
 		{ Name = "Look Over", Id = "rbxassetid://98371519890357", Length = 3.1 },
 		{ Name = "Cylinder Spin", Id = "rbxassetid://77114400181937", Length = 2.9 },
-		{ Name = "Slow Twirl", Id = "rbxassetid://98993770008746", Length = 2.6 },
-		{ Name = "Smoke Blow", Id = "rbxassetid://127034510564081", Length = 2.7 },
-		{ Name = "Flip and Catch", Id = "rbxassetid://132968976450325", Length = 2.45 },
+		{ Name = "Slow Twirl", Id = "rbxassetid://98993770008746", Length = 2.6, Whoosh = { 0.49, 0.81, 1.51, 1.83 } },
+		{ Name = "Smoke Blow", Id = "rbxassetid://127034510564081", Length = 2.7, Whoosh = { 1.78, 2 } },
+		{ Name = "Flip and Catch", Id = "rbxassetid://132968976450325", Length = 2.45, Whoosh = { 0.62, 0.86, 1.1 } },
 		{ Name = "Hammer Check", Id = "rbxassetid://118478811161875", Length = 2.5 },
 		-- Moves that belong to one gun (Skin) go last; that gun always uses its own. Vanish: made in tools/vanish_move.luau; the gun melts away in it (SkinFx.RedCloud).
-		{ Name = "Vanish", Id = "rbxassetid://131477769302134", Length = 3.6, Skin = "RedCloud" },
+		{ Name = "Vanish", Id = "rbxassetid://131477769302134", Length = 3.6, Whoosh = { 3.03 }, Skin = "RedCloud" },
 		-- Shards: made in tools/shards_move.luau; the plates float off and snap back on in it (SkinFx.Rift).
-		{ Name = "Shards", Id = "rbxassetid://116535737976932", Length = 4.1, Skin = "Rift" },
-	}) :: { { Name: string, Id: string, Length: number, Skin: string? } },
+		{ Name = "Shards", Id = "rbxassetid://116535737976932", Length = 4.1, Whoosh = { 2.69, 2.94, 3.16, 3.41 }, Skin = "Rift" },
+	}) :: { { Name: string, Id: string, Length: number, Whoosh: { number }?, Skin: string? } },
 })
