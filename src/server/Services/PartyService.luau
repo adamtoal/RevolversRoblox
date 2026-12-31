@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"):WaitForChild("Party") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
+local ArrivalService = require(script.Parent:WaitForChild("ArrivalService") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 
 type Party = { Player } -- the host first, then in the order they came
@@ -243,8 +244,8 @@ end
 -- Who invited them can arrive a few seconds after they do.
 local function onPlayer(player: Player)
 	for _ = 1, Config.InviteLinkTries do
-		local id = player:GetJoinData().ReferredByPlayerId
-		if type(id) == "number" and id ~= 0 then
+		local id = ArrivalService.invitedBy(player)
+		if id then
 			local from = Players:GetPlayerByUserId(id)
 			if from and from ~= player and parties[player] == nil then join(from, player) end
 			return

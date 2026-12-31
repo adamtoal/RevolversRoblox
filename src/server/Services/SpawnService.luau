@@ -19,6 +19,7 @@ local Match = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Con
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
+local ArrivalService = require(script.Parent:WaitForChild("ArrivalService") :: ModuleScript)
 local MapService = require(script.Parent:WaitForChild("MapService") :: ModuleScript)
 local Navigation = require(script.Parent.Parent:WaitForChild("Bots"):WaitForChild("Navigation") :: ModuleScript)
 local PartyService = require(script.Parent:WaitForChild("PartyService") :: ModuleScript)
@@ -449,6 +450,7 @@ end
 
 local function onPlayer(player: Player)
 	player:GetAttributeChangedSignal("EquippedCharacters"):Connect(function() dress(player) end)
+	if not ArrivalService.stays(player) then return end
 	whenLoaded(player, function()
 		task.delay(Match.LoadWait, function()
 			if player.Parent then loaded[player] = true end
@@ -480,7 +482,7 @@ function SpawnService.start()
 		inMenu[who], coming[who], planned[who] = nil, nil, nil
 	end)
 	for _, player in Players:GetPlayers() do
-		onPlayer(player)
+		task.spawn(onPlayer, player)
 	end
 end
 

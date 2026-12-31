@@ -66,6 +66,7 @@ local function wanted(): number?
 	if state == "Ended" then return nil end
 	local real = 0
 	for _, player in players do
+		if player:GetAttribute("Arriving") then continue end -- may be about to leave for a private server
 		if state ~= "Playing" or player.Team then real += 1 end
 	end
 	return math.min(math.max(Match.MaxPlayers - real, 0), limit)

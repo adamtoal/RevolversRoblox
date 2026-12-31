@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Data = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
+local ArrivalService = require(script.Parent:WaitForChild("ArrivalService") :: ModuleScript)
 local TradeGuns = require(script.Parent.Parent:WaitForChild("TradeGuns") :: ModuleScript)
 
 export type Profile = {
@@ -239,6 +240,7 @@ function PlayerDataService.onLoaded(callback: (Player, Profile) -> ())
 end
 
 local function onPlayerAdded(player: Player)
+	if not ArrivalService.stays(player) then return end
 	local profile: Profile = { data = defaults(), saving = false, ready = false, dirty = false, writing = false }
 	profiles[player] = profile
 	load(player, profile)
