@@ -4,6 +4,7 @@
 --   Lobby: everyone's name, close by.
 --   Match, teammates: blue name and team icon, also through walls; far away only the icon.
 --   Match, enemies: only the name, in red, and only while this camera really sees them, so it never gives anyone away.
+--   Bounty mode: the leader also has a poster and their bounty over the name, from any distance, but not through walls.
 --   Dead, or after the match: nothing.
 
 local Players = game:GetService("Players")
@@ -14,6 +15,9 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local Bounty = require(Shared:WaitForChild("Bounty") :: ModuleScript)
+local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
+local Cash = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Cash") :: ModuleScript) :: any
 local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 
 local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
@@ -32,6 +36,7 @@ local NameplateController = {}
 
 type Plate = { gui: any, scale: UIScale, alpha: number, seen: boolean, lookAt: number, wasAllied: boolean }
 
+local names = true -- the setting; the leader's poster stays without it
 local plates: { [Participants.Participant]: Plate } = {} -- cleared on leave
 local rays = RaycastParams.new()
 rays.FilterType, rays.RespectCanCollide = Enum.RaycastFilterType.Exclude, true
@@ -58,7 +63,7 @@ function NameplateController.start()
 	local gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("Nameplates") :: any
 	local templates = gui:WaitForChild("Templates")
 
-	PlayerSettings.follow("Names", function(on: boolean) gui.Enabled = on end)
+	PlayerSettings.follow("Names", function(on: boolean) names = on end)
 	Participants.onRemoved(function(who)
 		local plate = plates[who]
 		if plate then plate.gui:Destroy() end
@@ -67,8 +72,9 @@ function NameplateController.start()
 
 	RunService:BindToRenderStep("Nameplates", Enum.RenderPriority.Last.Value, function(dt) -- after every camera change
 		local camera = Workspace.CurrentCamera
-		if camera == nil or not gui.Enabled then return end
+		if camera == nil then return end
 		local now, lobby, state = os.clock(), inLobby(), Round.state()
+		local leader = if Bounty.on() and state == "Playing" and not lobby then Standings.leader() else nil
 		for _, who in Participants.all() do
 			if who == Players.LocalPlayer then continue end
 			local plate = plates[who]
@@ -93,7 +99,7 @@ function NameplateController.start()
 			local team = Participants.team(who)
 			local fighting = character:GetAttribute("Armed") == true
 			local allied = not lobby and fighting and team ~= nil and Players.LocalPlayer.Team ~= nil and not Participants.enemies(Players.LocalPlayer, who)
-			local wanted, name = 0, 1
+			local wanted, name, leads = 0, 1, who == leader
 			if lobby then
 				wanted = if fighting then 0 else near(distance, LOBBY_RANGE)
 			elseif allied then
@@ -101,9 +107,14 @@ function NameplateController.start()
 			elseif fighting then
 				if now >= plate.lookAt then
 					plate.lookAt = now + LOOK_EVERY
-					plate.seen = distance < ENEMY_RANGE and inSight(camera, character, head)
+					plate.seen = (leads or distance < ENEMY_RANGE) and inSight(camera, character, head)
 				end
-				wanted = if plate.seen then near(distance, ENEMY_RANGE) else 0
+				wanted = if plate.seen then (if leads then 1 else near(distance, ENEMY_RANGE)) else 0
+				if leads then name = near(distance, ENEMY_RANGE) end
+			end
+			if not names then
+				name = 0
+				if not leads then wanted = 0 end
 			end
 			if allied ~= plate.wasAllied then plate.alpha, plate.wasAllied = 0, allied end
 			plate.alpha += (wanted - plate.alpha) * (1 - math.exp(-(if wanted > plate.alpha then IN else OUT) * dt))
@@ -118,6 +129,12 @@ function NameplateController.start()
 			content.Title.Text, content.Title.TextColor3 = Participants.displayName(who), color
 			local shown = name * plate.alpha
 			content.Title.TextTransparency, content.Title.UIStroke.Transparency = 1 - shown, 1 - shown * shown -- the edge goes first
+			content.Wanted.Visible = leads
+			if leads then
+				local poster, money = content.Wanted.Poster, content.Wanted.Money
+				Cash.count(money, Bounty.of(who), "Cash")
+				poster.ImageTransparency, money.TextTransparency, money.UIStroke.Transparency = 1 - plate.alpha, 1 - plate.alpha, 1 - plate.alpha ^ 2
+			end
 			content.Icon.Visible, content.Icon.ImageTransparency = allied, 1 - plate.alpha
 			if allied then content.Icon.Image = templates:GetAttribute(team) or "" end
 		end

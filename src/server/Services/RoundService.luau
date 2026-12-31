@@ -10,7 +10,7 @@
 --     They stand still for Match.IntroTime first (Waiting), while the camera shows the map and it counts down.
 --   Playing: each elimination is one point for the killer's team (addKill, from ShotService).
 --     Ends at once when a team, or in Free-for-All someone, reaches Match.ScoreCap (they win), or after
---     Match.RoundDuration seconds (more kills wins; equal scores are a draw). The vote picks the mode (MapService).
+--     Match.RoundDuration seconds (more kills wins, in Bounty the highest bounty; equal scores are a draw). The vote picks the mode (MapService).
 --   Ended: firing and abilities are frozen (Shared/Round.frozen), the winner is shown for
 --     Match.IntermissionDuration seconds, then everyone goes back to the lobby.
 
@@ -20,7 +20,9 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bounties = require(Shared:WaitForChild("Config"):WaitForChild("Bounty") :: ModuleScript)
 local Match = require(Shared:WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
+local Bounty = require(Shared:WaitForChild("Bounty") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
@@ -60,7 +62,7 @@ end
 local function enoughPlayers(): boolean
 	local counts = teamCounts()
 	if counts.Cowboys + counts.Sheriffs < Match.LobbyMinPlayers then return false end
-	if RoundService.isPlaying() and Round.mode() == "FreeForAll" then return true end
+	if RoundService.isPlaying() and Round.alone() then return true end
 	return counts.Cowboys > 0 and counts.Sheriffs > 0
 end
 
@@ -77,9 +79,9 @@ local function score(team: string): number
 	return folder:GetAttribute(`{team}Score`) or 0
 end
 
--- Who is ahead: a team, in Free-for-All someone's Participants.id, or "Draw".
+-- Who is ahead: a team, without teams someone's Participants.id, or "Draw".
 local function leader(): string
-	if Round.mode() == "FreeForAll" then
+	if Round.alone() then
 		local first = Standings.leader()
 		return if first then Participants.id(first) else "Draw"
 	end
@@ -94,7 +96,8 @@ end
 
 -- The team, or in Free-for-All the one, at the cap, or nil.
 local function capReached(): string?
-	if Round.mode() == "FreeForAll" then
+	if Round.mode() == "Bounty" then return nil end
+	if Round.alone() then
 		local first = Standings.list()[1]
 		return if first and Standings.kills(first) >= Match.ScoreCap.FreeForAll then Participants.id(first) else nil
 	end
@@ -129,6 +132,9 @@ local function resetStats(player: Participants.Participant)
 	player:SetAttribute("RoundDeaths", 0)
 	player:SetAttribute("RoundStreak", 0)
 	player:SetAttribute("Streak", 0)
+	player:SetAttribute("Bounty", Bounties.Start)
+	player:SetAttribute("BountyBest", Bounties.Start)
+	player:SetAttribute("BountyBefore", Bounties.Start)
 end
 
 -- A place the camera goes to, a CFrame attribute on the map: have it streamed in on every device. WinnerSpot is where the
@@ -252,9 +258,12 @@ end
 -- Called by ShotService for every elimination: one point to the killer's team, and the round stats of
 -- both players (for the winner screen), only while Playing.
 -- Reaching the cap ends the round on the next frame (runRound is watching capReached).
-function RoundService.addKill(killer: Participants.Participant, victim: Participants.Participant)
+-- In Bounty it also returns what the medals need to know.
+function RoundService.addKill(killer: Participants.Participant, victim: Participants.Participant): Bounty.Kill?
 	local team = Participants.team(killer)
-	if not RoundService.isPlaying() or team == nil or not table.find(TEAM_NAMES, team) then return end
+	if not RoundService.isPlaying() or team == nil or not table.find(TEAM_NAMES, team) then return nil end
+	local bounties = Round.mode() == "Bounty"
+	local ledBefore = if bounties then Standings.leader() else nil
 	folder:SetAttribute(`{team}Score`, score(team) + 1)
 
 	local streak = ((killer:GetAttribute("Streak") or 0) :: number) + 1
@@ -264,6 +273,18 @@ function RoundService.addKill(killer: Participants.Participant, victim: Particip
 	local deaths = (victim:GetAttribute("RoundDeaths") or 0) :: number
 	victim:SetAttribute("RoundDeaths", deaths + 1)
 	victim:SetAttribute("Streak", 0)
+	if not bounties then return nil end
+
+	local from, took = Bounty.of(killer), Bounty.of(victim)
+	local to = from + Bounty.pay(streak)
+	killer:SetAttribute("Bounty", to)
+	killer:SetAttribute("BountyBest", math.max((killer:GetAttribute("BountyBest") or 0) :: number, to))
+	victim:SetAttribute("BountyBefore", took)
+	victim:SetAttribute("Bounty", Bounty.afterDeath(took))
+	return {
+		lead = ledBefore ~= killer and Standings.leader() == killer, leaderDown = ledBefore == victim, took = took, from = from, to = to,
+		late = (folder:GetAttribute("EndsAt") :: number) - now() <= Bounties.LastCall,
+	}
 end
 
 function RoundService.start()

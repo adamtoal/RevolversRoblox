@@ -3,7 +3,7 @@
 
 export type Team = "Cowboys" | "Sheriffs"
 
-export type Mode = "TeamDeathmatch" | "FreeForAll"
+export type Mode = "TeamDeathmatch" | "FreeForAll" | "Bounty"
 
 -- What the client sends when it fires. The server checks all of it; nothing here is trusted.
 export type ShotRequest = {

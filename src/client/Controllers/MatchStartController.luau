@@ -1,7 +1,7 @@
 --!strict
 -- How a match begins (UI: adamtoal): the camera flies over the map and down to you, then 3, 2, 1, Draw!
 -- RoundService holds everyone still meanwhile (Round.waiting) and says when it ends: StartsAt on ReplicatedStorage.Round.
--- Drives the hand-built StarterGui.MatchStart; the look lives there. The flight goes between the CFrame attributes FlyFrom
+-- In Bounty a sign with the rules hangs over it until the 3. Drives the hand-built StarterGui.MatchStart; the look lives there. The flight goes between the CFrame attributes FlyFrom
 -- and FlyTo on the map (docs/ASSETS.md); without them only the countdown shows. CameraController draws what `film` returns.
 
 local Players = game:GetService("Players")
@@ -15,6 +15,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Match = require(Shared:WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
 local Start = require(Shared:WaitForChild("Config"):WaitForChild("MatchStart") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript) :: any
 
 local MatchStartController = {}
@@ -57,7 +58,7 @@ local function show(root: any, amount: number)
 		local all = root:GetDescendants()
 		table.insert(all, root)
 		for _, object in all :: { any } do
-			local property = if object:IsA("UIStroke") then "Transparency" elseif object:IsA("TextLabel") then "TextTransparency" elseif object:IsA("Frame") then "BackgroundTransparency" else nil
+			local property = if object:IsA("UIStroke") then "Transparency" elseif object:IsA("TextLabel") then "TextTransparency" elseif object:IsA("ImageLabel") then "ImageTransparency" elseif object:IsA("Frame") then "BackgroundTransparency" else nil
 			if property and object[property] < 1 then table.insert(parts, { object = object, property = property, from = object[property] }) end
 		end
 		faded[root] = parts
@@ -113,8 +114,8 @@ local function writeTitle()
 	local name = card and card:GetAttribute("DisplayName") or round:GetAttribute("Map") or ""
 	gui.Title.Map.Label.Text, gui.Title.Map.Shade.Text = name, name
 	local tags = gui.Title.Tags
-	tags.TeamDeathmatch.Visible, tags.FreeForAll.Visible = mode == "TeamDeathmatch", mode == "FreeForAll"
-	tags.Goal.Label.Text = `First to {Match.ScoreCap[mode]}`
+	for _, name in Match.Modes do tags[name].Visible = name == mode end
+	tags.Goal.Label.Text = Standings.goal()
 	for _, team in { "Cowboys", "Sheriffs" } do
 		tags[team].Visible = mode == "TeamDeathmatch" and me.Team ~= nil and me.Team.Name == team
 	end
@@ -158,6 +159,8 @@ local function draw(t: number)
 	local place = gui.Title:GetAttribute("Place") :: UDim2
 	gui.Title.Position = place - UDim2.fromScale(Start.TitleSlide * (1 - easeOut(t / Start.TitleIn)), 0)
 	local since = t - (Match.IntroTime - #counts)
+	show(gui.Rules, if Round.mode() == "Bounty" then clamp((t - Start.RulesAt) / Start.TitleIn) * (1 - smooth((since + Start.RulesOut) / Start.RulesOut)) else 0) -- gone when the 3 comes
+	gui.Rules.Scale.Scale = 1 - Start.RulesPop * (1 - easeOut((t - Start.RulesAt) / Start.TitleIn))
 	for i, item in counts do drawBig(item, since - (i - 1), 1) end
 	drawBig(gui.Draw, since - #counts, Start.WordTime)
 	playUpTo(math.clamp(math.floor(since) + 1, 0, #counts + 1))

@@ -1,6 +1,7 @@
 --!strict
 -- What your kills paid, next to the crosshair: Stars and XP slam in. Another kill while they are still there adds to them:
 -- they shake, the numbers run up, and they stay longer. The XP takes the colour of your killstreak.
+-- In the Bounty mode what it added to your bounty stands over them.
 -- Drives StarterGui.KillEffects.Reward. Only shows it: ProgressService pays the same amounts (Shared/KillPay).
 
 local GuiService = game:GetService("GuiService")
@@ -9,6 +10,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local KillPay = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("KillPay") :: ModuleScript) :: any
+local Bounty = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bounty") :: ModuleScript)
+local Bounties = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Bounty") :: ModuleScript)
 local Metal = require(script.Parent:WaitForChild("Metal") :: ModuleScript) :: any
 
 local GAP, ROOM = 0.057, 0.25 -- from the crosshair to the text, and the width it needs, in screen heights
@@ -25,6 +28,7 @@ local plain: ColorSequence -- the green it was built with
 local step: RBXScriptConnection?
 local spot = Vector2.zero
 local xp, stars, xpBefore, starsBefore = 0, 0, 0, 0
+local cash, cashBefore = 0, 0
 local startedAt, addedAt = 0, 0
 
 local function out(x: number): number
@@ -48,7 +52,7 @@ local function draw()
 	local again = addedAt > startedAt
 	local screen = gui.Glow.AbsoluteSize
 
-	for i, line in { reward.Stars, reward.XP } do -- each slams in from big
+	for i, line in if cash > 0 then { reward.Cash, reward.Stars, reward.XP } else { reward.Stars, reward.XP } do -- each slams in from big
 		local u = (now - startedAt - AT - (i - 1) * STEP) / SLAM
 		line.Visible = u > 0
 		line.UIScale.Scale = if u < 0.6 then 1.9 - 0.97 * math.max(u, 0) / 0.6 else 0.93 + 0.07 * math.min((u - 0.6) / 0.4, 1)
@@ -56,6 +60,7 @@ local function draw()
 	local run = out(since / COUNT)
 	write(reward.Stars, `+{math.round(starsBefore + (stars - starsBefore) * run)}`)
 	write(reward.XP, `+{math.round(xpBefore + (xp - xpBefore) * run)} XP`)
+	if cash > 0 then write(reward.Cash, `+{Bounty.text(cashBefore + (cash - cashBefore) * run)}`) end
 	local label = reward.Stars.Label -- the coin stands right after the number, whatever its length
 	reward.Stars.Coin.Position = UDim2.fromScale(label.TextBounds.X / math.max(label.AbsoluteSize.X, 1) + 0.03, 0.5)
 
@@ -78,16 +83,23 @@ end
 -- One more kill. streak: kills in a row, this one counted. at: the crosshair, in pixels of the glow (the whole screen).
 function KillReward.add(streak: number, at: Vector2)
 	local moreXP, moreStars = KillPay.of(Players.LocalPlayer, streak)
+	local moreCash = if Bounty.on() then Bounty.pay(streak) else 0
 	local now = os.clock()
 	if step then
+		cashBefore, cash = cash, cash + moreCash
 		xpBefore, starsBefore = xp, stars
 		xp += moreXP
 		stars += moreStars
 	else
 		xp, stars, xpBefore, starsBefore = moreXP, moreStars, moreXP, moreStars
+		cash, cashBefore = moreCash, moreCash
+		reward.Cash.Visible, reward.Extra.Visible = false, false
 		spot, startedAt = at, now
 	end
 	addedAt = now
+	if moreCash > Bounties.Kill then
+		reward.Extra.Text, reward.Extra.Visible = `{streak} in a row: {Bounty.text(moreCash - Bounties.Kill)} extra`, true
+	end
 	local color = COLORS[math.min(KillPay.level(streak), #COLORS)]
 	local text = reward.XP.Label
 	if color then Metal.dress(text, color) else text.UIGradient.Color = plain end

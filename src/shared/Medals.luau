@@ -2,12 +2,23 @@
 -- Which medals a kill earns (Config/Medals). Only remembers and decides, touches nothing in the game, so it can be tested alone:
 -- one tracker per match, told about every kill in order.
 
+local Bounties = require(script.Parent:WaitForChild("Config"):WaitForChild("Bounty") :: ModuleScript)
+local Bounty = require(script.Parent:WaitForChild("Bounty") :: ModuleScript)
 local Config = require(script.Parent:WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
 
-export type Kill = { distance: number, inAir: boolean, rolled: boolean, victimInAir: boolean }
+export type Kill = { distance: number, inAir: boolean, rolled: boolean, victimInAir: boolean, bounty: Bounty.Kill? } -- bounty: only in that mode
 type Life = { times: { number }, run: number, killer: any }
 
 local Medals = {}
+
+-- How often a player has earned each: attributes named like the Id on this folder in the player (ProgressService writes them).
+-- Not on the player: Roblox allows 1024 bytes of attributes on one object, and 50 characters in one text.
+Medals.FOLDER = "MedalCounts"
+
+function Medals.count(player: Player, id: string): number
+	local folder = player:FindFirstChild(Medals.FOLDER)
+	return (folder and folder:GetAttribute(id) or 0) :: number
+end
 Medals.__index = Medals
 
 function Medals.new()
@@ -35,6 +46,7 @@ function Medals.kill(self: any, killer: any, victim: any, how: Kill, now: number
 	local times, count = mine.times, #mine.times
 	local triple = count >= 3 and now - times[count - 2] <= Config.TripleTime
 
+	local bounty = how.bounty
 	local earned: { [string]: boolean } = {
 		FirstBlood = not self.started,
 		TripleKill = triple,
@@ -50,6 +62,11 @@ function Medals.kill(self: any, killer: any, victim: any, how: Kill, now: number
 		Tumbleweed = how.rolled,
 		Longshot = how.distance >= Config.LongshotRange,
 		PointBlank = how.distance <= Config.PointBlankRange,
+		MostWanted = bounty ~= nil and bounty.lead and not bounty.late,
+		EleventhHour = bounty ~= nil and bounty.lead and bounty.late,
+		BountyCollected = bounty ~= nil and bounty.leaderDown,
+		HighwayRobbery = bounty ~= nil and bounty.took >= Bounties.Robbery,
+		BigScore = bounty ~= nil and bounty.from < Bounties.BigScore and bounty.to >= Bounties.BigScore,
 	}
 
 	self.started = true

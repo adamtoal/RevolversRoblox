@@ -2,7 +2,7 @@
 -- The player list on the right in the saloon, and the timer and team scores at the top in a match (UI: adamtoal).
 -- Drives the hand-built StarterGui.Scoreboard; the look lives there.
 -- In a match the list makes way for the board on Tab (MatchBoardController). Levels: player attribute Level, Config/Progress.
--- In Free-for-All the top shows your own kills and those of the best other one.
+-- In Free-for-All the top shows your own kills and those of the best other one, in Bounty the bounties: first place green, the rest red.
 -- Reads State, Mode, EndsAt, CowboysScore and SheriffsScore on ReplicatedStorage.Round.
 
 local GuiService = game:GetService("GuiService")
@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
@@ -18,18 +19,23 @@ local Progress = require(Config:WaitForChild("Progress") :: ModuleScript) :: any
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
+local Bounty = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bounty") :: ModuleScript)
+local Bounties = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Bounty") :: ModuleScript)
+local Cash = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Cash") :: ModuleScript) :: any
 local MatchBoardController = require(script.Parent:WaitForChild("MatchBoardController") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.2 -- small screens: everything a bit bigger, and the list starts folded
 local SETTINGS_WIDTH = 62 -- pixels: the Settings button in the top bar, with room around it
-local PHONE_LIST_Y = 0.17 -- the list opens below its button there
+local PHONE_LIST_Y = 0.17 -- the list opens below its button there, and the top three of the Bounty mode stand there
 -- The list's layout, in pixels of the 1600x900 design.
 local WIDTH, HEIGHT = 232, 640 -- of the List frame everything is placed in
 local EDGE, HEADER, ROW, ROW_GAP = 15, 40, 34, 3
 local NAME_WIDTH = 0.64 -- of a row, next to a badge
 
 local ORDINALS = { "1st", "2nd" }
+
+local LATE, BEAT = Color3.fromHex("ffd64f"), 1.12
 
 local ScoreboardController = {}
 
@@ -49,7 +55,7 @@ local function place(frame: any, x: number, y: number, width: number, height: nu
 end
 
 local function alone(): boolean
-	return inRound() and Round.mode() == "FreeForAll"
+	return inRound() and Round.alone()
 end
 
 local function showLevel(row: any, player: Participants.Participant)
@@ -86,23 +92,43 @@ end
 
 local function drawScore()
 	gui.Score.Visible = inRound()
-	gui.Score.Clock.Goal.Text = `First to {Match.ScoreCap[Round.mode()]}`
+	gui.Score.Clock.Goal.Text = Standings.goal()
 	local ranked = alone()
 	gui.Score.Cowboys.Visible, gui.Score.Sheriffs.Visible = not ranked, not ranked
-	gui.Score.You.Visible, gui.Score.Rival.Visible = ranked, ranked
+	local bounties = Round.mode() == "Bounty"
+	gui.Score.You.Visible, gui.Score.Rival.Visible = ranked and not bounties, ranked and not bounties
+	gui.Score.YouBounty.Visible, gui.Score.RivalBounty.Visible = bounties, bounties
 	if ranked then
 		local list = Standings.list()
 		local rival = if list[1] == Players.LocalPlayer then list[2] else list[1]
-		gui.Score.You.Label.Text = tostring(Standings.kills(Players.LocalPlayer))
-		gui.Score.Rival.Who.Text = if rival then ORDINALS[Standings.place(rival)] or "" else ""
-		gui.Score.Rival.Label.Text = if rival then tostring(Standings.kills(rival)) else ""
+		local place = if rival then ORDINALS[Standings.place(rival)] or "" else ""
+		if bounties then
+			local you, other, leads = gui.Score.YouBounty, gui.Score.RivalBounty, Standings.leader() == Players.LocalPlayer
+			you.Poster.Visible, you.Who.Visible = leads, not leads
+			Cash.count(you.Money, Bounty.of(Players.LocalPlayer), if Standings.place(Players.LocalPlayer) == 1 then "Cash" else "Loss")
+			other.Who.Text, other.Money.Visible = place, rival ~= nil
+			if rival then Cash.count(other.Money, Bounty.of(rival), if Standings.place(rival) == 1 then "Cash" else "Loss") end
+		else
+			gui.Score.You.Label.Text = tostring(Standings.kills(Players.LocalPlayer))
+			gui.Score.Rival.Who.Text = place
+			gui.Score.Rival.Label.Text = if rival then tostring(Standings.kills(rival)) else ""
+		end
 	end
 	gui.Score.Cowboys.Label.Text = tostring(round:GetAttribute("CowboysScore") or 0)
 	gui.Score.Sheriffs.Label.Text = tostring(round:GetAttribute("SheriffsScore") or 0)
 	-- Once the round has ended EndsAt counts the intermission, so the clock stays where it stopped.
 	if round:GetAttribute("State") == "Playing" then
 		local left = math.clamp(math.ceil((round:GetAttribute("EndsAt") or 0) - Workspace:GetServerTimeNow()), 0, Match.RoundDuration[Round.mode()]) -- it stands still during the countdown on the map
-		gui.Score.Clock.Time.Text = string.format("%d:%02d", left // 60, left % 60)
+		local clock = gui.Score.Clock.Time
+		local text = string.format("%d:%02d", left // 60, left % 60)
+		-- The end of a Bounty match, where the lead can still change hands: gold, and it beats every second.
+		local late = bounties and left <= Bounties.LastCall
+		clock.TextColor3 = if late then LATE else Color3.new(1, 1, 1)
+		if late and text ~= clock.Text then
+			clock.UIScale.Scale = BEAT
+			TweenService:Create(clock.UIScale, TweenInfo.new(0.5), { Scale = 1 }):Play()
+		end
+		clock.Text = text
 	end
 end
 
@@ -114,9 +140,14 @@ local function fit()
 	gui.Score.Size = UDim2.fromScale(scoreSize.X * scale, scoreSize.Y * scale)
 	-- On a narrow phone it moves right just enough for Settings, which sits next to Roblox's own buttons.
 	local left = (gui.Root.AbsoluteSize.X - gui.Score.AbsoluteSize.X) / 2 + gui.Root.AbsolutePosition.X
+	if Round.mode() == "Bounty" then left += gui.Score.YouBounty.Position.X.Scale * gui.Score.AbsoluteSize.X end -- wider than the rest
 	local shift = if phone then math.max(GuiService.TopbarInset.Min.X + SETTINGS_WIDTH - left, 0) else 0
 	gui.Score.Position = UDim2.new(gui.Score.Position.X.Scale, shift, gui.Score.Position.Y.Scale, gui.Score.Position.Y.Offset)
 	list.Position = UDim2.fromScale(list.Position.X.Scale, if phone then PHONE_LIST_Y else list:GetAttribute("DesignY"))
+	local wanted = gui.Wanted -- WantedController fills it
+	local wantedSize, wantedPlace = wanted:GetAttribute("DesignSize"), wanted:GetAttribute("DesignPosition")
+	wanted.Size = UDim2.fromScale(wantedSize.X * scale, wantedSize.Y * scale)
+	wanted.Position = UDim2.fromScale(wantedPlace.X, if phone then PHONE_LIST_Y else wantedPlace.Y)
 	-- In a match also on tablets, which have no Tab; there it sits left of Leave Match.
 	gui.PlayersButton.Visible = phone or (inRound() and UserInputService.PreferredInput == Enum.PreferredInput.Touch)
 	local place = if not inRound() then "DesignPosition" elseif phone then "MatchPosition" else "TabletPosition"

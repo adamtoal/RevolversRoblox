@@ -43,7 +43,7 @@ end
 local function show(news: News)
 	local who, look = news.who, Config.Levels[news.level]
 	local kills = Auras.Levels[news.level].Kills
-	local team = if Round.mode() == "FreeForAll" then nil else Participants.team(who)
+	local team = if Round.alone() then nil else Participants.team(who)
 	poster.PlayerName.Text = Participants.displayName(who)
 	poster.PlayerName.UIGradient.Color = Config.Teams[team or ""] or Config.NoTeam
 	poster.Number.Text = tostring(kills)

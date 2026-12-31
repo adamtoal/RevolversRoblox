@@ -58,13 +58,13 @@ end
 -- Whether these two fight each other. Nobody without a team is in the match.
 function Participants.enemies(a: Participant, b: Participant): boolean
 	local own, other = Participants.team(a), Participants.team(b)
-	return a ~= b and own ~= nil and other ~= nil and (own ~= other or Round.mode() == "FreeForAll")
+	return a ~= b and own ~= nil and other ~= nil and (own ~= other or Round.alone())
 end
 
 -- The team whose colours someone is shown in: their own, or for everyone in Free-for-All the red of the Cowboys.
 function Participants.colors(who: Participant): string?
 	local team = Participants.team(who)
-	return if team and Round.mode() == "FreeForAll" then "Cowboys" else team
+	return if team and Round.alone() then "Cowboys" else team
 end
 
 function Participants.setTeam(who: Participant, name: string)

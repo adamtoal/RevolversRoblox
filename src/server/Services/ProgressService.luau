@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local KillPay = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("KillPay") :: ModuleScript)
 local Levels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Levels") :: ModuleScript) :: any
+local MedalCounts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Medals") :: ModuleScript) :: any
 local Medals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
 local Quests = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Quests") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
@@ -54,9 +55,18 @@ function ProgressService.publish(player: Player)
 	player:SetAttribute("PunchDay", progress.dailyCase)
 	player:SetAttribute("Quests", Quests.write(progress.day, Quests.daily(progress.day), progress.quests))
 	player:SetAttribute("Bounties", Quests.write(progress.week, Quests.weekly(progress.week), progress.bounties))
-	local medals = {}
-	for _, medal in Medals.List do table.insert(medals, tostring(progress.medals[medal.Id] or 0)) end
-	player:SetAttribute("Medals", table.concat(medals, ",")) -- one attribute, like Bounties
+	local medals, folder = 0, player:FindFirstChild(MedalCounts.FOLDER) :: Instance
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = MedalCounts.FOLDER
+		folder.Parent = player
+	end
+	for _, medal in Medals.List do
+		local count = progress.medals[medal.Id] or 0
+		folder:SetAttribute(medal.Id, count)
+		medals += count
+	end
+	player:SetAttribute("Medals", medals) -- how many in all: tells the screens that something changed
 	player:SetAttribute("Wins", progress.wins)
 	player:SetAttribute("BestStreak", progress.bestStreak)
 	player:SetAttribute("XP", progress.xp)
@@ -149,7 +159,7 @@ local function onMatchEnd(winner: string)
 		if player.Team == nil or ((player:GetAttribute("RoundKills") or 0) :: number) < Progress.MatchKills then continue end
 		local won = player.Team ~= nil and (player.Team :: Team).Name == winner
 		local xp, stars = if won then Progress.WinXP else 0, if won then Progress.WinStars else 0
-		if Round.mode() == "FreeForAll" and player.Team then
+		if Round.alone() and player.Team then
 			local place = Standings.place(player)
 			if place == 1 and winner == "Draw" then place = 2 end
 			local paid = Progress.Places[place]

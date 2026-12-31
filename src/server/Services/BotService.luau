@@ -86,7 +86,7 @@ local function leastSeen(): Participants.Participant?
 		for _, player in Players:GetPlayers() do
 			if character and player.Character then nearest = math.min(nearest, (character:GetPivot().Position - player.Character:GetPivot().Position).Magnitude) end
 		end
-		local first = if Round.mode() == "FreeForAll" then -Standings.kills(bot) else sizes[Participants.team(bot) or ""]
+		local first = if Round.alone() then -Standings.kills(bot) else sizes[Participants.team(bot) or ""]
 		local score = first * 10000 + nearest
 		if score > bestScore then best, bestScore = bot, score end
 	end

@@ -1,12 +1,13 @@
 --!strict
 -- The medal case (UI: adamtoal): every medal and how often you earned it. Drawn on the Challenges page (Ui/ChallengesPage).
--- Only shows them: ProgressService keeps the counts (player attribute Medals, in the order of Config/Medals.List).
+-- Only shows them: ProgressService keeps the counts (Shared/Medals).
 -- A medal you don't have yet is a dark shape with a "?"; pointing at it tells how to get it, not what it is called.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local MedalCounts = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Medals") :: ModuleScript) :: any
 local Medals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
 
 local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad)
@@ -30,15 +31,14 @@ end
 -- How many different medals the player has: "5 of 14".
 function MedalCaseController.found(): string
 	local found = 0
-	for part in tostring(player:GetAttribute("Medals") or ""):gmatch("%d+") do if part ~= "0" then found += 1 end end
+	for _, medal in Medals.List do if MedalCounts.count(player, medal.Id) > 0 then found += 1 end end
 	return `{found} of {#Medals.List}`
 end
 
 function MedalCaseController.draw()
 	table.clear(counts)
-	for part in tostring(player:GetAttribute("Medals") or ""):gmatch("%d+") do table.insert(counts, tonumber(part) :: number) end
 	for i, cell in cells do
-		counts[i] = counts[i] or 0
+		counts[i] = MedalCounts.count(player, Medals.List[i].Id)
 		local have = counts[i] > 0
 		cell.Icon.ImageColor3 = if have then Color3.new(1, 1, 1) else Color3.new()
 		cell.Icon.ImageTransparency = if have then 0 else MISSING

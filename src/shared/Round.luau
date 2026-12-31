@@ -6,9 +6,9 @@
 --   Waiting: true from the start of Playing until StartsAt (server time): the countdown on the map, everyone stands still
 --   StartsAt: 0 while the match still waits for everyone to have the map
 --   CowboysScore, SheriffsScore: kills this round
---   Mode: "TeamDeathmatch" | "FreeForAll", of the match being played (or the last one)
---   Winner: once the round has ended the team name, in Free-for-All the winner's Participants.id, or "Draw"; "" otherwise
--- In Free-for-All everyone still has a team, but only as an outfit: ask Participants.enemies, never compare teams.
+--   Mode: "TeamDeathmatch" | "FreeForAll" | "Bounty", of the match being played (or the last one)
+--   Winner: once the round has ended the team name, without teams the winner's Participants.id, or "Draw"; "" otherwise
+-- In Free-for-All and Bounty (Round.alone) everyone still has a team, but only as an outfit: ask Participants.enemies, never compare teams.
 -- Safe to call inside the simulation: it never yields.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,7 +19,7 @@ local Round = {}
 Round.FOLDER_NAME = "Round"
 
 export type State = "Lobby" | "Countdown" | "Playing" | "Ended"
-export type Mode = "TeamDeathmatch" | "FreeForAll"
+export type Mode = "TeamDeathmatch" | "FreeForAll" | "Bounty"
 
 function Round.folder(): Instance?
 	return ReplicatedStorage:FindFirstChild(Round.FOLDER_NAME)
@@ -33,7 +33,13 @@ end
 
 function Round.mode(): Mode
 	local folder = Round.folder()
-	return if folder and folder:GetAttribute("Mode") == "FreeForAll" then "FreeForAll" else "TeamDeathmatch"
+	local mode = folder and folder:GetAttribute("Mode")
+	return if mode == "FreeForAll" or mode == "Bounty" then mode :: Mode else "TeamDeathmatch"
+end
+
+-- Everyone for themselves: no teams.
+function Round.alone(): boolean
+	return Round.mode() ~= "TeamDeathmatch"
 end
 
 -- What a card in the vote stands for (MapOption1.. on the folder, the MapVote remote): a map and a mode, "Outpost|FreeForAll".

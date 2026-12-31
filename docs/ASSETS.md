@@ -257,6 +257,15 @@ and `Icon` and `DisplayName` on the skin in `Assets.Revolvers`.
 - `StarterGui.WinnerScreen`: `Templates.Alone`, `PlaceRow`, `OwnPlaceRow` (`Place`, `Medal1` to `Medal3`)
 - `StarterGui.MapVote`: `Templates.MapCard.Modes`, one tag per mode, named like the modes in `Config/Match`
 
+## Bounty pieces in the UI
+Pictures `Wanted Poster`, `Cash` and the six medals come from `Assets/bounty_art.py` (on adamtoal's PC). Dollar labels need a `UIGradient`; `Ui/Cash` writes them and colours them green or red.
+- A tag `Bounty` wherever there is a `FreeForAll` tag, also in `ReplicatedFirst.LoadingScreen`.
+- `Scoreboard.Score`: `YouBounty` (`Who`, or `Poster` when you lead, and `Money`), `RivalBounty`. `Clock.Time` has a `UIScale`: it beats in the last 30 seconds.
+- `Scoreboard.Wanted`, the top three (`WantedController`): `Back`, `Brass`, `Panel` (attributes `Full` and `Short`: their height with and without your own row below, `Width` and `Radius` in pixels of the design), `Header`, `Line`; attributes `Row1` to `Row4` are the rows' places. Templates: `WantedRow`, `WantedOwnRow`, `Bill` (flies to your bounty after a kill).
+- `KillEffects.Reward`: `Cash`, `Extra` ("5 in a row"). `EliminatedBy.Poster.Bounty`: `Line` holds `Before` with its `Slash`, `Arrow`, `After`.
+- `Nameplates.Templates.Plate.Wanted`, over the leader. `MatchStart.Rules`, the sign before the 3.
+- `MatchBoard.BountyBoard`, `Templates.BountyRow`, `BountyOwnRow`. `WinnerScreen.Root.Money`, `Templates.Bounty`, `BountyRow`, `OwnBountyRow`, `Wanted` (over the winner).
+
 ## Admin menu: `ServerStorage.AdminMenu`
 Hand-built. `AdminService` puts a copy in the owner's PlayerGui; it never goes to anyone else, so don't move it to StarterGui. `AdminController` uses the buttons by name:
 `Board.Close`, `Board.Cases` (`Give`, `Forget`), `Board.Openings` (`Rare`, `Epic`, `Legendary`, `Models`), `Board.Bots` (`Fill`, `None`, `Paths`), each with `Top.Label` and `Top.Shade`.
@@ -275,7 +284,7 @@ Names, pictures and all numbers are in `Config/Medals`, the rules in `Shared/Med
 Nothing in Studio to edit: `Ui/Auras` makes them from `Config/Auras` (one soft glow picture), `AuraController` puts them on. It reads the attribute `Streak` on each participant (kills without dying, set by `RoundService`). The first-person glow sits on the parts `RightHand`, `RightLowerArm`, `Body` and `Barrel` of the viewmodel, so keep those names in new gun skins.
 
 ## Match start: `StarterGui.MatchStart`
-Built by adamtoal, driven by `MatchStartController`, times in `Config/MatchStart` and `Match.IntroTime`. `Count3`, `Count2`, `Count1` and `Draw` each hold `Scale`, `Label` and `Shade` (the dark copy behind it). `Ring` spreads from each. `Title` holds `Map` and `Tags` (`TeamDeathmatch`, `FreeForAll`, `Goal`, `Cowboys`, `Sheriffs`: code shows the ones that apply); its attribute `Place` is where it stops sliding. Plain Frames, no CanvasGroup (blurry).
+Built by adamtoal, driven by `MatchStartController`, times in `Config/MatchStart` and `Match.IntroTime`. `Count3`, `Count2`, `Count1` and `Draw` each hold `Scale`, `Label` and `Shade` (the dark copy behind it). `Ring` spreads from each. `Title` holds `Map` and `Tags` (`TeamDeathmatch`, `FreeForAll`, `Bounty`, `Goal`, `Cowboys`, `Sheriffs`: code shows the ones that apply); its attribute `Place` is where it stops sliding. Plain Frames, no CanvasGroup (blurry).
 
 ## Inspect hint: `StarterGui.InspectHint`
 Built by adamtoal, driven by `InspectHintController`, times in `Config/Hints`. `Pill` is a CanvasGroup (faded out in Studio: `GroupTransparency` 1). `Key` is the F key; on a controller `Picture` shows its X button instead.

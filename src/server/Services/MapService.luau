@@ -83,13 +83,13 @@ local function publish()
 	end
 end
 
--- The cards for these maps: every map once before one comes back, and always both modes. In the order of Match.Modes.
+-- The cards for these maps: every map once before one comes back, and no mode twice before all had a turn. In the order of Match.Modes.
 function MapService.offer(maps: { string }): { string }
-	local first = random:NextInteger(0, 1)
+	local first = random:NextInteger(0, #Match.Modes - 1)
 	local byMode: { { string } } = {}
 	for i = 1, #Match.Modes do byMode[i] = {} end
 	for i = 0, math.min(Match.MapVoteOptions, #maps * #Match.Modes) - 1 do
-		local shift = if #maps % 2 == 0 then i // #maps else 0 -- so a map's second card has the other mode
+		local shift = if #maps % #Match.Modes == 0 then i // #maps else 0 -- so a map's second card has another mode
 		local mode = (first + i + shift) % #Match.Modes + 1
 		table.insert(byMode[mode], Round.option(maps[i % #maps + 1], Match.Modes[mode]))
 	end

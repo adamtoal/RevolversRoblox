@@ -1,11 +1,13 @@
 --!strict
 -- The "You were eliminated by:" poster (UI: adamtoal): the killer's character, name, revolver skin and a wax seal in
--- their team's colour. Shows from just after you die until you respawn. Drives the hand-built StarterGui.EliminatedBy.
+-- their team's colour. In the Bounty mode your own bounty, before and after, instead of the skin and the seal. Shows from just after you die until you respawn. Drives the hand-built StarterGui.EliminatedBy.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Bounty = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bounty") :: ModuleScript)
+local Cash = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Cash") :: ModuleScript) :: any
 local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
@@ -44,6 +46,16 @@ local function portrait(killer: any, side: string)
 	poster.Photo.CurrentCamera.CFrame = model:GetPivot() * CFrame.lookAt(EYE, LOOK_AT)
 end
 
+-- "$900 -> $450", the first crossed out. One line, so the parts follow the width of the numbers.
+local function writeBounty()
+	local me, line = Players.LocalPlayer, poster.Bounty.Line
+	local before, after = (me:GetAttribute("BountyBefore") or 0) :: number, Bounty.of(me)
+	local lost = before > after
+	Cash.write(line.Before, before, "Cash")
+	Cash.write(line.After, after, if lost then "Loss" else "Cash")
+	line.Before.Visible, line.Arrow.Visible = lost, lost
+end
+
 local function show(killer: any)
 	hide()
 	local mine = showing
@@ -56,6 +68,8 @@ local function show(killer: any)
 	poster.GunName.Text = gun:GetAttribute("DisplayName")
 	poster.Photo.Visible = team ~= nil
 	poster.Seal.Visible = false
+	local bounties = Bounty.on()
+	poster.Bounty.Visible, poster.Gun.Visible, poster.GunName.Visible = bounties, not bounties, not bounties
 	if team then
 		portrait(killer, team.character)
 		poster.Seal.Image = TEAMS[Participants.colors(killer) or ""].seal
@@ -63,13 +77,14 @@ local function show(killer: any)
 
 	task.wait(WAIT)
 	if showing ~= mine then return end
+	if bounties then writeBounty() end -- by now the server's numbers are here
 	poster.UIScale.Scale, poster.Rotation = 1.45, 6
 	poster.Visible = true
 	TweenService:Create(poster.UIScale, SLAP, { Scale = 1 }):Play()
 	TweenService:Create(poster, SLAP, { Rotation = TILT }):Play()
 
 	task.wait(STAMP_WAIT)
-	if showing ~= mine or team == nil then return end
+	if showing ~= mine or team == nil or bounties then return end
 	poster.Seal.UIScale.Scale, poster.Seal.ImageTransparency = 2, 1
 	poster.Seal.Visible = true
 	TweenService:Create(poster.Seal.UIScale, STAMP, { Scale = 1 }):Play()

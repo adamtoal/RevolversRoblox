@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"):WaitForChild("Badges") :: ModuleScript)
+local MedalCounts = require(Shared:WaitForChild("Medals") :: ModuleScript) :: any
 local Medals = require(Shared.Config:WaitForChild("Medals") :: ModuleScript) :: any
 local Progress = require(Shared.Config:WaitForChild("Progress") :: ModuleScript) :: any
 local Quests = require(Shared:WaitForChild("Quests") :: ModuleScript)
@@ -71,7 +72,7 @@ local function look(player: Player)
 	if most >= Config.OneGun then give(player, "OneTrueGun") end
 
 	local found = 0
-	for count in ((player:GetAttribute("Medals") or "") :: string):gmatch("%d+") do if tonumber(count) :: number > 0 then found += 1 end end
+	for _, medal in Medals.List do if MedalCounts.count(player, medal.Id) > 0 then found += 1 end end
 	if found >= #Medals.List then give(player, "MedalCase") end
 
 	local _, bounties, counts = Quests.readWeekly(player)

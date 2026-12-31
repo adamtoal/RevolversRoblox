@@ -197,7 +197,7 @@ end
 function SpawnService.planStart()
 	table.clear(planned)
 	local spawns = MapService.matchSpawns()
-	if spawns == nil or Round.mode() ~= "FreeForAll" then return end
+	if spawns == nil or not Round.alone() then return end
 	local people, parts = {}, {}
 	for _, who in Participants.all() do
 		if Participants.team(who) then table.insert(people, who) end
@@ -246,7 +246,7 @@ end
 local function chooseSpawn(player: Participants.Participant, spawns: Instance, inLobby: boolean): BasePart?
 	if Round.waiting() and planned[player] then return planned[player] end
 	local candidates: { BasePart } = {}
-	local own = not inLobby and Round.mode() ~= "FreeForAll"
+	local own = not inLobby and not Round.alone()
 	for _, part in spawns:GetChildren() do
 		local team = part:GetAttribute("Team")
 		if part:IsA("BasePart") and (not own or team == Participants.team(player) or team == "Any" and not Round.waiting()) then

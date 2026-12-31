@@ -75,7 +75,7 @@ end
 local function setWords(other: any)
 	content.Word.Text = "Eliminated"
 	content.Player.Text = Participants.displayName(other)
-	local team = if Round.mode() == "FreeForAll" then nil else TEAMS[Participants.team(other) or ""] -- no hat or star when outfits mean nothing
+	local team = if Round.alone() then nil else TEAMS[Participants.team(other) or ""] -- no hat or star when outfits mean nothing
 	content.Icon.Visible = team ~= nil
 	if team then content.Icon.Image, content.Icon.ImageColor3 = team.icon, team.color end
 	gui.Words.Visible = true

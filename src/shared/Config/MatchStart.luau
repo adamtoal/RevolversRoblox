@@ -14,6 +14,9 @@ return table.freeze({
 	TitleIn = 0.5,
 	TitleOut = 0.4,
 	TitleSlide = 0.06, -- of the screen's width
+	RulesAt = 0.3, -- the Bounty mode's sign comes, after the loading screen has opened
+	RulesOut = 0.35, -- it goes just before the 3
+	RulesPop = 0.12, -- how much smaller it starts
 
 	Slam = 0.9, -- a number starts this much bigger
 	SlamTime = 0.2,

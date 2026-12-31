@@ -68,23 +68,26 @@ function KillFeedController.start()
 	local scoreboard = playerGui:WaitForChild("Scoreboard") :: any
 	local list, button = scoreboard:WaitForChild("List"), scoreboard:WaitForChild("PlayersButton")
 	local back = list:WaitForChild("Back")
+	local wanted = scoreboard:WaitForChild("Wanted") -- the top three of the Bounty mode
+	local wantedBack = wanted:WaitForChild("Back")
 
 	-- Sits where the player list starts in the saloon, on phones under the button. Under the list as long as that is still there.
 	local height = feed.Size.Y.Scale
 	local function fit()
 		local screen = gui.Root
 		if screen.AbsoluteSize.Y == 0 then return end
-		local above = if list.Visible then back elseif button.Visible then button else nil
+		local above = if list.Visible then back elseif wanted.Visible then wantedBack elseif button.Visible then button else nil
 		local top = if above then (above.AbsolutePosition.Y + above.AbsoluteSize.Y - screen.AbsolutePosition.Y) / screen.AbsoluteSize.Y + GAP else list.Position.Y.Scale
 		feed.Position = UDim2.fromScale(feed.Position.X.Scale, top)
 		feed.Size = UDim2.fromScale(feed.Size.X.Scale, height * (if screen.AbsoluteSize.Y < PHONE_HEIGHT then PHONE_SCALE else 1))
 	end
-	for _, item in { back, button, gui.Root } do
+	for _, item in { back, wantedBack, button, gui.Root } do
 		item:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 		item:GetPropertyChangedSignal("AbsolutePosition"):Connect(fit)
 	end
 	list:GetPropertyChangedSignal("Visible"):Connect(fit)
 	button:GetPropertyChangedSignal("Visible"):Connect(fit)
+	wanted:GetPropertyChangedSignal("Visible"):Connect(fit)
 	fit()
 
 	-- Hidden whenever the scoreboard is: behind the Loadout menu and the winner screen. Players can also switch it off.

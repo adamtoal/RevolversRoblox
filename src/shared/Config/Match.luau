@@ -8,13 +8,13 @@ return table.freeze({
 	-- Kills needed to win. One kill = one point.
 	ScoreCap = table.freeze({
 		TeamDeathmatch = 45, -- brief says about 40-50
-		FreeForAll = 30, -- for one player
+		FreeForAll = 30, -- for one player; Bounty has none, only the time
 	}),
 
 	PlayCooldown = 0.5, -- seconds between one player's presses of Play (server rate limit)
 	Countdown = 25, -- seconds between enough players joining and the round starting; the map vote is open during it
 	StartHold = 0.5, -- seconds from the end of the countdown to the loading screens: the dynamite in the saloon goes boom first
-	Modes = table.freeze({ "TeamDeathmatch", "FreeForAll" }), -- offered in the vote, in this order
+	Modes = table.freeze({ "TeamDeathmatch", "FreeForAll", "Bounty" }), -- offered in the vote, in this order
 	MapVoteOptions = 3, -- maps with a mode offered in each vote (fewer if fewer exist); the one just played can be offered again
 	MapVoteCooldown = 0.25, -- seconds between one player's votes (server rate limit)
 	SpawnStreamTimeout = 2, -- seconds a spawn waits for the map to stream in around the spawn point
@@ -24,7 +24,7 @@ return table.freeze({
 	SpawnClose = 40, -- studs; an enemy this close (counted like that) by the time the map has streamed in there: another spot is picked
 	SpawnAny = 10, -- studs a spot may be worse than the best one and still be picked, so it isn't predictable
 	SpawnApart = 12, -- studs from anyone else, teammates too, while there is such a spot
-	RoundDuration = table.freeze({ TeamDeathmatch = 210, FreeForAll = 300 }), -- seconds
+	RoundDuration = table.freeze({ TeamDeathmatch = 210, FreeForAll = 300, Bounty = 300 }), -- seconds
 	IntermissionDuration = 8, -- seconds the winner is shown before the next round
 	RespawnDelay = 2.5, -- seconds; brief says about 2-3
 	LoadWait = 60, -- seconds after which someone counts as loaded even if their game never said so

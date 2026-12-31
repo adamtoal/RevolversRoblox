@@ -6,11 +6,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Bounties = require(Shared:WaitForChild("Config"):WaitForChild("Bounty") :: ModuleScript)
 local Config = require(Shared:WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
 local Medals = require(Shared:WaitForChild("Medals") :: ModuleScript) :: any
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local ProgressService = require(script.Parent:WaitForChild("ProgressService") :: ModuleScript)
 
 local MedalService = {}
@@ -36,11 +38,29 @@ function MedalService.rolled(character: Model): boolean
 	return type(endsAt) == "number" and endsAt > 0 and time() <= endsAt + Config.RollGrace
 end
 
+local function give(who: Participants.Participant, earned: { string })
+	if #earned == 0 or Participants.isBot(who) then return end
+	Remotes.get("Medals"):FireClient(who, earned)
+	ProgressService.medals(who, earned)
+end
+
 function MedalService.onKill(killer: Participants.Participant, victim: Participants.Participant, how: any)
-	local earned = tracker:kill(killer, victim, how, os.clock())
-	if #earned > 0 and not Participants.isBot(killer) then
-		Remotes.get("Medals"):FireClient(killer, earned)
-		ProgressService.medals(killer, earned)
+	give(killer, tracker:kill(killer, victim, how, os.clock()))
+end
+
+-- The one medal without a kill: in the lead of a Bounty match for a while, in one life.
+local function watchLeader()
+	local leader: Participants.Participant?, deaths, since = nil, 0, 0
+	while true do
+		task.wait(1)
+		local now = if Round.mode() == "Bounty" and Round.state() == "Playing" and not Round.waiting() then Standings.leader() else nil
+		local died = if now then (now:GetAttribute("RoundDeaths") or 0) :: number else 0
+		if now ~= leader or died ~= deaths then
+			leader, deaths, since = now, died, os.clock()
+		elseif leader and os.clock() - since >= Bounties.AtLarge then
+			since = math.huge -- once
+			give(leader, { "StillAtLarge" })
+		end
 	end
 end
 
@@ -50,6 +70,7 @@ function MedalService.start()
 		if Round.state() == "Playing" then tracker = Medals.new() end
 	end)
 	Participants.onRemoved(function(who) tracker:forget(who) end)
+	task.spawn(watchLeader)
 end
 
 return MedalService

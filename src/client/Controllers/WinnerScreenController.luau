@@ -1,7 +1,7 @@
 --!strict
 -- The end of a round (UI: adamtoal): the winning team poses on the map with their revolvers, next to a board with
 -- everyone's kills, deaths and best streak. Drives the hand-built StarterGui.WinnerScreen; the look lives there.
--- In Free-for-All the best three pose and everyone is ranked on one board.
+-- Without teams the best three pose and everyone is ranked on one board, in Bounty with the winner's bounty under the title.
 -- Reads State, Mode, EndsAt, Winner, CowboysScore and SheriffsScore on ReplicatedStorage.Round.
 -- Where they pose: the CFrame attribute WinnerSpot on the map, a point on the ground facing the camera (docs/ASSETS.md).
 -- Stats: the player attributes RoundKills, RoundDeaths and RoundStreak if the server sets them. Otherwise they are
@@ -15,6 +15,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Bounty = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bounty") :: ModuleScript)
+local Cash = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Cash") :: ModuleScript) :: any
 local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("RoundRewards") :: ModuleScript) :: any
 local Metal = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Metal") :: ModuleScript) :: any
 local UiSounds = require((script.Parent :: any).Parent.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
@@ -167,6 +169,14 @@ local function pose(player: Participants.Participant, index: number, at: CFrame)
 	table.insert(made, tag)
 end
 
+-- The poster over the head of who won a Bounty match.
+local function crown(character: any)
+	local poster = gui.Templates.Wanted:Clone()
+	poster.Adornee = character:FindFirstChild("Head")
+	poster.Parent = playerGui
+	table.insert(made, poster)
+end
+
 -- Holds the poses, breathing a little so nobody looks frozen.
 local function animate()
 	local t = os.clock()
@@ -239,24 +249,27 @@ local function drawBoard(order: { string }, mine: number): number
 		return item
 	end
 	for _, team in order do
-		local members = if team == "Alone" then Standings.list() else ranked(team)
+		local bounties = team == "Bounty"
+		local alone = team == "Alone" or bounties
+		local members = if alone then Standings.list() else ranked(team)
 		local panel, header = add("Panel"), add(team)
 		local height = HEADER + 12 + #members * ROW
 		place(panel, EDGE, y, width, height)
 		place(header, EDGE, y, width, HEADER)
-		if team ~= "Alone" then header.Score.Text = tostring(round:GetAttribute(team .. "Score") or 0) end
+		if not alone then header.Score.Text = tostring(round:GetAttribute(team .. "Score") or 0) end
 		panel.Parent, header.Parent = board, board
 		for i, player in members do
 			local stats = read(player)
-			local row = add((if player == me then "Own" else "") .. (if team == "Alone" then "PlaceRow" else "Row"))
-			if team == "Alone" then
+			local row = add((if player == me then "Own" else "") .. (if bounties then "BountyRow" elseif alone then "PlaceRow" else "Row"))
+			if alone then
 				local place = Standings.place(player)
 				local medal = row:FindFirstChild(`Medal{place}`)
 				row.Place.Text = tostring(place)
 				if medal then medal.Visible, row.Place.TextTransparency, row.Place.TextColor3 = true, 0, medal.UIStroke.Color end
 			end
 			row.Player.Text = Participants.displayName(player)
-			row.Kills.Text, row.Deaths.Text, row.Streak.Text = tostring(stats.kills), tostring(stats.deaths), tostring(stats.streak)
+			row.Kills.Text, row.Deaths.Text = tostring(stats.kills), tostring(stats.deaths)
+			if bounties then Cash.write(row.Money, Bounty.of(player), "Cash") else row.Streak.Text = tostring(stats.streak) end
 			place(row, EDGE + 6, y + HEADER + 6 + (i - 1) * ROW + 1, width - 12, ROW - 2)
 			row.Visible = false
 			row.Parent = board
@@ -306,7 +319,7 @@ end
 
 local function show()
 	local winner = round:GetAttribute("Winner")
-	local alone = Round.mode() == "FreeForAll"
+	local alone, bounties = Round.alone(), Round.mode() == "Bounty"
 	local standings = Standings.list()
 	local title = TITLES[winner]
 	if alone and title == nil and winner ~= "" and standings[1] then title = { text = `{Participants.displayName(standings[1])} wins!`, color = ALONE_COLOR } end
@@ -326,9 +339,10 @@ local function show()
 			end
 		end
 		for i = 1, math.min(#winners, #PLACES) do pose(winners[i], i, spot) end
+		if bounties and winner ~= "Draw" and winners[1] then crown(made[1]) end -- the first one posed
 	end
 
-	local tall = drawBoard(if alone then { "Alone" } elseif winner == "Sheriffs" then { "Sheriffs", "Cowboys" } else { "Cowboys", "Sheriffs" }, due)
+	local tall = drawBoard(if bounties then { "Bounty" } elseif alone then { "Alone" } elseif winner == "Sheriffs" then { "Sheriffs", "Cowboys" } else { "Cowboys", "Sheriffs" }, due)
 	coverOthers(true)
 	local label = gui.Root.Title
 	label.Text = title.text
@@ -344,6 +358,12 @@ local function show()
 	local left = math.max(TITLE_LEFT, (GuiService.TopbarInset.Min.X - root.AbsolutePosition.X) / root.AbsoluteSize.X + TITLE_GAP) -- right of Roblox's own buttons
 	label.Position = UDim2.fromScale(left, label.Position.Y.Scale)
 	label.Size = UDim2.fromScale(rest.X.Scale - size.X * scale - left - TITLE_GAP, label.Size.Y.Scale) -- long names stay off the board
+	local money = root.Money
+	money.Visible = bounties and winner ~= "Draw"
+	if money.Visible then
+		money.Position, money.Size = UDim2.fromScale(left, money.Position.Y.Scale), UDim2.fromScale(label.Size.X.Scale, money.Size.Y.Scale)
+		Cash.write(money.Label, Bounty.of(standings[1]), "Cash")
+	end
 	board.Position = rest + UDim2.fromScale(0.5, 0)
 	task.delay(0.6, tween, board, 0.45, { Position = rest }, Enum.EasingStyle.Back)
 	gui.Enabled = true

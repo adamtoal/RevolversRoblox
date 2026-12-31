@@ -202,7 +202,7 @@ local function resolve(shot: Shot, report: Report?)
 	Remotes.get("ShotFired"):FireAllClients(shot.player, hitPosition, hitNormal, hitPart)
 	if victim then
 		refresh(character)
-		RoundService.addKill(shot.player, victim)
+		local bounty = RoundService.addKill(shot.player, victim)
 		-- The killer's equipped death, so every screen plays the same one (DeathController).
 		Remotes.get("Eliminated"):FireAllClients(shot.player, victim, LoadoutService.equipped(shot.player, "Eliminations"))
 		if RoundService.isPlaying() then
@@ -213,7 +213,7 @@ local function resolve(shot: Shot, report: Report?)
 				MasteryService.addKill(shot.player, skin)
 				Charm.count(gun, (Mastery.get(shot.player, skin)))
 			end
-			MedalService.onKill(shot.player, victim, { distance = (hitPosition - origin).Magnitude, inAir = shot.inAir, rolled = shot.rolled, victimInAir = victimInAir })
+			MedalService.onKill(shot.player, victim, { distance = (hitPosition - origin).Magnitude, inAir = shot.inAir, rolled = shot.rolled, victimInAir = victimInAir, bounty = bounty })
 		end
 	end
 
