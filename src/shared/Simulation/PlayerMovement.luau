@@ -70,6 +70,17 @@ local function getAction(context: Instance, name: string): InputAction?
 	return context:FindFirstChild(name) :: InputAction?
 end
 
+-- Roblox's own jump action; a bot has one in its GameplayContext. Remembered: looking for it goes through every menu the player has (9,000 things,
+-- 0.1 ms), and this runs on every step, again on every rollback. Not game state: it is always the same one, looked up again if it is gone.
+local jumpActions: { [Instance]: InputAction } = setmetatable({}, { __mode = "k" }) :: any
+local function jumpAction(player: Instance): InputAction?
+	local known = jumpActions[player]
+	if known and known:IsDescendantOf(player) then return known end
+	local found = player:FindFirstChild("JumpAction", true) :: InputAction?
+	if found then jumpActions[player] = found end
+	return found
+end
+
 -- True on the step a button goes down. Remembers last step's state in an attribute (rolled back too).
 local function pressed(root: BasePart, action: InputAction?, key: string): boolean
 	local held = action ~= nil and action:GetState() == true
@@ -100,7 +111,7 @@ local function simulateAbilities(player: any, humanoid: Humanoid, root: BasePart
 	local busy = now < endsAt
 
 	-- Read every press each step, so a press held from before the cooldown ended doesn't count later.
-	local jumpPressed = pressed(root, player:FindFirstChild("JumpAction", true) :: InputAction?, "JumpWasHeld")
+	local jumpPressed = pressed(root, jumpAction(player), "JumpWasHeld")
 	local rollPressed = pressed(root, getAction(context, "RollAction"), "RollWasHeld")
 
 	local doubleJumped = root:GetAttribute("DoubleJumpUsed") == true

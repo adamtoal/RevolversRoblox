@@ -78,6 +78,7 @@ IDs will go in one shared config module that vrzxc sets up.
 `Cowboy` and `Sheriff`, finished and in Studio. Standard R15 rigs with identical body sizes, so hitboxes match.
 - **Using one:** clone it, name it after the player, set `player.Character`, then parent it to Workspace. Players' own avatars are not used.
 - New look since 2026-12-28. The pair before it is in `ServerStorage.OldCharacters`.
+- Every model's `Animate` has our own block "Revolvers: keeps the animation alive" (all the same script). Copy it to a new outfit, and leave out `WrapTarget`s.
 - **Outfits** (2026-12-28): `<Id>_Cowboy` (red) and `<Id>_Sheriff` (blue) sit next to them for Prospector, Engineer, BountyHunter, Bandit, RodeoStar, Vaquero, BoneRider, StarRider, and for the level rewards RanchHand, Trapper, GrandMarshal. `ReplicatedStorage.Assets.Outfits` has one Configuration each, plus `Default`: `DisplayName`, `Rarity`, `Description`, `Order`, `Cowboy`, `Sheriff` (model names), and on the level outfits `Picture` (the large one on the Level Rewards screen). Get a model with `Shared/Outfits.model(outfit, side)`; anything unknown gives the default.
 - The choice is the player attribute `EquippedCharacters`. In the saloon it changes on the spot, in a match at the next spawn. Give one with `LoadoutService.unlock(player, "Characters", id)`.
 - **Every outfit must keep the default body sizes and a part named `Hat` with the default's exact box (2.36 x 0.90531 x 2.68)**: it can be shot. The engineer's is invisible; the cap you see is `HatBand`.

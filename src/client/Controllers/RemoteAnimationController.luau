@@ -194,6 +194,8 @@ local function update(deltaTime: number)
 				wanted:Play(FADE)
 			end
 			w.locomotion = wanted
+		elseif wanted and not wanted.IsPlaying and wanted.Looped then
+			wanted:Play(FADE) -- something from the server took it away
 		end
 		if wanted and state == "run" then
 			wanted:AdjustSpeed(math.clamp(w.speed / RUN_ANIMATION_SPEED, 0.5, 2))

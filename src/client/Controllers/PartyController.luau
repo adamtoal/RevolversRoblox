@@ -24,6 +24,7 @@ local UiSounds = require(Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local ROW, STEP, SHOWN = 96, 104, 488 -- heights in the list as it was drawn: a row, from one to the next, the part you see
 local ROW_WIDTH = 0.965 -- the rest is for the scroll bar
 local UNDER_TRADE = 0.31 -- of the screen: where the invite goes while a trade request is up
+local AGAIN = 2 -- seconds until a head that went wrong is drawn again
 local REFRESH = 0.2
 
 local PartyController = {}
@@ -59,7 +60,16 @@ local function head(view: any, who: Participants.Participant?)
 	local look = if who then `{Participants.id(who)} {who:GetAttribute("EquippedCharacters")} {body and body:GetAttribute("Side")}` else ""
 	if drawn[view] == look or who and view.AbsoluteSize.X < 1 then return end
 	drawn[view] = look
-	if who then portrait(view, who, true) else view.Picture:ClearAllChildren() end
+	if who == nil then
+		view.Picture:ClearAllChildren()
+		return
+	end
+	-- One that goes wrong must not stop refresh(): then nobody's head would come any more until the next join. It is tried again instead.
+	local ok, problem = pcall(portrait, view, who, true)
+	if not ok then
+		print(`[Portrait] {problem}`)
+		task.delay(AGAIN, function() drawn[view] = nil end)
+	end
 end
 
 local function levelOf(who: Participants.Participant): string

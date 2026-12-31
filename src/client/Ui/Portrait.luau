@@ -14,6 +14,7 @@ local FROM = Vector3.new(0.28, 0.1, -1).Unit -- where the camera stands, from th
 local NECK = 0.45 -- studs under the middle of the head: what is above has to fit in a small picture
 local CHEST = 1.5 -- studs under the middle of the head: where a small picture ends
 local HAT_ROOM = 1.12 -- times the height or the width of what has to fit
+local TRIES = 5 -- how often what did not come in is asked for again, each time waiting a little longer
 local ROOM_X, ROOM_Y = 1.17, 1.12 -- times the size of the character
 
 return function(view: any, who: Participants.Participant, small: boolean?)
@@ -51,7 +52,7 @@ return function(view: any, who: Participants.Participant, small: boolean?)
 	if animator and not small then animator:LoadAnimation(idle):Play(0) end
 
 	local middle, size = (low + high) / 2, high - low
-	local aspect = view.AbsoluteSize.X / math.max(view.AbsoluteSize.Y, 1)
+	local aspect = math.max(view.AbsoluteSize.X, 1) / math.max(view.AbsoluteSize.Y, 1) -- 1 while it has no size yet: at 0 the camera would stand infinitely far away
 	local need = math.max(size.Y * ROOM_Y, size.X * ROOM_X / aspect)
 	if small then
 		local tall = high.Y - (copy :: any).Head.Position.Y + CHEST
@@ -63,12 +64,22 @@ return function(view: any, who: Participants.Participant, small: boolean?)
 	camera.CFrame = CFrame.lookAt(middle + FROM * (need / 2 / math.tan(math.rad(FIELD_OF_VIEW / 2)) + size.Z / 2), middle)
 	camera.Parent = view
 	view.CurrentCamera = camera
-	-- Ahead of the long line of First/Downloads, and drawn afresh once it is all there, so it never stays empty.
+	-- Ahead of the long line of First/Downloads, and drawn afresh once it is all there. What fails is asked for again: otherwise it stays away until
+	-- the next join. Still not there after that: it says so in the log, also in a player's own Roblox.
 	task.spawn(function()
-		ContentProvider:PreloadAsync(seen)
-		if small and world.Parent == view then
-			world.Parent = nil
-			world.Parent = view
+		for try = 1, TRIES do
+			local missing: { string } = {}
+			ContentProvider:PreloadAsync(seen, function(id: string, status: Enum.AssetFetchStatus)
+				if status ~= Enum.AssetFetchStatus.Success then table.insert(missing, `{id} {status.Name}`) end
+			end)
+			if world.Parent ~= view then return end -- someone else is shown by now
+			if small then
+				world.Parent = nil
+				world.Parent = view
+			end
+			if #missing == 0 then return end
+			if try == TRIES then print(`[Portrait] {template.Name}: {#missing} of {#seen} missing: {table.concat(missing, ", ")}`) end
+			task.wait(try)
 		end
 	end)
 end
