@@ -12,6 +12,9 @@ return table.freeze({
 	ZoomStep = 1.5,
 	-- How far the camera stays off a wall it would otherwise go into.
 	WallPadding = 0.5,
+	-- How fast it glides in when something is in the way, and back out. Without it a post that passes behind you makes the picture jump.
+	WallIn = 30,
+	WallOut = 8,
 	-- Your own body fades when a wall pushes the camera close to it: studs from the head where that starts and where it is gone.
 	FadeFrom = 4,
 	FadeTo = 2,

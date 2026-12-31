@@ -19,6 +19,18 @@ return table.freeze({
 	RollDuration = 0.75, -- forward roll; matches Adam's animation
 	DodgeDuration = 0.85, -- side roll (first person, moving sideways); matches Adam's animation
 
-	-- Maps without ladders. Roblox takes stacked logs, shelves and door frames for one and throws the character up and down the wall.
-	NoClimb = table.freeze({ TradingPost = true } :: { [string]: boolean }),
+	-- You can climb only with a real ladder (a TrussPart) inside this box around you. Roblox also takes ledges, crates, tables
+	-- and stacked logs for one, and throws the character (and the camera with it) up and down in front of them.
+	LadderBox = Vector3.new(6, 8, 6),
+
+	-- Running into something low jumps onto or over it by itself. Studs, from the ground you stand on.
+	AutoJump = table.freeze({
+		Step = 2, -- lower than this you just walk up
+		Rise = 5.5, -- higher than this a jump doesn't reach (it goes up 6.4)
+		Reach = 1.4, -- from your middle; your body itself is 0.5 deep
+		Straight = 0.6, -- how squarely you must run into it, 0-1: brushing along a wall is no reason to jump
+		Beyond = table.freeze({ 1.5, 3.5, 6 }), -- there must be ground at each of these distances past its front...
+		Drop = 3, -- ...no deeper than this, so nobody hops over a railing or off a roof
+		Press = 0.15, -- seconds the jump button counts as pressed. Pressing it yourself in that time is no double jump: you both meant the same one
+	}),
 })

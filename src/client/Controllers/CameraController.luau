@@ -68,6 +68,7 @@ function CameraController.face(direction: Vector3)
 end
 
 local zoom = Camera.ZoomDefault -- third-person camera distance
+local pulledIn = 0 -- studs a wall behind you brings it closer
 local turning = false -- right mouse held in third person
 local gamepadLook = Vector2.zero
 local fingerLook = Vector2.zero -- pixels since the last frame
@@ -215,7 +216,10 @@ local function update(deltaTime: number)
 		local offset = Vector3.new(Camera.ShoulderOffset.X, Camera.ShoulderOffset.Y, zoom)
 		local wanted = (CFrame.new(origin) * rotation * CFrame.new(offset)).Position
 		local hit = Workspace:Raycast(origin, wanted - origin, wallParams)
-		local position = if hit then hit.Position + (origin - wanted).Unit * Camera.WallPadding else wanted
+		local reach = (wanted - origin).Magnitude
+		local target = if hit then math.min(reach - hit.Distance + Camera.WallPadding, reach) else 0
+		pulledIn += (target - pulledIn) * (1 - math.exp(-deltaTime * (if target > pulledIn then Camera.WallIn else Camera.WallOut)))
+		local position = wanted:Lerp(origin, math.min(pulledIn / reach, 1))
 		cameraCFrame = CFrame.new(position) * rotation
 	end
 	local film = CameraController.film

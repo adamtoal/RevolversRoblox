@@ -59,6 +59,13 @@ local castParams = RaycastParams.new()
 castParams.FilterType = Enum.RaycastFilterType.Exclude
 castParams.CollisionGroup = Participants.BODIES -- walls stop a roll, other characters don't
 
+local function nearLadder(root: BasePart): boolean
+	for _, part in Workspace:GetPartBoundsInBox(CFrame.new(root.Position), Movement.LadderBox) do
+		if part:IsA("TrussPart") then return true end
+	end
+	return false
+end
+
 local function getAction(context: Instance, name: string): InputAction?
 	return context:FindFirstChild(name) :: InputAction?
 end
@@ -196,8 +203,7 @@ function group.SimulatePlayer(player: any, humanoid: Humanoid, root: BasePart, c
 	if humanoid.WalkSpeed ~= speed then humanoid.WalkSpeed = speed end
 	if humanoid.JumpPower ~= jump then humanoid.JumpPower = jump end
 	if player:IsA("Player") then -- bots: Bots/Walker decides
-		local folder = Round.folder()
-		local climbs = not Movement.NoClimb[(folder and folder:GetAttribute("Map") or "") :: string]
+		local climbs = nearLadder(root)
 		if humanoid:GetStateEnabled(Enum.HumanoidStateType.Climbing) ~= climbs then humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, climbs) end
 	end
 	simulateFacing(humanoid, root, context)
