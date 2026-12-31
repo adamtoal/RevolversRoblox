@@ -201,7 +201,8 @@ Built by adamtoal, driven by `MatchBoardController`. Shows in a match while Tab 
 ## Maps: `ServerStorage.Maps.<MapName>`
 Each map is a Model with:
 - `Geometry`: everything visible or solid
-- `Spawns`: invisible, non-colliding Parts facing the way the player should look.
+- `Spawns`: invisible, non-colliding Parts facing the way the player should look, spread over the whole map: about 40, 17 studs or more
+  apart, on the ground or an indoor floor, many of them behind something. The game picks the one farthest from enemies and out of their sight (SpawnService).
   String attribute `Team` = `Cowboys`, `Sheriffs` or `Any`
 - `Bounds`: one invisible Part around the playable area
 - Attributes `FlyFrom` and `FlyTo` (CFrames) on the Model: the camera glides from one to the other before a match, then dives to the player. About 45 studs up, looking down at the middle of the map. Without them there is only the countdown.

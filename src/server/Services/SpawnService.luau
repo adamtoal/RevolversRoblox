@@ -20,6 +20,7 @@ local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("O
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
 local MapService = require(script.Parent:WaitForChild("MapService") :: ModuleScript)
+local Navigation = require(script.Parent.Parent:WaitForChild("Bots"):WaitForChild("Navigation") :: ModuleScript)
 local PartyService = require(script.Parent:WaitForChild("PartyService") :: ModuleScript)
 
 -- Team name -> side (which version of an outfit they wear, Shared/Outfits) and team colour.
@@ -27,14 +28,17 @@ local TEAMS = {
 	Cowboys = { side = "Cowboy", color = BrickColor.new("Bright orange") },
 	Sheriffs = { side = "Sheriff", color = BrickColor.new("Bright blue") },
 }
--- Spawns pick randomly among this many of the safest points, so spawning isn't predictable.
-local SPAWN_CHOICES = 3
+local STAND = 3 -- studs from a spawn part to the middle of someone standing on it
+local PLAN_ANY = 3 -- studs a start of a Free-for-All may be worse than the best one, so it isn't always the same
+local EYES = Vector3.yAxis * 1.5 -- from there
 local COUNT = 3 -- seconds before the match starts that the camera has flown down to them
 
 local SpawnService = {}
 
 local spawnCounts: { [Participants.Participant]: number } = {} -- cleared on leave (not weak: Roblox can drop Instance keys early)
 local lastMove: { [Participants.Participant]: number } = {} -- index in Animations.Spawn; cleared on leave
+local coming: { [Participants.Participant]: Vector3 } = {} -- where someone is about to appear, so nobody else does next to it; cleared once they are there
+local planned: { [Participants.Participant]: BasePart } = {} -- where they start a Free-for-All (planStart)
 local lastPlayAt: { [Player]: number } = {} -- cleared on leave
 local loaded: { [Player]: boolean } = {} -- their game has downloaded the saloon (or never said so for Match.LoadWait); cleared on leave
 local leftTeam: { [Player]: string } = {} -- of a match someone walked out of: they can only come back on that side. Until the next match
@@ -154,29 +158,97 @@ function SpawnService.holdMenus(): boolean
 	return true
 end
 
-local function livingEnemyPositions(player: Participants.Participant): { Vector3 }
-	local positions = {}
+-- Where everyone else is, or is about to appear: enemies, and all of them.
+local function others(player: Participants.Participant): ({ Vector3 }, { Vector3 })
+	local enemies, all = {}, {}
 	for _, other in Participants.all() do
-		if Participants.enemies(player, other) then
-			local character = Participants.character(other)
-			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-			if root and humanoid and humanoid.Health > 0 then
-				table.insert(positions, root.Position)
-			end
-		end
+		if other == player or Participants.team(other) == nil then continue end
+		local character = Participants.character(other)
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local position = coming[other] or (if root and humanoid and humanoid.Health > 0 then root.Position else nil)
+		if position == nil then continue end
+		table.insert(all, position)
+		if Participants.enemies(player, other) then table.insert(enemies, position) end
 	end
-	return positions
+	return enemies, all
 end
 
--- A spawn part. In a match: the player's team (or "Any"; every one in Free-for-All), away from living enemies and not one
--- somebody else is about to appear on. In the lobby: any.
+-- How good a spot is: studs to the nearest enemy, at most Match.SpawnFar. One who could see it counts as much closer.
+local function safety(spot: Vector3, enemies: { Vector3 }): number
+	local worst = Match.SpawnFar
+	for _, enemy in enemies do
+		local distance = (enemy - spot).Magnitude
+		if distance * Match.SpawnSeen >= worst then continue end
+		if Navigation.clear(enemy + EYES, spot + EYES) or Navigation.clear(enemy + EYES, spot) then distance *= Match.SpawnSeen end
+		worst = math.min(worst, distance)
+	end
+	return worst
+end
+
+-- Where someone stands on a spawn part, at the height of their HumanoidRootPart.
+local function bodyAt(part: BasePart): Vector3
+	return part.Position + Vector3.yAxis * STAND
+end
+
+-- Free-for-All (RoundService, before everyone is put on the map): spots for all of them together, as far apart and as much out of
+-- each other's sight as the map allows. One by one the last ones would get what is left.
+function SpawnService.planStart()
+	table.clear(planned)
+	local spawns = MapService.matchSpawns()
+	if spawns == nil or Round.mode() ~= "FreeForAll" then return end
+	local people, parts = {}, {}
+	for _, who in Participants.all() do
+		if Participants.team(who) then table.insert(people, who) end
+	end
+	for _, part in spawns:GetChildren() do
+		if part:IsA("BasePart") then table.insert(parts, part) end
+	end
+	if #parts < #people then return end
+	local between: { { number } } = {}
+	for i in parts do between[i] = {} end
+	for i, part in parts do
+		for j = i + 1, #parts do
+			local score = safety(bodyAt(part), { bodyAt(parts[j]) })
+			between[i][j], between[j][i] = score, score
+		end
+	end
+	-- From every spot on: the next one is always the best with those already taken.
+	local plans, best = {}, 0
+	for first in parts do
+		local taken, left, worst = { first }, {}, math.huge
+		for i in parts do left[i] = if i == first then nil else between[first][i] end
+		while #taken < #people do
+			local pick, score = 0, -1
+			for i, value in left do
+				if value > score then pick, score = i, value end
+			end
+			worst = math.min(worst, score)
+			table.insert(taken, pick)
+			left[pick] = nil
+			for i, value in left do left[i] = math.min(value, between[pick][i]) end
+		end
+		table.insert(plans, { taken = taken, worst = worst })
+		best = math.max(best, worst)
+	end
+	random:Shuffle(plans)
+	random:Shuffle(people)
+	for _, plan in plans do
+		if plan.worst < best - PLAN_ANY then continue end
+		for i, who in people do planned[who] = parts[plan.taken[i]] end
+		return
+	end
+end
+
+-- A spawn part. In a match: far from the enemies and out of their sight. Teams start on their own side, later anywhere;
+-- in Free-for-All everywhere. In the lobby: any.
 local function chooseSpawn(player: Participants.Participant, spawns: Instance, inLobby: boolean): BasePart?
+	if Round.waiting() and planned[player] then return planned[player] end
 	local candidates: { BasePart } = {}
-	local any = inLobby or Round.mode() == "FreeForAll"
+	local own = not inLobby and Round.mode() ~= "FreeForAll"
 	for _, part in spawns:GetChildren() do
 		local team = part:GetAttribute("Team")
-		if part:IsA("BasePart") and (any or team == Participants.team(player) or team == "Any") then
+		if part:IsA("BasePart") and (not own or team == Participants.team(player) or team == "Any" and not Round.waiting()) then
 			table.insert(candidates, part)
 		end
 	end
@@ -185,22 +257,22 @@ local function chooseSpawn(player: Participants.Participant, spawns: Instance, i
 		return candidates[random:NextInteger(1, #candidates)]
 	end
 
-	-- Rank by distance to the nearest living enemy, safest first.
-	local enemies = livingEnemyPositions(player)
-	local function safety(part: BasePart): number
-		if os.clock() - ((part:GetAttribute("UsedAt") or -math.huge) :: number) < Match.SpawnReuse then return 0 end
-		local nearest = math.huge
-		for _, position in enemies do
-			nearest = math.min(nearest, (part.Position - position).Magnitude)
+	local enemies, all = others(player)
+	local scores, best = {}, -math.huge
+	for _, part in candidates do
+		local spot = bodyAt(part)
+		local score = safety(spot, enemies)
+		for _, position in all do
+			if (position - spot).Magnitude < Match.SpawnApart then score -= Match.SpawnFar break end
 		end
-		return nearest
+		scores[part] = score
+		best = math.max(best, score)
 	end
-	table.sort(candidates, function(a, b)
-		return safety(a) > safety(b)
-	end)
-	local chosen = candidates[random:NextInteger(1, math.min(SPAWN_CHOICES, #candidates))]
-	chosen:SetAttribute("UsedAt", os.clock())
-	return chosen
+	local good = {}
+	for part, score in scores do
+		if score >= best - Match.SpawnAny then table.insert(good, part) end
+	end
+	return good[random:NextInteger(1, #good)]
 end
 
 -- Seconds from now until the gun flick of someone who comes in: as the camera gets to them.
@@ -225,11 +297,19 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 		warn(`[SpawnService] Can't spawn {player.Name}: missing {if armed then "map" else "lobby"} spawn parts`)
 		return
 	end
+	if armed then coming[player] = bodyAt(spawnPart) end
 	-- A freshly loaded map may not have reached this player yet: stream it in around the spawn first
 	-- so they don't land on nothing. Gives up after Match.SpawnStreamTimeout and spawns anyway.
 	if Workspace.StreamingEnabled and not Participants.isBot(player) then
 		pcall(player.RequestStreamAroundAsync, player, spawnPart.Position, Match.SpawnStreamTimeout)
-		if player.Parent == nil then return end
+		if player.Parent == nil then
+			coming[player] = nil
+			return
+		end
+		-- Someone may have come close meanwhile. The rest of the map is there by now too, so this doesn't wait again.
+		if armed and not Round.waiting() and safety(bodyAt(spawnPart), (others(player))) < Match.SpawnClose then
+			spawnPart = chooseSpawn(player, spawns :: Instance, false) or spawnPart
+		end
 	end
 
 	-- Looked up only now: the saved outfit may have loaded while the map was streaming in.
@@ -298,6 +378,7 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	local old = Participants.character(player)
 	Participants.setCharacter(player, character)
 	character.Parent = Workspace
+	coming[player] = nil
 	if old and old ~= character then
 		old:Destroy()
 	end
@@ -393,7 +474,7 @@ function SpawnService.start()
 		spawnCounts[who] = nil
 		lastMove[who] = nil
 		lastPlayAt[who], leftTeam[who], loaded[who] = nil, nil, nil
-		inMenu[who] = nil
+		inMenu[who], coming[who], planned[who] = nil, nil, nil
 	end)
 	for _, player in Players:GetPlayers() do
 		onPlayer(player)

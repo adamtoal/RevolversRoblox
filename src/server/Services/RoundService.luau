@@ -211,6 +211,7 @@ local function runRound()
 	folder:SetAttribute("Waiting", true)
 	setState("Playing", Match.MapLoadWait + wait + Match.RoundDuration[Round.mode()])
 	streamSpot("FlyTo")
+	SpawnService.planStart()
 	respawnEveryone()
 	while someoneLoading() and now() < giveUp and enoughPlayers() do RunService.Heartbeat:Wait() end
 	table.clear(hasMap)
