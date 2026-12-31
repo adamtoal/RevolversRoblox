@@ -5,9 +5,11 @@
 -- In Free-for-All the top shows your own kills and those of the best other one.
 -- Reads State, Mode, EndsAt, CowboysScore and SheriffsScore on ReplicatedStorage.Round.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
@@ -20,6 +22,7 @@ local MatchBoardController = require(script.Parent:WaitForChild("MatchBoardContr
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
 
 local PHONE_HEIGHT, PHONE_SCALE = 560, 1.2 -- small screens: everything a bit bigger, and the list starts folded
+local SETTINGS_WIDTH = 62 -- pixels: the Settings button in the top bar, with room around it
 local PHONE_LIST_Y = 0.17 -- the list opens below its button there
 -- The list's layout, in pixels of the 1600x900 design.
 local WIDTH, HEIGHT = 232, 640 -- of the List frame everything is placed in
@@ -109,8 +112,15 @@ local function fit()
 	local listSize, scoreSize = list:GetAttribute("DesignSize"), gui.Score:GetAttribute("DesignSize")
 	list.Size = UDim2.fromScale(listSize.X * scale, listSize.Y * scale)
 	gui.Score.Size = UDim2.fromScale(scoreSize.X * scale, scoreSize.Y * scale)
+	-- On a narrow phone it moves right just enough for Settings, which sits next to Roblox's own buttons.
+	local left = (gui.Root.AbsoluteSize.X - gui.Score.AbsoluteSize.X) / 2 + gui.Root.AbsolutePosition.X
+	local shift = if phone then math.max(GuiService.TopbarInset.Min.X + SETTINGS_WIDTH - left, 0) else 0
+	gui.Score.Position = UDim2.new(gui.Score.Position.X.Scale, shift, gui.Score.Position.Y.Scale, gui.Score.Position.Y.Offset)
 	list.Position = UDim2.fromScale(list.Position.X.Scale, if phone then PHONE_LIST_Y else list:GetAttribute("DesignY"))
-	gui.PlayersButton.Visible = phone
+	-- In a match also on tablets, which have no Tab; there it sits left of Leave Match.
+	gui.PlayersButton.Visible = phone or (inRound() and UserInputService.PreferredInput == Enum.PreferredInput.Touch)
+	local place = if not inRound() then "DesignPosition" elseif phone then "MatchPosition" else "TabletPosition"
+	gui.PlayersButton.Position = gui.PlayersButton:GetAttribute(place) or gui.PlayersButton.Position
 	list.Visible = (open or not phone) and not inRound()
 end
 
@@ -127,6 +137,7 @@ function ScoreboardController.start()
 		fit()
 	end)
 	gui.Root:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(fit)
 	fit()
 
 	-- The Loadout menu fills the screen.

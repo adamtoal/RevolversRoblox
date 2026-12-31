@@ -222,7 +222,7 @@ local function runRound()
 	folder:SetAttribute("EndsAt", startsAt + Match.RoundDuration[Round.mode()])
 	for _, who in Participants.all() do
 		local character = Participants.character(who)
-		if character and character:GetAttribute("Armed") then character:SetAttribute("SpawnWait", SpawnService.flickWait()) end
+		if character and character:GetAttribute("Armed") then character:SetAttribute("ShowOffFrom", time() + SpawnService.flickWait()) end
 	end
 	while now() < startsAt and enoughPlayers() do RunService.Heartbeat:Wait() end
 	folder:SetAttribute("Waiting", false)

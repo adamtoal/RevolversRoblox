@@ -334,6 +334,13 @@ Nothing is needed: bots find their own places and routes from the map's `Spawns`
 
 Sounds: `SoundService.Shots` is in the place; `Music` and `Effects` are made at run time.
 
+## Touch controls
+
+`StarterGui.TouchControls` (`Enabled` off; `TouchController` turns it on). `Pad` is laid exactly over Roblox's own jump button, whatever the screen, so the buttons `Shoot` and `Roll` are placed and sized in jump buttons. Each has a `Scale` (UIScale) and an `Icon` (CanvasGroup of frames, dimmed while not ready).
+`Scoreboard.PlayersButton` has a place for the saloon, a match on a phone and a match on a tablet: `DesignPosition`, `MatchPosition`, `TabletPosition`. `StarterGui.ScreenOrientation` is LandscapeSensor.
+
+Menus on phones (`PhoneLayoutController`: Loadout, Cases, LevelRewards, GunMastery, Trade, Party, Settings): attributes `PhonePosition` and `PhoneSize` (UDim2) replace an object's own on a low screen. `Topbar` says what it does when it lies under Roblox's buttons: `Move`, `Shrink` or `Hide`. `Loadout.Templates.Card` also has `PhoneColumns` and `PhoneHeight`.
+
 ## Lighting
 
 `Config/Looks` changes `Lighting` and its children `Atmosphere`, `Bloom`, `ColorCorrection` and `SunRays` by name; keep those names. A map needs its `Bounds` part (centre and size of the map) for its look to come on.

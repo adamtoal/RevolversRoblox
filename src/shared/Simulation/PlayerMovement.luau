@@ -28,7 +28,7 @@ group.Actions = {
 	{ Name = "LookAction", Type = Enum.InputActionType.Direction3D, Scriptable = true },
 	-- True in first person: face LookAction. False in third person: turn toward where you walk.
 	{ Name = "FaceCameraAction", Type = Enum.InputActionType.Bool, Scriptable = true },
-	{ Name = "RollAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl, Enum.KeyCode.ButtonB } },
+	{ Name = "RollAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.LeftControl, Enum.KeyCode.RightControl, Enum.KeyCode.ButtonB }, Scriptable = true }, -- Scriptable: the button on a phone (TouchController)
 	-- Double jump uses Roblox's built-in JumpAction (Space, controller A), so it needs no action here.
 }
 

@@ -163,6 +163,15 @@ local function buildRollKey()
 	PlayerSettings.follow("RollKey", function() showKey() end)
 end
 
+-- With fingers there is no mouse and no roll key: the sensitivity gets that box for itself.
+local function fitTouch()
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local line, key = row("Sensitivity"), row("RollKey")
+	key.Visible = not touch
+	line.Label.Text = if touch then "Look sensitivity" else "Mouse sensitivity"
+	line.Position = if touch then UDim2.fromScale(0, (1 - line.Size.Y.Scale) / 2) else UDim2.fromScale(0, 1 - key.Position.Y.Scale - key.Size.Y.Scale)
+end
+
 local function buildCodes()
 	local box, answer = codes.Plate.Box, codes.Answer
 	local asked = -math.huge
@@ -242,6 +251,8 @@ function SettingsController.start()
 	buildSwitch(row("Trading"), "Trading")
 	buildColors()
 	buildRollKey()
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(fitTouch)
+	fitTouch()
 	buildCodes()
 
 	buttonFx(board.Close, function() setOpen(false) end)

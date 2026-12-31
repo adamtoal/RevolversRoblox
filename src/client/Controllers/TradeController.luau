@@ -289,6 +289,11 @@ function TradeController.start()
 		if now and #now.guns + #now.theirGuns == 0 then say("Add a gun first") else version("Ready")() end
 	end)
 	buttonFx(board.Unready, version("Unready"))
+	local function writeHint()
+		board.Hint.Text = if UserInputService.PreferredInput == Enum.PreferredInput.Touch then "Tap a gun to add it" else "Click a gun to add it"
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(writeHint)
+	writeHint()
 	buttonFx(check.Board.Cancel, version("Unready"))
 	buttonFx(check.Board.Confirm, version("Confirm"))
 	buttonFx(ask.Accept, function() answer(true) end)

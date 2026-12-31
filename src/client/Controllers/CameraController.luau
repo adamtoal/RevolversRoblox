@@ -4,6 +4,7 @@
 --   mouse to turn the camera. On a controller, aim at the screen centre and turn with the right stick.
 --   First person: mouse locked, aim at the screen centre. The real body is hidden and Viewmodel draws a
 --   local copy of the gun arm with damped sway.
+--   On a phone or tablet: aim at the screen centre in both views, a finger turns, two fingers zoom (TouchController), with aim assist.
 -- Sends the aim direction (from the gun's muzzle toward the aim point) to the simulation through
 -- AimAction, the camera's look direction through LookAction, and through FaceCameraAction whether the
 -- character should face it (first person only).
@@ -23,6 +24,8 @@ local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 local Revolver = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Revolver") :: ModuleScript)
 local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
+local Touch = require(Config:WaitForChild("Touch") :: ModuleScript)
+local AimAssist = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("AimAssist") :: ModuleScript) :: any
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel") :: ModuleScript)
 local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local bodyParts = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("BodyParts") :: ModuleScript) :: any
@@ -40,6 +43,9 @@ CameraController.aimOverride = nil :: (() -> Vector3?)?
 
 -- The flight before a match (MatchStartController): gets the normal view and gives the one to show instead, nil when it is over.
 CameraController.film = nil :: ((CFrame) -> (CFrame?, number?))?
+
+-- A finger is down to look around (TouchController).
+CameraController.aiming = false
 
 local yaw = 0
 local pitch = 0
@@ -63,6 +69,8 @@ end
 local zoom = Camera.ZoomDefault -- third-person camera distance
 local turning = false -- right mouse held in third person
 local gamepadLook = Vector2.zero
+local fingerLook = Vector2.zero -- pixels since the last frame
+local pinchedFrom = 0 -- the zoom when two fingers came down
 
 -- The body itself moves every frame, but its animation (the head bobbing) only 60 times a second: that alone is smoothed.
 local HEAD_JUMP = 3 -- studs
@@ -114,6 +122,29 @@ local function onInputChanged(input: InputObject, processed: boolean)
 	end
 end
 
+-- A finger moved this many pixels (TouchController).
+function CameraController.turn(pixels: Vector2)
+	fingerLook += pixels
+end
+
+function CameraController.pinchBegan()
+	pinchedFrom = zoom
+end
+
+-- `spread`: how far apart the fingers are now, 1 = as when they came down. True: it went in or out of first person, start counting again.
+function CameraController.pinch(spread: number): boolean
+	if firstPerson then
+		if spread > Touch.OutOfFirst then return false end
+		wantsFirst, zoom = false, Camera.ZoomMin
+		return true
+	end
+	local wanted = pinchedFrom / spread
+	zoom = math.clamp(wanted, Camera.ZoomMin, Camera.ZoomMax)
+	if wanted > Camera.ZoomMin * Touch.IntoFirst or not inMatch() then return false end
+	wantsFirst = true
+	return true
+end
+
 -- Hide the whole real body in first person (Viewmodel draws the gun arm instead); in shoulder view it fades when the camera gets close.
 local function updateVisibility(character: Model, distance: number)
 	local hidden = if firstPerson then 1 else math.clamp((Camera.FadeFrom - distance) / (Camera.FadeFrom - Camera.FadeTo), 0, 1)
@@ -137,27 +168,38 @@ local function update(deltaTime: number)
 
 	firstPerson = wantsFirst and inMatch() and CameraController.film == nil
 	local gamepad = usingGamepad()
-	local centreAim = firstPerson or gamepad
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local centreAim = firstPerson or gamepad or touch
 
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.FieldOfView = PlayerSettings.get("FieldOfView")
-	if firstPerson then
+	if touch then -- the "mouse" is a finger there, also the one that walks
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	elseif firstPerson then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 	elseif turning then
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
 	else
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
-	UserInputService.MouseIconEnabled = inLobby() and not gamepad and CameraController.film == nil -- in a match the crosshair is the cursor
+	UserInputService.MouseIconEnabled = inLobby() and not gamepad and not touch and CameraController.film == nil -- in a match the crosshair is the cursor
 
 	-- Look input: mouse movement (first person, or right mouse held) plus right stick.
 	local mouseDelta = Vector2.zero
-	if firstPerson or turning then
+	if (firstPerson or turning) and not touch then
 		mouseDelta = UserInputService:GetMouseDelta() * Camera.MouseSensitivity * userSettings.MouseSensitivity * PlayerSettings.get("Sensitivity")
 	end
 	local stick = gamepadLook * Camera.GamepadSpeed * deltaTime
 	yaw -= math.rad(mouseDelta.X + stick.X)
 	pitch = math.clamp(pitch - math.rad(mouseDelta.Y - stick.Y), -math.rad(Camera.PitchLimit), math.rad(Camera.PitchLimit))
+
+	if touch then
+		local turn = -fingerLook * Touch.LookSpeed * PlayerSettings.get("Sensitivity") * math.rad(1)
+		if inMatch() and CameraController.film == nil then turn = AimAssist.turn(camera.CFrame, turn, CameraController.aiming, deltaTime) else AimAssist.stop() end
+		yaw += turn.X
+		pitch = math.clamp(pitch + turn.Y, -math.rad(Camera.PitchLimit), math.rad(Camera.PitchLimit))
+	end
+	fingerLook = Vector2.zero
 
 	local rotation = CFrame.fromOrientation(pitch, yaw, 0)
 	local origin = root.CFrame * smoothHead(CFrame.new(root.CFrame:PointToObjectSpace(head.Position)), deltaTime).Position
@@ -212,6 +254,8 @@ local function update(deltaTime: number)
 		end
 		start = hit.Position + ray.Direction * 0.05
 	end
+	local bent = if touch and inMatch() then AimAssist.bend(ray) else nil
+	if bent then aimPoint = bent end
 	local override = CameraController.aimOverride and CameraController.aimOverride()
 	if override then
 		aimPoint = override

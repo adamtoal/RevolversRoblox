@@ -322,7 +322,7 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	local before = Participants.character(player)
 	local entering = armed and (before == nil or before:GetAttribute("Armed") ~= true) -- from the saloon: they still see the loading screen
 	if armed then
-		if entering then character:SetAttribute("SpawnWait", SpawnService.flickWait()) end
+		character:SetAttribute("ShowOffFrom", time() + (if entering then SpawnService.flickWait() else 0))
 		local last = lastMove[player]
 		local move = random:NextInteger(1, #Animations.Spawn - (if last then 1 else 0))
 		if last and move >= last then move += 1 end

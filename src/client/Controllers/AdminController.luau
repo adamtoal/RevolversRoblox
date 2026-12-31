@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local isAdmin = require(Shared:WaitForChild("Admin") :: ModuleScript)
@@ -19,6 +20,7 @@ local CaseController = require(script.Parent:WaitForChild("CaseController") :: M
 local STAR = "rbxassetid://71979648450119"
 local KEY = Enum.KeyCode.O -- also opens it: in first person the mouse is locked and can't reach the top bar
 local ORDER = 4 -- after Settings and Shop
+local PHONE_HEIGHT = 560
 local SURE_TIME = 3 -- seconds to press again
 local SAID_TIME = 1.2 -- seconds a button shows what it did
 
@@ -35,9 +37,11 @@ function AdminController.start()
 	icon:bindEvent("selected", function() gui.Enabled = true end)
 	icon:bindEvent("deselected", function() gui.Enabled = false end)
 	local round = ReplicatedStorage:WaitForChild("Round")
-	local function label() -- only the star during a match: the score needs the room
+	local function label() -- only the star during a match, on a phone not even that: the score needs the room
 		local state = round:GetAttribute("State")
-		icon:setLabel(if state == "Playing" or state == "Ended" then "" else "Admin")
+		local match = state == "Playing" or state == "Ended"
+		icon:setLabel(if match then "" else "Admin")
+		icon:setEnabled(not match or (Workspace.CurrentCamera :: Camera).ViewportSize.Y >= PHONE_HEIGHT)
 	end
 	round:GetAttributeChangedSignal("State"):Connect(label)
 	label()

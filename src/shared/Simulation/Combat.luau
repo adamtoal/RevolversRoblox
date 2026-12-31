@@ -17,7 +17,8 @@ local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
 local group = {}
 
 group.Actions = {
-	{ Name = "FireAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 } },
+	-- Scriptable: on a phone letting go of the button fires (TouchController).
+	{ Name = "FireAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.MouseLeftButton, Enum.KeyCode.ButtonR2 }, Scriptable = true },
 	{ Name = "InspectAction", Type = Enum.InputActionType.Bool, Keys = { Enum.KeyCode.F, Enum.KeyCode.ButtonX } },
 }
 
@@ -75,9 +76,10 @@ local function simulateShowOff(character: Instance, humanoid: Humanoid, root: Ba
 	local rolling = now < (root:GetAttribute("AbilityEndsAt") or 0)
 	local endsAt = root:GetAttribute("ShowOffEnds")
 	if endsAt == nil then
-		if Round.loading() then return end -- SpawnWait comes with the start time
+		if Round.loading() then return end -- ShowOffFrom comes with the start time
 		local spawnMove = Animations.Spawn[character:GetAttribute("SpawnMove")]
-		endsAt = if spawnMove then now + Animations.SpawnLead + (character:GetAttribute("SpawnWait") or 0) + spawnMove.Length else now
+		-- From a time the server set, never from `now`: a phone can lose ShowOffEnds again and again, and then the move would never get past its first frame.
+		endsAt = if spawnMove then (character:GetAttribute("ShowOffFrom") or now) + Animations.SpawnLead + spawnMove.Length else now
 	end
 
 	-- Pressed right after a shot, it waits for the recoil to finish.

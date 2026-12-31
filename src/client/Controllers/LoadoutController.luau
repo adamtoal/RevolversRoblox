@@ -63,6 +63,8 @@ local TABS: { [string]: any } = {
 	Eliminations = { fit = Vector2.new(11, 8), view = Vector2.new(0.1, -0.2), pitch = NumberRange.new(-0.7, -0.12), floor = 26 },
 }
 
+local PHONE_HEIGHT = 560
+
 local LoadoutController = {}
 LoadoutController.openMastery = function(_gun: string) end -- the charms of a gun; set by MasteryController
 LoadoutController.picture = nil :: any -- further down
@@ -474,8 +476,11 @@ local function layout()
 	local row = canvas.Row :: ScrollingFrame
 	local template = gui.Templates.Card
 	local gap, edge = template:GetAttribute("Gap") :: Vector2, template:GetAttribute("Edge") :: Vector2 -- edge: room for the selected card's outline
-	local columns, height = template:GetAttribute("Columns") :: number, template:GetAttribute("Height") :: number
+	local size = if gui.AbsoluteSize.Y < PHONE_HEIGHT then "Phone" else "" -- fewer and bigger ones, like PhoneLayoutController
+	local columns, height = template:GetAttribute(size .. "Columns") :: number, template:GetAttribute(size .. "Height") :: number
 	local width = (1 - 2 * edge.X - (template:GetAttribute("Bar") :: number) - (columns - 1) * gap.X) / columns
+
+	row.ScrollBarThickness = math.min(8, row.AbsoluteSize.X * template:GetAttribute("Bar") :: number) -- never over the cards
 
 	local list, have = {}, 0
 	for _, item in shown do
