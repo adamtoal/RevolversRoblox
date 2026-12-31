@@ -228,6 +228,7 @@ To edit it in Studio, move it to Workspace and put it back afterwards. Every ind
 ## Lobby: `Workspace.Lobby`
 Built by adamtoal from Blender models. The inside of a saloon: one closed room with a bar, stage and balcony, centred on (0, 0, 2400), far from the maps.
 - `Geometry`: the models have no collision and ignore raycasts; the invisible Parts in `Geometry.Collision` do both.
+- `Workspace.SaloonTown`: the town outside the entrance, about 750 plain parts without collision, only the sides you can see. Kept out of `Lobby`: bots work out their ways over the size of that model. Door and town come from `Assets/town_concepts.py` (`Row export open`, and `shut` for the frame with loose doors), models 138823220798424 (wallpaper) and 104636604227390 (`Entrance`, `DoorLeft`, `DoorRight`; the hinges are at x -4.45 and 4.45, z 2423.35).
 - `Spawns`: 10 invisible Parts with `Team` = `Any`. Keep that name; MapService looks for `Workspace.Lobby.Spawns`.
 - `Geometry`: everything else.
 
