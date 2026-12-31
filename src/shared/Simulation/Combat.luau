@@ -75,6 +75,7 @@ local function simulateShowOff(character: Instance, humanoid: Humanoid, root: Ba
 	local rolling = now < (root:GetAttribute("AbilityEndsAt") or 0)
 	local endsAt = root:GetAttribute("ShowOffEnds")
 	if endsAt == nil then
+		if Round.loading() then return end -- SpawnWait comes with the start time
 		local spawnMove = Animations.Spawn[character:GetAttribute("SpawnMove")]
 		endsAt = if spawnMove then now + Animations.SpawnLead + (character:GetAttribute("SpawnWait") or 0) + spawnMove.Length else now
 	end

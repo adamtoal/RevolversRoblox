@@ -123,6 +123,11 @@ function SpawnService.fillTeams()
 	evenTeams(players)
 end
 
+-- Still on the first loading screen.
+function SpawnService.isJoining(player: Player): boolean
+	return not loaded[player]
+end
+
 -- A new vote (RoundService): everyone is in the next match again.
 function SpawnService.clearSittingOut()
 	for _, player in Players:GetPlayers() do player:SetAttribute("SittingOut", nil) end
@@ -198,6 +203,11 @@ local function chooseSpawn(player: Participants.Participant, spawns: Instance, i
 	return chosen
 end
 
+-- Seconds from now until the gun flick of someone who comes in: as the camera gets to them.
+function SpawnService.flickWait(): number
+	return math.max(Match.EnterTime, Round.startsIn() - COUNT)
+end
+
 -- Spawns (or respawns) the player: at the map's spawns with a revolver while they are in a match,
 -- otherwise in the lobby without one. The `Armed` attribute tells RevolverService which.
 -- `standing`: the lobby character to replace where it stands (another outfit).
@@ -230,10 +240,9 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	character:SetAttribute("Side", side)
 	-- How they show off the gun as they appear (Config/Animations.Spawn): any but their last one.
 	local before = Participants.character(player)
-	local startsIn = Round.startsIn()
 	local entering = armed and (before == nil or before:GetAttribute("Armed") ~= true) -- from the saloon: they still see the loading screen
 	if armed then
-		if entering then character:SetAttribute("SpawnWait", math.max(Match.EnterTime, startsIn - COUNT)) end -- as the camera gets to them
+		if entering then character:SetAttribute("SpawnWait", SpawnService.flickWait()) end
 		local last = lastMove[player]
 		local move = random:NextInteger(1, #Animations.Spawn - (if last then 1 else 0))
 		if last and move >= last then move += 1 end
@@ -259,11 +268,14 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	-- Only in a match: nobody can shoot in the lobby.
 	if armed then
 		-- Not during the countdown: nobody can shoot then, and it would cover them.
-		task.delay(math.max(startsIn - 0.1, 0), function()
+		task.spawn(function()
+			local counting = Round.waiting()
+			while Round.loading() do task.wait() end
+			task.wait(math.max(Round.startsIn() - 0.1, 0))
 			if character.Parent == nil then return end
 			local shield = Instance.new("ForceField")
 			shield.Parent = character
-			task.wait(Match.SpawnProtection + (if entering and startsIn == 0 then Match.EnterTime else 0))
+			task.wait(Match.SpawnProtection + (if entering and not counting then Match.EnterTime else 0))
 			shield:Destroy()
 		end)
 	end
@@ -368,7 +380,11 @@ function SpawnService.start()
 	-- than on the server: every step was corrected and worked out again, up to 400 a second (2026-12-29).
 	PhysicsService:RegisterCollisionGroup(Participants.BODIES)
 	PhysicsService:CollisionGroupSetCollidable(Participants.BODIES, Participants.BODIES, false)
-	Remotes.get("Loaded").OnServerEvent:Connect(function(player: Player) loaded[player] = true end)
+	Remotes.get("Loaded").OnServerEvent:Connect(function(player: Player)
+		if loaded[player] then return end
+		loaded[player] = true
+		if Round.loading() and player.Team == nil and player.Character then SpawnService.enter(player) end -- the match waited for them
+	end)
 	Remotes.get("Play").OnServerEvent:Connect(onPlay)
 	Remotes.get("InMenu").OnServerEvent:Connect(onInMenu)
 	Remotes.get("LeaveMatch").OnServerEvent:Connect(onLeave)

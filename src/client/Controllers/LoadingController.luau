@@ -1,6 +1,6 @@
 --!strict
 -- Loading screens in and out of a match (UI: adamtoal): the map while everyone is put on it, the saloon on the way back.
--- They only cover what happens anyway and open as soon as you are there. The screen itself: ReplicatedFirst.First.LoadingScreen.
+-- They only cover what happens anyway and open as soon as you are there; before a match, as soon as everyone is (RoundService). The screen itself: ReplicatedFirst.First.LoadingScreen.
 -- A map's big picture is the attribute Loading on Assets.MapCards.<MapName> (without one: Icon).
 
 local Players = game:GetService("Players")
@@ -12,12 +12,15 @@ local First = ReplicatedFirst:WaitForChild("First")
 local Config = require(First:WaitForChild("Config") :: ModuleScript) :: any
 local Downloads = require(First:WaitForChild("Downloads") :: ModuleScript) :: any
 local LoadingScreen = require(First:WaitForChild("LoadingScreen") :: ModuleScript) :: any
+local Match = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 
 local GROUND = 30 -- studs under you the map has to be there
+local STEADY = 0.5 -- seconds it has to be there without the game freezing, which it does on a slow PC as the map arrives
+local FREEZE = 0.25 -- seconds; a longer frame counts as one
 
 local LoadingController = {}
 
@@ -44,11 +47,21 @@ end
 local function toMatch(map: string)
 	local all = cards()
 	local card = all and all:FindFirstChild(map)
+	local since, last, told = os.clock(), os.clock(), false
 	LoadingScreen.cover("Match", {
 		mode = Round.mode(),
 		name = card and card:GetAttribute("DisplayName") or map,
 		picture = card and (card:GetAttribute("Loading") or card:GetAttribute("Icon")),
-	}, function() return armed() and onGround() end)
+	}, function()
+		local now = os.clock()
+		if now - last > FREEZE or not (armed() and onGround()) then since = now end
+		last = now
+		if not told and not Round.waiting() then return armed() and onGround() end -- the match is already going
+		if now - since < STEADY and not told then return false end
+		if not told then Remotes.get("MapReady"):FireServer() end
+		told = true
+		return not Round.loading() and Round.startsIn() <= Match.EnterTime + Match.IntroTime
+	end)
 end
 
 local function toLobby()

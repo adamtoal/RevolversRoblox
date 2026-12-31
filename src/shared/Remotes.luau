@@ -13,6 +13,7 @@ local NAMES: { string } = {
 	"HitDebugReport", -- client -> server, developer-only diagnostics (Config/HitDebug): (kind, data). Never affects outcomes.
 	"HitDebugLog", -- server -> one client, developer-only: (line) a diagnostics line to print in the tester's own Output.
 	"Loaded", -- client -> server: () the saloon is there, once after joining. Only then a player is put in a match (SpawnService).
+	"MapReady", -- client -> server: () the map is there and you stand on it. The match starts for everyone once all have said so (RoundService).
 	"Play", -- client -> server: () join the match that is running, for someone who joined the game during it, or was in a menu when it started. Checked by SpawnService, answered through player.Team.
 	"LeaveMatch", -- client -> server: () back to the saloon in the middle of a match. Checked by SpawnService, answered through player.Team.
 	"InMenu", -- client -> server: (open) you opened a menu, or closed the last one (MenuController). A match doesn't pull you out of it (SpawnService).

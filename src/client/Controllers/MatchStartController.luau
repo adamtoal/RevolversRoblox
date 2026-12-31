@@ -190,11 +190,11 @@ end
 local function run()
 	if running then return end
 	running = true
+	while Round.waiting() and (armed() == nil or Round.loading()) do RunService.Heartbeat:Wait() end
 	local startsAt = round:GetAttribute("StartsAt") :: number
 	local function clock(): number
 		return Workspace:GetServerTimeNow() - startsAt + Match.IntroTime
 	end
-	while Round.waiting() and armed() == nil do RunService.Heartbeat:Wait() end
 	local root = armed()
 	if root and Round.waiting() then
 		CameraController.face(root.CFrame.LookVector)

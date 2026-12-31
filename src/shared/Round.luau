@@ -4,6 +4,7 @@
 --   State: "Lobby" | "Countdown" | "Playing" | "Ended"
 --   EndsAt: Workspace:GetServerTimeNow() when the current state ends (0 = no timer)
 --   Waiting: true from the start of Playing until StartsAt (server time): the countdown on the map, everyone stands still
+--   StartsAt: 0 while the match still waits for everyone to have the map
 --   CowboysScore, SheriffsScore: kills this round
 --   Mode: "TeamDeathmatch" | "FreeForAll", of the match being played (or the last one)
 --   Winner: once the round has ended the team name, in Free-for-All the winner's Participants.id, or "Draw"; "" otherwise
@@ -51,7 +52,13 @@ function Round.waiting(): boolean
 	return folder ~= nil and folder:GetAttribute("Waiting") == true and Round.state() == "Playing"
 end
 
--- Seconds until the match begins; 0 once it has.
+-- Everyone is being put on the map, and when the match begins isn't known yet: the loading screens stay closed.
+function Round.loading(): boolean
+	local folder = Round.folder()
+	return folder ~= nil and Round.waiting() and folder:GetAttribute("StartsAt") == 0
+end
+
+-- Seconds until the match begins; 0 once it has, and while that isn't known yet.
 function Round.startsIn(): number
 	local folder = Round.folder()
 	return if folder and Round.waiting() then math.max((folder:GetAttribute("StartsAt") :: number) - Workspace:GetServerTimeNow(), 0) else 0

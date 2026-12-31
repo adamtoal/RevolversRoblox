@@ -6,6 +6,7 @@
 --     Match.LobbyMinPlayers are on teams, which are evened out.
 --   Countdown: Match.Countdown seconds in the lobby with the map vote (MapService) open; then the winning
 --     map loads, and everyone with a team respawns at their team's spawns there with a revolver.
+--     The match waits until all of them have the map (MapReady) and nobody is still joining, at most Match.MapLoadWait, so it starts for everyone at once.
 --     They stand still for Match.IntroTime first (Waiting), while the camera shows the map and it counts down.
 --   Playing: each elimination is one point for the killer's team (addKill, from ShotService).
 --     Ends at once when a team, or in Free-for-All someone, reaches Match.ScoreCap (they win), or after
@@ -21,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Match = require(Shared:WaitForChild("Config"):WaitForChild("Match") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
+local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local SpawnService = require(script.Parent:WaitForChild("SpawnService") :: ModuleScript)
@@ -31,6 +33,7 @@ local TEAM_NAMES = { "Cowboys", "Sheriffs" }
 local RoundService = {}
 
 local folder: Folder
+local hasMap: { [Player]: boolean } = {} -- only while the match waits for everyone to have the map
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -160,6 +163,14 @@ local function respawnEveryone()
 	end
 end
 
+-- Someone in the match doesn't have the map yet, or someone is still joining the game: they are put in the match too.
+local function someoneLoading(): boolean
+	for _, player in Players:GetPlayers() do
+		if SpawnService.isJoining(player) or player.Team and not hasMap[player] then return true end
+	end
+	return false
+end
+
 local function runRound()
 	if folder:GetAttribute("State") ~= "Lobby" then
 		setState("Lobby")
@@ -192,14 +203,26 @@ local function runRound()
 		resetStats(who)
 	end
 	folder:SetAttribute("Winner", "")
+	table.clear(hasMap)
 	MapService.loadWinner()
-	local wait = Match.EnterTime + Match.IntroTime
-	local startsAt = now() + wait
-	folder:SetAttribute("StartsAt", startsAt)
+	local giveUp = now() + Match.MapLoadWait
+	local wait = Match.OpenLead + Match.EnterTime + Match.IntroTime
+	folder:SetAttribute("StartsAt", 0)
 	folder:SetAttribute("Waiting", true)
-	setState("Playing", wait + Match.RoundDuration[Round.mode()])
+	setState("Playing", Match.MapLoadWait + wait + Match.RoundDuration[Round.mode()])
 	streamSpot("FlyTo")
 	respawnEveryone()
+	while someoneLoading() and now() < giveUp and enoughPlayers() do RunService.Heartbeat:Wait() end
+	table.clear(hasMap)
+
+	-- Everyone has the map: one start time for all of them.
+	local startsAt = now() + wait
+	folder:SetAttribute("StartsAt", startsAt)
+	folder:SetAttribute("EndsAt", startsAt + Match.RoundDuration[Round.mode()])
+	for _, who in Participants.all() do
+		local character = Participants.character(who)
+		if character and character:GetAttribute("Armed") then character:SetAttribute("SpawnWait", SpawnService.flickWait()) end
+	end
 	while now() < startsAt and enoughPlayers() do RunService.Heartbeat:Wait() end
 	folder:SetAttribute("Waiting", false)
 	waitState(function()
@@ -253,6 +276,9 @@ function RoundService.start()
 	newFolder:SetAttribute("EndsAt", 0)
 	newFolder.Parent = ReplicatedStorage
 	folder = newFolder
+	Remotes.get("MapReady").OnServerEvent:Connect(function(player: Player)
+		if Round.loading() then hasMap[player] = true end
+	end)
 
 	Participants.onAdded(function(who)
 		resetStats(who)
