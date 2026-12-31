@@ -81,10 +81,13 @@ return table.freeze({
 			layer(9120793505, 0.14, 0.5, 0.776, 1, 0, 0.85), layer(9120793505, 0.14, 0.5, 0.776, 0.8, 0.13, 0.75),
 		} } },
 
+		-- The killstreak poster: paper slides in, then an office stamp as the medal lands (Config/StreakPoster.Stamp).
+		Streak = { Loud = 0.099, Vary = 0.03, Gap = 0, Takes = { { layer(9125723208, 0.4, 0.8, 0.319, 0.7), layer(9114026047, 0, 0.5, 0.252, 1, 0.56, 0.95) } } },
+
 		-- The winner screen: short western tunes, over before it closes. The long Gap: it opens again after a look in the Loadout.
-		RoundWin = { Loud = 0.1, Vary = 0, Gap = 20, Takes = one(1842190166, 1.4, 8, 0.86) },
-		RoundLoss = { Loud = 0.1, Vary = 0, Gap = 20, Takes = one(1842188456, 0, 6.5, 0.879) },
-		RoundDraw = { Loud = 0.1, Vary = 0, Gap = 20, Takes = one(1842188393, 0, 6.5, 0.806) },
+		RoundWin = { Loud = 0.085, Vary = 0, Gap = 20, Takes = one(1842190166, 1.4, 8, 0.86) },
+		RoundLoss = { Loud = 0.085, Vary = 0, Gap = 20, Takes = one(1842188456, 0, 6.5, 0.879) },
+		RoundDraw = { Loud = 0.085, Vary = 0, Gap = 20, Takes = one(1842188393, 0, 6.5, 0.806) },
 		-- What the match paid, counting up under the board (Ui/RoundRewards).
 		XP = { Loud = 0.03, Vary = 0, Gap = 0.1, Takes = one(9117848644, 0.08, 0.35, 0.681) }, -- a soft pop for each line
 		LevelUp = { Loud = 0.06, Vary = 0, Gap = 0.5, Takes = { { -- the plucked string runs up and ends on a chord

@@ -254,6 +254,9 @@ Hand-built. `AdminService` puts a copy in the owner's PlayerGui; it never goes t
 ## Death camera
 `DeathCameraController` finds your falling body by the attribute `DeathOf` (UserId), which `DeathEffects.play` puts on the copy it animates. Nothing to call.
 
+## Killstreak poster: `StarterGui.StreakPoster`
+Driven by `StreakPosterController`, for everyone in the match. `Poster` (its position is where it stops): `PaperLeft` and `PaperRight` (two parts of one picture, the right one squeezed less wide), `Photo` (CanvasGroup with `Picture`, filled by `Ui/Portrait`), `PlayerName`, `Number`, `Word` (attributes `AfterOneDigit`, `AfterTwoDigits`: where it starts), `Medal` with a `UIScale`. The texts need a `UIGradient`. Times and colours: `Config/StreakPoster`. Picture: `Assets/poster_streak.py` (on adamtoal's PC).
+
 ## Medals: `StarterGui.Medals`
 Built by adamtoal, driven by `MedalController`. `Row` sits under the score (its height on screen: `Templates` attribute `RowY`), `Templates.Medal` is cloned for each medal: `Picture` (`UIScale`, `UIGradient` for the shine), `Ring`, `Sparks.Spark`, `Title` (`Label`, `Shadow`, `UIScale`). Keep the template invisible: things in a folder of a ScreenGui are drawn.
 Names, pictures and all numbers are in `Config/Medals`, the rules in `Shared/Medals`; the server hands them out (`MedalService`, remote `Medals`, only to the killer).
