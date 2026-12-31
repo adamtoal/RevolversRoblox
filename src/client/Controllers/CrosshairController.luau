@@ -18,6 +18,7 @@ local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 local Movement = require(Config:WaitForChild("Movement") :: ModuleScript)
 local Settings = require(Config:WaitForChild("Settings") :: ModuleScript) :: any
 local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
+local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
 
 local CrosshairController = {}
@@ -145,7 +146,7 @@ function CrosshairController.start()
 	RunService:BindToRenderStep("RevolverCrosshair", Enum.RenderPriority.Camera.Value + 2, function()
 		local p = CameraController.aimScreenPosition
 		root.Position = UDim2.fromOffset(p.X, p.Y)
-		root.Visible = CameraController.film == nil
+		root.Visible = CameraController.film == nil and not inLobby() -- the lobby has the normal mouse
 
 		-- Kick: full extra gap right after a shot, easing back to normal over CrosshairKickRecover.
 		local t = math.clamp((os.clock() - kickedAt) / Camera.CrosshairKickRecover, 0, 1)

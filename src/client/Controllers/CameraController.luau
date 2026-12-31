@@ -24,6 +24,7 @@ local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 local Revolver = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Revolver") :: ModuleScript)
 local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel") :: ModuleScript)
+local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local bodyParts = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("BodyParts") :: ModuleScript) :: any
 local newSmoother = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("StepSmoother") :: ModuleScript) :: any
 
@@ -147,7 +148,7 @@ local function update(deltaTime: number)
 	else
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	end
-	UserInputService.MouseIconEnabled = false -- the crosshair dot is the cursor
+	UserInputService.MouseIconEnabled = inLobby() and not gamepad and CameraController.film == nil -- in a match the crosshair is the cursor
 
 	-- Look input: mouse movement (first person, or right mouse held) plus right stick.
 	local mouseDelta = Vector2.zero
