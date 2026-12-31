@@ -32,7 +32,7 @@ local function loadSaloon()
 	for _, thing in seen do
 		for _, part in if thing then thing:GetDescendants() else {} do
 			-- Only what you can see: the sounds and animations would add half a second.
-			if part:IsA("MeshPart") or part:IsA("Decal") or part:IsA("ImageLabel") or part:IsA("ImageButton") then table.insert(first, part) end
+			if part:IsA("MeshPart") or part:IsA("Decal") or part:IsA("Clothing") or part:IsA("ImageLabel") or part:IsA("ImageButton") then table.insert(first, part) end
 		end
 	end
 	ContentProvider:PreloadAsync(first)

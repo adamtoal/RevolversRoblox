@@ -2,6 +2,7 @@
 -- Draws someone's whole character, standing and breathing, in a ViewportFrame; or, for small pictures, from the shoulders up,
 -- still (standing around, they look away). There `view` is a CanvasGroup holding the ViewportFrame `Picture`: only that cuts the shoulders off along round corners. The hat always fits.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -28,8 +29,10 @@ return function(view: any, who: Participants.Participant, small: boolean?)
 	local low, high = Vector3.one * math.huge, Vector3.one * -math.huge
 	copy:PivotTo(CFrame.identity)
 	local from = if small then (copy :: any).Head.Position.Y - NECK else -math.huge
+	local seen: { Instance } = {} -- what has to be downloaded to see it
 	for _, d in copy:GetDescendants() do
-		if d:IsA("LuaSourceContainer") then
+		if d:IsA("MeshPart") or d:IsA("Clothing") or d:IsA("Decal") then table.insert(seen, d) end
+		if d:IsA("LuaSourceContainer") or d:IsA("BaseWrap") then -- wraps: only for layered clothing, and slow to work out
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			d.Anchored = d.Name == "HumanoidRootPart"
@@ -60,4 +63,12 @@ return function(view: any, who: Participants.Participant, small: boolean?)
 	camera.CFrame = CFrame.lookAt(middle + FROM * (need / 2 / math.tan(math.rad(FIELD_OF_VIEW / 2)) + size.Z / 2), middle)
 	camera.Parent = view
 	view.CurrentCamera = camera
+	-- Ahead of the long line of First/Downloads, and drawn afresh once it is all there, so it never stays empty.
+	task.spawn(function()
+		ContentProvider:PreloadAsync(seen)
+		if small and world.Parent == view then
+			world.Parent = nil
+			world.Parent = view
+		end
+	end)
 end
