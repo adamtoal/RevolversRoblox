@@ -13,6 +13,7 @@ local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Auras = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Auras") :: ModuleScript) :: any
 local AuraController = require(script.Parent:WaitForChild("AuraController") :: ModuleScript) :: any
+local GhostController = require(script.Parent:WaitForChild("GhostController") :: ModuleScript) :: any
 
 type Look = { Color: Color3, Show: number, Depth: Enum.HighlightDepthMode } -- Show: how solid the line is
 local MATE: Look = { Color = Color3.fromRGB(77, 176, 255), Show = 0.9, Depth = Enum.HighlightDepthMode.AlwaysOnTop }
@@ -26,7 +27,7 @@ local TeamOutlineController = {}
 local function lookOf(who: Participants.Participant, character: Model): Look?
 	local own = Players.LocalPlayer
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if who == own or own.Team == nil or Participants.team(who) == nil or Round.state() == "Ended"
+	if who == own or own.Team == nil or GhostController.has(character) or Participants.team(who) == nil or Round.state() == "Ended"
 		or character.Parent == nil or character:GetAttribute("Armed") ~= true or humanoid == nil or humanoid.Health <= 0 then return nil end
 	if not Participants.enemies(own, who) then return MATE end
 	return if AuraController.level(who:GetAttribute("Streak") or 0) == 0 then ENEMY else nil

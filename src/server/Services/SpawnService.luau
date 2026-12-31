@@ -344,7 +344,7 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	character:PivotTo(if standing then standing:GetPivot() else target * root.CFrame:ToObjectSpace(character:GetPivot()))
 
 	-- Spawn protection: shots can't eliminate a player with a ForceField (ShotService checks for it).
-	-- It ends only when the timer runs out, not on moving or shooting. Roblox's default bubble shows it.
+	-- It ends when the timer runs out or with their first shot (ShotService), not on moving. GhostController draws it.
 	-- Only in a match: nobody can shoot in the lobby.
 	if armed then
 		-- Not during the countdown: nobody can shoot then, and it would cover them.
@@ -353,9 +353,12 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 			while Round.loading() do task.wait() end
 			task.wait(math.max(Round.startsIn() - 0.1, 0))
 			if character.Parent == nil then return end
+			local lasts = Match.SpawnProtection + (if entering and not counting then Match.EnterTime else 0)
 			local shield = Instance.new("ForceField")
+			shield.Visible = false
+			shield:SetAttribute("Until", Workspace:GetServerTimeNow() + lasts)
 			shield.Parent = character
-			task.wait(Match.SpawnProtection + (if entering and not counting then Match.EnterTime else 0))
+			task.wait(lasts)
 			shield:Destroy()
 		end)
 	end

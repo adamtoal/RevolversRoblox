@@ -232,6 +232,8 @@ end
 
 -- A new ShotCount on a root: note the shot, then decide it now (report already here) or once it comes.
 local function onShot(player: Participants.Participant, character: Model, root: BasePart, count: number)
+	local shield = character:FindFirstChildOfClass("ForceField")
+	if shield then shield:Destroy() end -- whoever shoots gives up their spawn protection
 	local direction = root:GetAttribute("ShotDirection")
 	if not Validate.direction(direction) then return end
 	local muzzle = Revolver.origin(character)

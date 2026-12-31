@@ -31,5 +31,5 @@ return table.freeze({
 	MapLoadWait = 6, -- seconds at most a match waits for the slowest device to have the map, and for someone still joining the game, so it starts for everyone at once. Less than GiveUp of the loading screen (ReplicatedFirst.First.Config)
 	OpenLead = 0.25, -- seconds the start time is sent ahead, so it has reached everyone when the loading screens open
 	IntroTime = 7, -- seconds everyone stands still while the camera flies over the map and it counts down (Config/MatchStart). Not part of RoundDuration
-	SpawnProtection = 2, -- seconds; ends only when the timer runs out, not on movement
+	SpawnProtection = 2, -- seconds; ends sooner with the player's first shot, not on movement
 })
