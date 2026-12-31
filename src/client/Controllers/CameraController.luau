@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Camera = require(Config:WaitForChild("Camera") :: ModuleScript)
 local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
+local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Revolver = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Revolver") :: ModuleScript)
 local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
 local Touch = require(Config:WaitForChild("Touch") :: ModuleScript)
@@ -78,6 +79,8 @@ local smoothHead: (CFrame, number) -> CFrame = newSmoother(HEAD_JUMP)
 
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
+local wallParams = RaycastParams.new() -- what pushes the camera in: walls, not somebody who walks past
+wallParams.CollisionGroup = Participants.BODIES -- this group doesn't touch other bodies
 
 local function usingGamepad(): boolean
 	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
@@ -211,7 +214,7 @@ local function update(deltaTime: number)
 		-- Raycast from the head to the shoulder position so the camera never ends up behind a wall.
 		local offset = Vector3.new(Camera.ShoulderOffset.X, Camera.ShoulderOffset.Y, zoom)
 		local wanted = (CFrame.new(origin) * rotation * CFrame.new(offset)).Position
-		local hit = Workspace:Raycast(origin, wanted - origin, rayParams)
+		local hit = Workspace:Raycast(origin, wanted - origin, wallParams)
 		local position = if hit then hit.Position + (origin - wanted).Unit * Camera.WallPadding else wanted
 		cameraCFrame = CFrame.new(position) * rotation
 	end
