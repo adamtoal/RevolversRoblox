@@ -6,6 +6,7 @@
 local FIELD_OF_VIEW = 11 -- small, so figures at the sides aren't seen from the side
 local CARD_VIEW = 24 -- the field of view the acts were made for
 local MARGIN = 0.012 -- of the page's height, above and below the cards, for cards that are still arriving
+local LEAP, LEAP_UP, LEAP_OUT = 0.13, 0.03, 0.1 -- how much bigger and higher a figure gets when it leaps out of its card, and how far over the edge it may be
 local AWAY = CFrame.new(0, -500, 0)
 
 local FOCAL = 0.5 / math.tan(math.rad(FIELD_OF_VIEW / 2))
@@ -54,16 +55,17 @@ function ShopStage.split(card: any): any
 	return front
 end
 
--- eye: the card's own camera. high: studs that fit in its picture from top to bottom.
-function ShopStage.spot(stage: Stage, film: GuiObject, eye: CFrame, high: number): Spot
+-- eye: the card's own camera. high: studs that fit in its picture from top to bottom. leap: 0, or up to 1 out of its card.
+function ShopStage.spot(stage: Stage, film: GuiObject, eye: CFrame, high: number, leap: number): Spot
 	local all, size = stage.frame.AbsoluteSize, film.AbsoluteSize
 	local focal = FOCAL * math.max(all.Y, 1)
-	local middle = film.AbsolutePosition + size / 2 - stage.frame.AbsolutePosition - all / 2
-	local away = focal * high / math.max(size.Y, 1)
+	local middle = film.AbsolutePosition + size / 2 - stage.frame.AbsolutePosition - all / 2 - Vector2.new(0, size.Y * LEAP_UP * leap)
+	local more = size * LEAP_OUT * leap
+	local away = focal * high / math.max(size.Y, 1) / (1 + LEAP * leap)
 	local distance = high / 2 / math.tan(math.rad(CARD_VIEW / 2))
 	return {
 		move = CFrame.new(middle.X * away / focal, -middle.Y * away / focal, distance - away) * eye:Inverse(),
-		focal = focal, left = middle.X - size.X / 2, right = middle.X + size.X / 2, top = middle.Y - size.Y * 0.46, bottom = middle.Y + size.Y / 2,
+		focal = focal, left = middle.X - size.X / 2 - more.X, right = middle.X + size.X / 2 + more.X, top = middle.Y - size.Y * 0.46 - more.Y, bottom = middle.Y + size.Y / 2,
 	}
 end
 

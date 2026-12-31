@@ -11,7 +11,7 @@ local Juice = require(script.Parent:WaitForChild("Juice") :: ModuleScript) :: an
 local INFO = TweenInfo.new(0.08)
 local STYLES = { "Jelly", "Heavy", "Spark" }
 
-return function(button: any, onActivated: () -> ())
+return function(button: any, onActivated: () -> ()): (number) -> ()
 	local top, shade = button.Top :: Frame, button.Top.Shade :: Frame
 	local spring, style = Juice.spring(top), "Jelly"
 	local over = false
@@ -49,4 +49,9 @@ return function(button: any, onActivated: () -> ())
 		onActivated()
 		take()
 	end)
+	return function(hard: number) -- wobbles by itself
+		if over then return end
+		spring.fv += hard
+		Juice.wake(spring)
+	end
 end

@@ -1,10 +1,10 @@
 --!strict
--- Sells what costs Robux (cases, bundles, packs, Stars, deaths, outfits) and the deaths and outfits that cost Stars (all shop code: adamtoal). Cases for Stars: CaseService.
+-- Sells what costs Robux (cases, packs, Stars, deaths, outfits) and the deaths and outfits that cost Stars (all shop code: adamtoal). Cases for Stars: CaseService.
 --   BuyItem(id) -> takes the Stars, or opens Roblox's own purchase window. Answered with Bought(id, problem?, test?).
 -- What was bought is only given in `receive`, when Roblox says it was paid, also if that was in another server or outside the
 --   game. The receipt is written into the player's data in the same step as what it gives and both are saved BEFORE Roblox is told
 --   it is done, so nothing is given twice or lost.
--- Cases for Robux are paid random items, and so is a case for Stars that were bought: neither cases, bundles nor Stars are sold to a
+-- Cases for Robux are paid random items, and so is a case for Stars that were bought: neither cases nor Stars are sold to a
 --   player whose country restricts them (attribute PaidRandom). They still get every case for Stars they earned. Whoever ever bought
 --   Stars (data.paidStars) gets no case for Stars while that attribute is off (CaseService).
 -- An item without a product yet (Config: Product = 0) can't be bought in the real game. In Studio it is given for free, through the same code.
@@ -88,7 +88,7 @@ end
 
 local function onBuyItem(player: Player, id: unknown)
 	local item = if type(id) == "string" then Products.items[id] else nil
-	if item == nil then return end
+	if item == nil or item.kind == "Bundle" then return end -- bundles are only given for old receipts
 	local now = os.clock()
 	if now - (lastBuyAt[player] or -math.huge) < Shop.BuyCooldown then return end
 	lastBuyAt[player] = now

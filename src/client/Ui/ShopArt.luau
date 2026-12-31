@@ -1,5 +1,5 @@
 --!strict
--- Everything that moves in the shop's cards: the scenery behind the items, what each case does, and the bundles' piles.
+-- Everything that moves in the shop's cards: the scenery behind the items and what each case does.
 -- ShopController calls step() for the cards on screen. Sizes are in pixels of a 1600 x 900 screen.
 
 local RunService = game:GetService("RunService")
@@ -11,7 +11,7 @@ local H = Color3.fromHex
 local WHITE = Color3.new(1, 1, 1)
 local sprites = "" -- a sheet of 4 x 3 pictures
 local swirl = ""
-local threads: { thread } = {} -- shows and piles that are playing
+local threads: { thread } = {} -- shows that are playing
 
 local GLOW, STAR, BIRD, TUMBLEWEED, FLASH, HOLE, SHARD, BEAM = Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(2, 0), Vector2.new(3, 0), Vector2.new(0, 2), Vector2.new(1, 2), Vector2.new(2, 2), Vector2.new(3, 2)
 
@@ -368,7 +368,7 @@ end
 
 function ShopArt.stepScene(s: Scene, dt: number, t: number, lean: Vector2)
 	MOVE[s.theme](s, t)
-	s.land.Position = UDim2.fromScale(-0.03 + lean.X * 0.012, 0)
+	s.land.Position = UDim2.fromScale(-0.03 + lean.X * 0.012, s.land.Position.Y.Scale)
 	s.halo.ImageTransparency = 0.32 + 0.1 * math.sin(t * 2.6)
 	local wind = if s.theme == "Frostbite" then dt * (1 + 2.5 * math.max(0, math.sin(t * 0.9))) else dt
 	for _, b in s.bits do
@@ -412,9 +412,12 @@ function ShopArt.spray(top: Top, x: number, y: number, n: number, kind: string, 
 		elseif kind == "puff" then object = sprite(top.frame, GLOW, color)
 		elseif kind == "hole" then object = sprite(top.frame, HOLE, WHITE)
 		elseif kind == "card" then object = sprite(top.frame, Vector2.new(i % 4, 1), WHITE)
+		elseif kind == "coin" then
+			object = sprite(top.frame, GLOW, WHITE)
+			object.Image, object.ImageRectSize, object.ImageRectOffset = coinImage, Vector2.zero, Vector2.zero
 		else object = dot(top.frame, color) end
 		local long = life or rnd(0.45, 0.95)
-		local size = if kind == "flash" then 110 elseif kind == "hole" then 76 elseif kind == "card" then rnd(34, 50) elseif kind == "star" then rnd(18, 40) elseif kind == "shard" then rnd(16, 34) elseif kind == "puff" then rnd(110, 210) else rnd(5, 13)
+		local size = if kind == "flash" then 110 elseif kind == "hole" then 76 elseif kind == "card" or kind == "coin" then rnd(34, 50) elseif kind == "star" then rnd(18, 40) elseif kind == "shard" then rnd(16, 34) elseif kind == "puff" then rnd(110, 210) else rnd(5, 13)
 		table.insert(top.bits, { object = object, x = x, y = y, vx = math.cos(a) * v, vy = math.sin(a) * v, g = gravity, left = long, life = long, r = rnd(0, 360), q = if v1 > 0 then rnd(-500, 500) else 0, s = size, kind = kind })
 	end
 end
@@ -467,9 +470,17 @@ local function burst(p: Prize, fx: number, fy: number, n: number, kind: string, 
 	ShopArt.spray(p.top, p.x0 + fx * p.size, p.y0 + fy * p.size, n, kind, colors, v0 * k, v1 * k, from, to, gravity, life)
 end
 
+local LEAP, LEAP_UP, LEAP_TURN = 0.15, 0.04, 5 -- how much bigger, how much higher, and degrees it follows the mouse
 local FIRE = { H("fff0a0"), H("ffb030"), H("ff5a14") }
 
 local SHOW: { [string]: (Prize) -> () } = {
+	Portal = function(p) -- the gun kicks and goo flies off
+		burst(p, 0.5, 0.5, 26, "dust", { H("8dff4a"), H("d9ff7a"), WHITE }, 200, 620, 0, 6.3, 300)
+		go(0.6, function(u)
+			local k = math.sin(u * math.pi) * (1 - u * 0.5)
+			p.wide, p.tall, p.turn = 1 + 0.12 * k, 1 + 0.12 * k, -14 * k
+		end)
+	end,
 	Hellfire = function(p) -- rumbles, then erupts and is thrown up by it
 		go(0.95, function(u) p.x, p.turn = math.sin(u * 60) * 0.014 * u, math.sin(u * 53) * 2.4 * u end)
 		p.x = 0
@@ -559,6 +570,7 @@ local SHOW: { [string]: (Prize) -> () } = {
 
 -- x, y, turn, size while nothing special happens; every theme moves in its own way.
 local IDLE: { [string]: (number) -> (number, number, number, number) } = {
+	Portal = function(t) return 0, 0.02 * math.sin(t * 1.5), 3 * math.sin(t * 0.9), 1 end,
 	Hellfire = function(t) return 0, -0.006 * math.sin(t * 5.7), 0, 1 + 0.011 * math.sin(t * 5.7) end,
 	Mythic = function(t) return 0, 0.02 * math.sin(t * 1.3), 1.2 * math.sin(t * 0.8), 1 + 0.012 * math.sin(t * 1.3) end,
 	Mirage = function(t) return 0.022 * math.sin(t * 0.9), -0.022 * math.cos(t * 0.9), 3 * math.sin(t * 0.9), 1 end,
@@ -573,7 +585,8 @@ local IDLE: { [string]: (number) -> (number, number, number, number) } = {
 	end,
 }
 
-function ShopArt.stepPrize(p: Prize, t: number, lean: Vector2, shows: boolean)
+-- leap: 0, or up to 1 out of its card.
+function ShopArt.stepPrize(p: Prize, t: number, lean: Vector2, shows: boolean, leap: number)
 	if shows and not p.busy and t >= p.nextAt then
 		p.busy = true
 		start(function()
@@ -584,8 +597,10 @@ function ShopArt.stepPrize(p: Prize, t: number, lean: Vector2, shows: boolean)
 	local x, y, turn, size = IDLE[p.case](if shows then t else 0)
 	if p.busy then x, y, turn, size = x * 0.3, y * 0.3, if p.case == "HighRoller" then turn else turn * 0.3, 1 end
 	local case = p.frame.Case
-	case.Position = UDim2.fromScale(0.5 + x + p.x - lean.X * 0.02, 0.5 + y + p.y - lean.Y * 0.016)
-	case.Size, case.Rotation = UDim2.fromScale(size * p.wide, size * p.tall), turn + p.turn
+	case.Position = UDim2.fromScale(0.5 + x + p.x - lean.X * 0.02, 0.5 + y + p.y - lean.Y * 0.016 - LEAP_UP * leap)
+	case.Size, case.Rotation = UDim2.fromScale(size * p.wide * (1 + LEAP * leap), size * p.tall * (1 + LEAP * leap)), turn + p.turn + lean.X * LEAP_TURN * leap
+	local spin = p.frame:FindFirstChild("Spin") -- the portal behind the gun
+	if spin then spin.Rotation = -t * 40 % 360 end
 	p.frame.Shadow.ImageTransparency = 0.45 - 2.5 * math.min(0, p.y)
 end
 
@@ -597,37 +612,6 @@ function ShopArt.resetPrize(p: Prize, firstAt: number)
 	end
 	local ice = p.frame:FindFirstChild("Ice")
 	if ice then ice.Visible = false end
-end
-
----------------------------------------------------------------- bundles
-
--- Devil's Deal opens like a hand of cards; the Frontier Pack drops into a pile, one case at a time.
-function ShopArt.stepPile(pile: any, amount: any, t: number)
-	if pile:GetAttribute("Case") == "Hellfire" then
-		local u = t % 4.6 / 4.6
-		local open = if u < 0.16 then smooth(u / 0.16) * 1.25 elseif u < 0.24 then 1.25 - 0.25 * smooth((u - 0.16) / 0.08) elseif u < 0.84 then 1 + 0.05 * math.sin((u - 0.24) * 21) else 1 - smooth((u - 0.84) / 0.16)
-		for i = 1, 5 do
-			-- turned around a point below the cases, like cards held at the bottom
-			local turn = (i - 3) * 13 * open
-			local a = math.rad(turn)
-			local case = pile["Case" .. i]
-			case.Position, case.Rotation = UDim2.fromScale(0.5 + math.sin(a) * 250 / 430, (188 + 250 - math.cos(a) * 250 + 26 * (1 - math.min(1, open))) / 350), turn
-		end
-		return
-	end
-	local u, hit = t % 5.2, 0
-	for i, spot in { { -108, 76, -3 }, { 108, 76, 3 }, { 0, 84, 0 }, { -56, -52, -5 }, { 56, -52, 5 } } do
-		local case = pile["Case" .. i]
-		local v = u - (i - 1) * 0.3
-		local fall = clamp01(v / 0.33)
-		local hop = if v > 0.33 and v < 0.6 then math.sin((v - 0.33) / 0.27 * math.pi) * 14 else 0
-		if v > 0.33 and v < 0.58 then hit = math.max(hit, 1 - (v - 0.33) / 0.25) end
-		local out = clamp01((u - 4.7 - i * 0.04) / 0.28)
-		case.Position = UDim2.fromScale((235 + spot[1]) / 430, (178 + spot[2] - 520 * (1 - fall * fall) - hop + 60 * out) / 350)
-		case.Rotation = spot[3] + 26 * (1 - fall)
-		case.ImageTransparency = if v < 0 then 1 else out
-	end
-	amount.UIScale.Scale = 1 + 0.14 * hit
 end
 
 ---------------------------------------------------------------- start and stop

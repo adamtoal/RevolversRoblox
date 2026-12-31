@@ -2,7 +2,7 @@
 -- The shop (UI and code: adamtoal). Drives the hand-built StarterGui.Shop; the look lives there, what moves is in Ui/ShopArt, Ui/ShopDeaths and Ui/ShopOutfits.
 -- One long page; the tabs jump to a part of it. HudController opens it.
 -- The server decides every purchase (CaseService for a case that costs Stars, ShopService for the rest); this shows what came of it.
--- Whatever holds a random skin shows its exact chances before it can be paid with Robux: a case in the Cases menu, a bundle in Menu.Confirm.
+-- Whatever holds a random skin shows its exact chances before it can be paid with Robux: in the Cases menu.
 -- A player whose country restricts that (attribute PaidRandom) sees no Robux price on them, and no Stars for sale: that section is the last
 -- one on the page, so it is simply cut off.
 
@@ -18,9 +18,9 @@ local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Cases = require(Config:WaitForChild("Cases") :: ModuleScript) :: any
 local Shop = require(Config:WaitForChild("Shop") :: ModuleScript) :: any
+local Motion = (require(Config:WaitForChild("UiMotion") :: ModuleScript) :: any).ShopCards
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Ui = script.Parent.Parent:WaitForChild("Ui")
-local CaseOdds = require(ReplicatedStorage.Shared:WaitForChild("CaseOdds") :: ModuleScript) :: any
 local Owned = require(ReplicatedStorage.Shared:WaitForChild("Owned") :: ModuleScript)
 local Products = require(ReplicatedStorage.Shared:WaitForChild("Products") :: ModuleScript) :: any
 local BuyMoment = require(Ui:WaitForChild("BuyMoment") :: ModuleScript) :: any
@@ -30,6 +30,7 @@ local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 local CaseCards = require(Ui:WaitForChild("CaseCards") :: ModuleScript) :: any
 local CaseMenu = require(Ui:WaitForChild("CaseMenu") :: ModuleScript) :: any
 local CaseSounds = require(Ui:WaitForChild("CaseSounds") :: ModuleScript) :: any
+local Juice = require(Ui:WaitForChild("Juice") :: ModuleScript) :: any
 local Metal = require(Ui:WaitForChild("Metal") :: ModuleScript) :: any
 local RobuxPrice = require(Ui:WaitForChild("RobuxPrice") :: ModuleScript) :: any
 local ShopArt = require(Ui:WaitForChild("ShopArt") :: ModuleScript) :: any
@@ -46,10 +47,8 @@ local SECTIONS = { "Featured", "Cases", "Bundles", "Outfits", "Deaths", "Stars" 
 local HIDE = { "Hud", "Scoreboard", "Crosshair", "KillEffects", "KillFeed", "MapVote", "EliminatedBy" }
 local WIDE, HIGH, BAR = 1600, 900, 104 -- the screen this was drawn on, and its top bar
 local SCROLL = 0.45 -- seconds to a section
-local TURN = 0.7 -- seconds from one Featured case to the next
 local BLUR = 16
-local POINT = TweenInfo.new(0.28, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 1, true) -- a card someone was sent to swells twice
-local POINT_SIZE = 1.06
+local POINT, POINT_SIZE = 0.56, 0.06 -- a card someone was sent to swells twice: seconds each, how much
 local ENTER = TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local QUICK = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local STARS = { Color3.fromHex("ffd257"), Color3.fromHex("fff3b0"), Color3.fromHex("f59a0c") }
@@ -79,8 +78,8 @@ local PROBLEMS: { [string]: string } = {
 }
 -- How a card arrives: pixels it comes from, and its first size.
 local ARRIVE: { [string]: any } = {
-	Hero = { 0, 0, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Mythic = { 0, 120, 0.96 }, Outlaw = { -150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
-	PortalPack = { 0, -100, 0.95 }, DevilsDeal = { -90, 60, 0.92 }, FrontierPack = { 90, 60, 0.92 }, Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
+	Hero = { 0, 0, 0.94 }, HeroPortal = { 130, -40, 0.94 }, HeroStar = { 130, 60, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Mythic = { 0, 120, 0.96 }, Outlaw = { 150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
+	PortalPack = { 0, -100, 0.95 }, Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
 	BoneRider = { 0, 130, 0.96 }, StarRider = { 0, -120, 0.9 }, Vaquero = { 0, 0, 0.72 }, RodeoStar = { 130, -50, 0.94 }, Handful = { 0, 90, 0.94 }, Sack = { 0, 0, 0.75 }, Strongbox = { 0, -90, 0.94 }, Vault = { 130, 0, 0.94 }, Bandit = { -150, 0, 0.96 }, BountyHunter = { 0, 0, 1.12 }, Engineer = { 160, 0, 0.94 }, Prospector = { 0, 100, 0.88 },
 }
 
@@ -88,17 +87,16 @@ local ShopController = {}
 ShopController.say = function(_text: string) end -- set by HudController
 
 local player = Players.LocalPlayer
-local gui: any, menu: any, page: any, bar: any, hero: any
+local gui: any, menu: any, page: any, bar: any
 local isOpen = false
 local whenClosed: (() -> ())? = nil -- runs once when the player closes the shop
 local time = 0
 local unit = 1 -- screen pixels in one pixel of the drawing
 local section = ""
 local scrolling: Tween? = nil
-local slide, slideAt, sliding = 0, 0, false
 local cards: { any } = {}
-local slides: { any } = {}
-local stages: { [string]: any } = {} -- by kind of card: where its figures are drawn
+local dark, room = Color3.new(), Color3.new() -- the colour behind the cards
+local stages: { [string]: any } = {} -- by section: where its figures are drawn
 local tops: { any } = {}
 local blur: BlurEffect
 local hidden: { ScreenGui } = {}
@@ -106,7 +104,6 @@ local menuInput: InputContext
 local buying: any = nil -- the button of the purchase that is running
 local dressers: { () -> () } = {}
 local places: { [string]: { button: any, top: any } } = {} -- where each item is sold
-local confirming: string? = nil -- the bundle in the Confirm window
 local starsShown = 0
 local refused = false -- the purchase that is running was turned down
 
@@ -157,13 +154,19 @@ local function fit()
 	local wide = bar.Tabs:GetAttribute("Design").X * unit
 	local k = math.min(1, (to - from) / wide)
 	put(bar.Tabs, math.max(from, math.min(size.X / 2 - wide * k / 2, to - wide * k)), k)
-	local panel = menu.Confirm.Panel
-	panel.Size = UDim2.fromOffset(panel:GetAttribute("Design").X * unit, panel:GetAttribute("Design").Y * unit)
 end
 
 local function mark(name: string)
 	if name == section then return end
+	local tab, from = bar.Tabs[name], bar.Tabs:FindFirstChild(section)
 	section = name
+	if from and isOpen then -- the plate slides over, the picture hops
+		Juice.filter(tab, from, "Slide")
+		Juice.play(tab.Icon, Motion.HopTime, function(u: number)
+			local up = math.sin(math.min(u * 1.5, 1) * math.pi)
+			return 0, -up * Motion.Hop * unit, 1 - 0.06 * up, 1 + 0.1 * up, 0
+		end)
+	end
 	for _, other in SECTIONS do
 		bar.Tabs[other].Lit.Visible = other == name
 		TweenService:Create(bar.Tabs[other].Icon.UIScale, QUICK, { Scale = if other == name then 1.08 else 1 }):Play()
@@ -198,61 +201,46 @@ local function followScroll()
 	mark(now)
 end
 
----------------------------------------------------------------- Featured
+---------------------------------------------------------------- the card under the mouse
 
--- Shows only a part of a slide (0 to 1 from the left and the top) without moving what is in it.
-local function window(frame: any, x0: number, y0: number, x1: number, y1: number)
-	local w, h = math.max(x1 - x0, 0.001), math.max(y1 - y0, 0.001)
-	frame.Position, frame.Size = UDim2.fromScale(x0, y0), UDim2.fromScale(w, h)
-	frame.Inner.Position, frame.Inner.Size = UDim2.fromScale(-x0 / w, -y0 / h), UDim2.fromScale(1 / w, 1 / h)
+local function settle(card: any) -- where it belongs, at once
+	card.waiting, card.settled, card.hover, card.speed, card.point = false, 0, 0, 0, nil
+	card.frame.Position, card.frame.UIScale.Scale = card.home, 1
 end
 
-local WIPES: { [string]: (any, number) -> () } = {
-	Mythic = function(frame, u) window(frame, 0, 0, 1, u) end, -- pours down
-	Hellfire = function(frame, u) window(frame, 0, 1 - u, 1, 1) end, -- rises like fire
-	HighRoller = function(frame, u) window(frame, 0.5 - u / 2, 0, 0.5 + u / 2, 1) end, -- a curtain opening
-	Mirage = function(frame, u) window(frame, 0.74 * (1 - u), 0.5 * (1 - u), 0.74 + 0.26 * u, 0.5 + 0.5 * u) end, -- grows out of the case
-}
-
-local function showSlide(index: number, direction: number)
-	index = (index - 1) % #slides + 1
-	if index == slide or sliding then return end
-	local old, new = slides[slide], slides[index]
-	slide, slideAt = index, time
-	for i in slides do
-		local size = if i == index then 40 else 16
-		hero.Dots["Dot" .. i].BackgroundColor3 = if i == index then Color3.fromHex("ffd257") else Color3.new(1, 1, 1)
-		TweenService:Create(hero.Dots["Dot" .. i], QUICK, { Size = UDim2.fromScale(size / 160, 0.8) }):Play()
+-- The card someone points at grows, a light runs over it, its item leaps out of the frame and its price buttons wobble.
+local function stepHover(card: any, over: boolean, dt: number)
+	if time < card.settled or card.waiting then return end -- still arriving
+	if over and not card.over then
+		card.kickAt = time + Motion.KickFirst
+		Juice.sweep(card.top.frame)
+		Juice.stars(card.frame, card.sparks)
+		if card.frame:GetAttribute("Kind") == "Stars" then ShopArt.spray(card.top, card.top.w / 2, card.top.h * 0.42, 12, "coin", { PLAIN }, 260, 620, -2.5, -0.64, 900) end
+		if card.prize then card.prize.frame.ZIndex = 8 end
+		if card.front then card.front.Rim.Parent = card.frame end -- the figure stands in front of its frame now
+	elseif card.over and not over then
+		if card.prize then card.prize.frame.ZIndex = 5 end
+		if card.front then card.frame.Rim.Parent = card.front end
 	end
-	new.frame.Visible, new.frame.ZIndex = true, 3
-	ShopArt.resetPrize(new.prize, time + 1)
-	if old == nil or GuiService.ReducedMotionEnabled then
-		if old then old.frame.Visible = false end
-		window(new.frame, 0, 0, 1, 1)
+	card.over = over
+	if over and time > card.kickAt then
+		card.kickAt = time + Motion.KickEvery
+		for _, kick in card.kicks do kick(Motion.Kick) end
+	end
+	local swell = 0
+	if card.point then
+		local t = time - card.point
+		if t >= POINT * 2 then card.point = nil elseif t > 0 then swell = POINT_SIZE * math.sin(t / POINT * math.pi) ^ 2 end
+	elseif not over and card.hover == 0 then
 		return
 	end
-	old.frame.ZIndex, sliding = 2, true
-	for i, object in { new.frame.Inner.ItemName, new.frame.Inner.Buy } do
-		local home = object:GetAttribute("Home") :: UDim2
-		object.Position = home + UDim2.fromScale(direction * 0.12, 0)
-		TweenService:Create(object, TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.12 + i * 0.07), { Position = home }):Play()
-	end
-	local began = os.clock()
-	task.spawn(function()
-		while true do
-			local u = math.clamp((os.clock() - began) / TURN, 0, 1)
-			WIPES[new.prize.case](new.frame, 1 - (1 - u) ^ 3)
-			if u >= 1 then break end
-			RunService.PreRender:Wait()
-		end
-		old.frame.Visible, sliding = false, false
-	end)
-end
-
-local function arrow(direction: number)
-	if sliding then return end
-	CaseSounds.play("Swish")
-	showSlide(slide + direction, direction)
+	local goal, step = if over then 1 else 0, math.min(dt, 1 / 30)
+	card.speed += ((goal - card.hover) * Motion.Stiff - card.speed * Motion.Damp) * step
+	card.hover += card.speed * step
+	if math.abs(goal - card.hover) + math.abs(card.speed) < 0.002 then card.hover, card.speed = goal, 0 end
+	local size, more = card.frame.Size, card.hover * math.min(Motion.Grow, Motion.GrowMost / (card.frame.Size.X.Scale * WIDE)) + swell
+	card.frame.UIScale.Scale = 1 + more
+	card.frame.Position = card.home - UDim2.fromScale(size.X.Scale * more / 2, size.Y.Scale * more / 2) -- from its middle
 end
 
 ---------------------------------------------------------------- buying
@@ -290,10 +278,10 @@ local function dressAll()
 	for _, dress in dressers do dress() end
 end
 
--- Keeps a button's text right (dress: text, whether it is a price in Stars, grey) and says what it does.
-local function setBuy(button: any, dress: () -> (string, boolean, boolean?), pressed: () -> ())
+-- Keeps a button's text right (dress: text, whether it is a price in Stars, grey) and says what it does. Returns what makes it wobble.
+local function setBuy(button: any, dress: () -> (string, boolean, boolean?), pressed: () -> ()): (number) -> ()
 	table.insert(dressers, function() if buying ~= button then write(button, dress()) end end)
-	buttonFx(button, function() task.spawn(pressed) end)
+	return buttonFx(button, function() task.spawn(pressed) end)
 end
 
 local function sparkle(button: any, top: any)
@@ -337,16 +325,59 @@ local function payStars(price: number, button: any, top: any, ask: () -> (), has
 	return worked
 end
 
-local function setCase(button: any, caseId: string, top: any)
+-- The picture of a case flies from one place to another over all menus. at: its middle.
+local function carry(image: string, at: Vector2, size: number, to: () -> (Vector2, number), done: () -> ())
+	local picture = Instance.new("ImageLabel")
+	picture.BackgroundTransparency, picture.Image, picture.AnchorPoint = 1, image, Vector2.new(0.5, 0.5)
+	Juice.board(picture)
+	local spot = at - (picture.Parent :: any).AbsolutePosition
+	picture.Position, picture.Size = UDim2.fromOffset(spot.X, spot.Y), UDim2.fromOffset(size, size)
+	Juice.play(picture, Motion.FlyTime, function(u: number)
+		local v = u * u * (3 - 2 * u)
+		local goal, tall = to()
+		local grow, way = 1 + (tall / size - 1) * v, (goal - at) * v
+		return way.X, way.Y - math.sin(u * math.pi) * Motion.FlyHigh * unit, grow, grow, math.sin(u * math.pi * 2) * Motion.FlyTurn
+	end, 0, function()
+		done()
+		if picture.Parent == nil then return end
+		local goal, tall = to() -- Juice has just put it back where it began
+		picture.Position, picture.Size = UDim2.fromOffset(goal.X - (at - spot).X, goal.Y - (at - spot).Y), UDim2.fromOffset(tall, tall)
+		local fade = TweenService:Create(picture, QUICK, { ImageTransparency = 1 })
+		fade.Completed:Once(function() picture:Destroy() end)
+		fade:Play()
+	end)
+end
+
+-- The Cases menu at one case, which flies there. Closing that comes back to the same place in the shop, and so does the case.
+local function lookInto(caseId: string, prize: any)
+	local at, back = page.CanvasPosition, whenClosed
+	local case = prize.frame.Case
+	local function here(): (Vector2, number) return case.AbsolutePosition + case.AbsoluteSize / 2, case.AbsoluteSize.Y end
+	local from, size = here()
+	local there, tall = Vector2.zero, 0
+	ShopController.setOpen(false)
+	CaseController.openMenu(caseId, function()
+		ShopController.setOpen(true, nil, nil, back)
+		if not isOpen then return end
+		page.CanvasPosition = at
+		for _, card in cards do settle(card) end
+		prize.frame.Visible = false
+		carry(case.Image, there, tall, here, function() prize.frame.Visible = true end)
+	end, if GuiService.ReducedMotionEnabled then nil else Motion.FlyTime)
+	local preview = (player.PlayerGui :: any).Cases.Browse.Canvas.Preview
+	there, tall = preview.AbsolutePosition + preview.AbsoluteSize / 2, preview.AbsoluteSize.Y * Motion.FlySize -- now: in a moment the menu falls in
+	carry(case.Image, from, size, function() return there, tall end, function() end)
+end
+
+local function setCase(button: any, caseId: string, top: any, prize: any): (number) -> ()
 	local robux = button:GetAttribute("Pay") == "Robux"
 	local price = Products.items[caseId].stars
-	setBuy(button, function()
+	return setBuy(button, function()
 		if not robux then return commas(price), true end
 		return if mayBuyRandom() then RobuxPrice.text(caseId) else "View", false
 	end, function()
 		if robux then
-			ShopController.setOpen(false)
-			CaseController.openMenu(caseId)
+			lookInto(caseId, prize)
 			return
 		end
 		local before = CaseMenu.owned(caseId)
@@ -360,12 +391,14 @@ local function setCase(button: any, caseId: string, top: any)
 	end)
 end
 
--- Something that is owned once and then worn: a death or an outfit.
-local function setOnce(button: any, id: string, top: any)
+-- Something that is owned once and then worn: a death or an outfit. If it only costs Robux the whole card (Open) buys it.
+local function setOnce(frame: any, id: string, top: any): (number) -> ()
+	local button = frame.Buy
 	local price, tab = Products.items[id].stars, Products.items[id].tab
 	local function owned(): boolean return Owned.get(player, tab, id) == true end
 	local function worn(): boolean return player:GetAttribute("Equipped" .. tab) == id end
-	setBuy(button, function()
+	if price == nil then frame.Open.Activated:Connect(function() if not owned() then Remotes.get("BuyItem"):FireServer(id) end end) end
+	return setBuy(button, function()
 		if owned() then return if worn() then "Equipped" else "Equip", false, worn() end
 		return if price then commas(price) else RobuxPrice.text(id), price ~= nil
 	end, function()
@@ -379,66 +412,25 @@ local function setOnce(button: any, id: string, top: any)
 	end)
 end
 
--- A pack: bought once, everything in it is owned for good. Its card and its second button open it for a close look.
-local function setPack(frame: any, id: string)
+-- A pack: bought once, everything in it is owned for good. Its card buys it too; its second button, and its card once it is owned, open it for a close look.
+local function setPack(frame: any, id: string): (number) -> ()
 	local function look()
 		ShopController.setOpen(false)
-		LoadoutController.openPack(id, frame:GetAttribute("DisplayName"), function() ShopController.setOpen(true, "Bundles") end)
+		LoadoutController.openPack(id, frame:GetAttribute("DisplayName"), function() ShopController.setOpen(true, frame:GetAttribute("Section")) end)
 	end
 	local function owned(): boolean
 		for _, gift in Products.items[id].gives do if Owned.get(player, gift[1], gift[2]) ~= true then return false end end
 		return true
 	end
-	setBuy(frame.Buy, function()
+	if frame:FindFirstChild("Inspect") then buttonFx(frame.Inspect, look) end
+	local function press()
+		if owned() then look() else Remotes.get("BuyItem"):FireServer(id) end
+	end
+	frame.Open.Activated:Connect(press)
+	return setBuy(frame.Buy, function()
 		if owned() then return "Owned", false, true end
 		return RobuxPrice.text(id), false
-	end, function()
-		if owned() then look() else Remotes.get("BuyItem"):FireServer(id) end
-	end)
-	buttonFx(frame.Inspect, look)
-	frame.Open.Activated:Connect(look)
-end
-
----------------------------------------------------------------- the bundles' window
-
-local function closeConfirm()
-	confirming, menu.Confirm.Visible = nil, false
-	GuiService.SelectedObject = nil
-end
-
--- What a bundle holds and the exact chance of everything in it, before it can be paid.
-local function openConfirm(id: string)
-	local bundle, panel = Products.items[id], menu.Confirm.Panel
-	local case = Cases.Cases[bundle.case]
-	local rows = panel.Well.List
-	confirming = id
-	panel.Title.Text, panel.Sub.Text = page.List[id].ItemName.Text, `{bundle.count} {case.DisplayName} Cases`
-	panel.Well.Head.Text = "What's inside each case"
-	for _, row in rows:GetChildren() do if row:IsA("Frame") then row:Destroy() end end
-	for i, entry in CaseOdds.chances(bundle.case) do
-		local row = menu.Confirm.Row:Clone()
-		local model = (ReplicatedStorage :: any).Assets.Revolvers[entry.skin]
-		row.Name, row.LayoutOrder, row.Visible = entry.skin, i, true
-		row.Size = UDim2.new(1, 0, 0, 54 * unit)
-		row.ItemName.Text, row.Chance.Text = model:GetAttribute("DisplayName") or entry.skin, CaseMenu.percent(entry.chance)
-		row.Rarity.Text = entry.rarity
-		row.Rarity.TextColor3 = CaseCards.colors(entry.rarity)[1]
-		row.Parent = rows
-	end
-	write(panel.Buy, RobuxPrice.text(id), false)
-	menu.Confirm.Visible = true
-	panel.UIScale.Scale = if GuiService.ReducedMotionEnabled then 1 else 0.9
-	TweenService:Create(panel.UIScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	GuiService.SelectedObject = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then panel.Buy else nil
-end
-
-local function setBundle(button: any, id: string)
-	setBuy(button, function()
-		if mayBuyRandom() then return RobuxPrice.text(id), false end
-		return "Unavailable", false, true
-	end, function()
-		if mayBuyRandom() then openConfirm(id) else ShopController.say(PROBLEMS.Restricted) end
-	end)
+	end, press)
 end
 
 -- The server's answer to BuyItem, or something bought earlier or outside the game that arrives now.
@@ -452,7 +444,6 @@ local function onBought(id: string, problem: string?, test: boolean?)
 	UiSounds.play("Buy")
 	local item, place = Products.items[id], places[id]
 	if item.kind ~= "Stars" then BuyMoment.play(id) end
-	if confirming == id then closeConfirm() end
 	local what = if item.tab then `{page.List[id .. "Front"].ItemName.Text} is yours` elseif item.kind == "Pack" then "The gun and the elimination are yours" elseif item.kind == "Stars" then `You got {commas(item.count)} Stars` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
 	ShopController.say(what .. (if test then " (test, no Robux paid)" else "!"))
 	if isOpen and place and buying == nil then
@@ -479,7 +470,7 @@ local function firstBuy(): any
 		if card.buy == nil or card.frame:GetAttribute("Section") ~= section then continue end
 		if first == nil or card.home.Y.Scale < first.home.Y.Scale - 0.001 or (card.home.Y.Scale < first.home.Y.Scale + 0.001 and card.home.X.Scale < first.home.X.Scale) then first = card end
 	end
-	return if first then first.buy else slides[slide].frame.Inner.Buy
+	return if first then first.buy else cards[1].buy
 end
 
 local function render(dt: number)
@@ -503,10 +494,25 @@ local function render(dt: number)
 	if starsShown ~= arrived then setPrice(if math.abs(arrived - starsShown) < 2 then arrived else starsShown + (arrived - starsShown) * (1 - math.exp(-12 * dt))) end
 
 	local calm = GuiService.ReducedMotionEnabled
-	local shine = (time % 5.5) / 0.9 -- a glint over the price buttons now and then
+	local function shine(button: any, wait: number) -- a glint over the price buttons now and then
+		button.Top.Face.Shine.UIGradient.Offset = Vector2.new(math.clamp(((time - wait) % Motion.ShineEvery) / 0.45 - 1, -1, 1), 0)
+	end
 	local mouse = UserInputService:GetMouseLocation() - GuiService:GetGuiInset() - menu.AbsolutePosition
 	local top, bottom = page.AbsolutePosition.Y, page.AbsolutePosition.Y + page.AbsoluteSize.Y
 	for _, stage in stages do stage.on = false end
+	local selected, near = GuiService.SelectedObject, nil :: any -- the card under the mouse, or with the selected button
+	if not calm then
+		for _, card in cards do
+			local p, s = card.frame.AbsolutePosition, card.frame.AbsoluteSize
+			if selected then
+				if selected:IsDescendantOf(card.frame) or (card.front and selected:IsDescendantOf(card.front)) then near = card end
+			elseif UserInputService.MouseEnabled and mouse.Y > top and mouse.X > p.X and mouse.X < p.X + s.X and mouse.Y > p.Y and mouse.Y < p.Y + s.Y then
+				near = card
+			end
+		end
+	end
+	room = room:Lerp(if near then dark:Lerp(near.glow, Motion.Room) else dark, 1 - math.exp(-6 * dt))
+	menu.Shade.BackgroundColor3 = room
 	for i, card in cards do
 		local frame = card.frame
 		local position, size = frame.AbsolutePosition, frame.AbsoluteSize
@@ -518,19 +524,25 @@ local function render(dt: number)
 			local info = TweenInfo.new(ENTER.Time, ENTER.EasingStyle, ENTER.EasingDirection, 0, false, wait)
 			TweenService:Create(frame, info, { Position = card.home }):Play()
 			TweenService:Create(frame.UIScale, info, { Scale = 1 }):Play()
+			card.settled = time + ENTER.Time + wait + 0.05
 		end
+		stepHover(card, near == card, dt)
+		card.dim += ((if near and near ~= card then 1 else 0) - card.dim) * (1 - math.exp(-10 * dt))
+		card.shade.BackgroundTransparency = 1 - Motion.Dim * card.dim
 		if card.front then
 			card.front.Position, card.front.UIScale.Scale = frame.Position, frame.UIScale.Scale
 			if y + size.Y * 0.18 < bottom and y + size.Y * 0.87 > top then card.stage.on = true end -- not when only its rim shows
 		end
 		if card.film then
 			(if on then ShopDeaths.play else ShopDeaths.stop)(card.film)
+			card.film.leap = card.hover
 			ShopDeaths.step(card.film, dt)
 		elseif card.pack then
 			(if on then ShopPack.play else ShopPack.stop)(card.pack)
 			ShopPack.step(card.pack, dt)
 		elseif card.wearer then
 			(if on then ShopOutfits.play else ShopOutfits.stop)(card.wearer)
+			card.wearer.leap = card.hover
 			ShopOutfits.step(card.wearer, dt, calm)
 		end
 		ShopArt.stepTop(card.top, dt)
@@ -540,20 +552,11 @@ local function render(dt: number)
 		card.lean = card.lean:Lerp(lean, 1 - math.exp(-8 * dt))
 		local t = if calm then 0 else time + i
 		if card.scene then ShopArt.stepScene(card.scene, if calm then 0 else dt, t, card.lean) end
-		if card.prize then ShopArt.stepPrize(card.prize, time, card.lean, not calm) end
-		if card.pile then ShopArt.stepPile(card.pile, frame.Amount, if calm then 2 else time) end
-		if frame:FindFirstChild("Glint") then frame.Glint.UIStroke.UIGradient.Rotation = time * 72 % 360 end
-		if card.buy then card.buy.Top.Face.Shine.UIGradient.Offset = Vector2.new(math.clamp((shine - i * 0.25 % 1) * 2 - 1, -1, 1), 0) end
-		if card.stars then card.stars.Top.Face.Shine.UIGradient.Offset = card.buy.Top.Face.Shine.UIGradient.Offset end
+		if card.prize then ShopArt.stepPrize(card.prize, time, card.lean, not calm, card.hover) end
+		shine(card.buy, i * 0.25)
+		if card.stars then shine(card.stars, i * 0.25 + Motion.ShineNext) end
 	end
 	for _, stage in stages do stage.frame.Visible = stage.on end
-	for i, s in slides do
-		if not s.frame.Visible then continue end
-		ShopArt.stepScene(s.scene, if calm then 0 else dt, if calm then 0 else time, cards[1].lean * 0.5)
-		ShopArt.stepPrize(s.prize, time, cards[1].lean * 0.5, not calm and i == slide)
-		s.frame.Inner.Buy.Top.Face.Shine.UIGradient.Offset = Vector2.new(math.clamp(shine * 2 - 1, -1, 1), 0)
-	end
-	if not calm and time - slideAt > Shop.SlideTime and not slides[slide].prize.busy then showSlide(slide + 1, 1) end
 end
 
 ---------------------------------------------------------------- open and close
@@ -567,12 +570,7 @@ local function pointAt(id: string)
 		page.CanvasPosition = Vector2.new(0, math.clamp(middle - page.AbsoluteWindowSize.Y / 2, 0, math.max(page.AbsoluteCanvasSize.Y - page.AbsoluteWindowSize.Y, 0)))
 		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = card.buy end
 		if GuiService.ReducedMotionEnabled then return end
-		task.delay(ENTER.Time + (card.frame:GetAttribute("Column") or 0) * 0.07 + 0.1, function()
-			if not isOpen then return end
-			local size, more = card.frame.Size, (POINT_SIZE - 1) / 2 -- from its middle
-			TweenService:Create(card.frame.UIScale, POINT, { Scale = POINT_SIZE }):Play()
-			TweenService:Create(card.frame, POINT, { Position = card.home - UDim2.fromScale(size.X.Scale * more, size.Y.Scale * more) }):Play()
-		end)
+		card.point = time + ENTER.Time + (card.frame:GetAttribute("Column") or 0) * 0.07 + 0.1
 		return
 	end
 end
@@ -590,27 +588,27 @@ function ShopController.setOpen(open: boolean, at: string?, id: string?, closed:
 		fit()
 		page.CanvasPosition = Vector2.zero
 		setPrice(stars())
-		time, slideAt = 0, 0
+		time = 0
 		for i, card in cards do
 			local from = ARRIVE[card.frame.Name] or ARRIVE.Hero
+			settle(card)
 			card.waiting = true
 			local far = if GuiService.ReducedMotionEnabled then 0 else 1
 			card.frame.Position = card.home + UDim2.fromScale(from[1] / WIDE * far, from[2] / page:GetAttribute("Tall") * far)
 			card.frame.UIScale.Scale = 1 + (from[3] - 1) * far
 			if card.prize then ShopArt.resetPrize(card.prize, 1.2 + i % 5 * 0.8) end
 		end
-		ShopArt.resetPrize(slides[slide].prize, 1)
 		mark(at or "Featured")
 		if at then page.CanvasPosition = Vector2.new(0, sectionTop(at)) end
 		if id then pointAt(id) end
 	else
-		closeConfirm()
 		if scrolling then scrolling:Cancel() end
 		scrolling = nil
 		ShopArt.stop(tops)
 		for _, card in cards do
 			if card.film then ShopDeaths.stop(card.film) end
 			if card.pack then ShopPack.stop(card.pack) end
+			if card.over then stepHover(card, false, 0) end
 		end
 		for _, other in hidden do other.Enabled = true end
 		table.clear(hidden)
@@ -638,10 +636,8 @@ local function buildInput()
 		if pressed then new.Pressed:Connect(pressed) end
 	end
 	-- While the shop is open this swallows the gameplay keys and the other menus' keys.
-	action("Block", { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Space, K.LeftControl, K.LeftShift, K.Q, K.E, K.C, K.L, K.J, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 })
-	action("Close", { K.ButtonB, K.K }, function() if confirming then closeConfirm() else leave() end end)
-	action("Left", { K.Left }, function() arrow(-1) end)
-	action("Right", { K.Right }, function() arrow(1) end)
+	action("Block", { K.W, K.A, K.S, K.D, K.Up, K.Down, K.Space, K.LeftControl, K.LeftShift, K.Left, K.Right, K.Q, K.E, K.C, K.L, K.J, K.N, K.V, K.MouseLeftButton, K.ButtonR2, K.ButtonL2 })
+	action("Close", { K.ButtonB, K.K }, function() leave() end)
 	action("SectionBack", { K.ButtonL1 }, function() step(-1) end)
 	action("SectionNext", { K.ButtonR1 }, function() step(1) end)
 	menuInput.Parent = ReplicatedStorage
@@ -651,7 +647,8 @@ function ShopController.start()
 	local screen: any = player:WaitForChild("PlayerGui"):WaitForChild("Shop")
 	menu = screen:WaitForChild("Menu")
 	page, bar = menu:WaitForChild("Page"), menu:WaitForChild("Bar")
-	hero = page:WaitForChild("List"):WaitForChild("Hero")
+	page:WaitForChild("List"):WaitForChild("Hero")
+	dark = menu.Shade.BackgroundColor3
 	ShopArt.build(screen)
 	BuyMoment.picture = LoadoutController.picture
 	blur = Instance.new("BlurEffect")
@@ -659,89 +656,81 @@ function ShopController.start()
 	buildInput()
 
 	local films, outfits = 0, 0
-	for _, kind in { "Outfit", "Death" } do
-		local own = {}
-		for _, frame in page.List:GetChildren() do if frame:GetAttribute("Kind") == kind then table.insert(own, frame) end end
-		stages[kind] = ShopStage.new(own)
+	local own: { [string]: { any } } = {}
+	for _, frame in page.List:GetChildren() do
+		local kind, at = frame:GetAttribute("Kind"), frame:GetAttribute("Section")
+		if kind ~= "Outfit" and kind ~= "Death" then continue end
+		own[at] = own[at] or {}
+		table.insert(own[at], frame)
 	end
+	for at, frames in own do stages[at] = ShopStage.new(frames) end
 	for _, frame in page.List:GetChildren() do
 		if frame:GetAttribute("Section") == nil then continue end
 		local top = ShopArt.top(frame.Top)
-		local card: any = { frame = frame, home = frame.Position, top = top, lean = Vector2.zero, waiting = false }
+		local card: any = { frame = frame, home = frame.Position, top = top, lean = Vector2.zero, waiting = false, over = false, hover = 0, speed = 0, settled = 0, dim = 0, kickAt = 0, kicks = {} }
 		table.insert(tops, top)
-		if frame == hero then
-			table.insert(cards, 1, card)
-			continue
-		end
 		table.insert(cards, card)
 		card.scene, card.buy = ShopArt.scene(frame.Scene), frame.Buy
-		local kind, id = frame:GetAttribute("Kind"), frame.Name
-		places[id] = { button = frame.Buy, top = top }
+		card.glow = frame.Scene.Halo.ImageColor3
+		card.sparks = { PLAIN, card.glow, card.glow:Lerp(PLAIN, 0.5) }
+		local kind, id = frame:GetAttribute("Kind"), frame:GetAttribute("Item") or frame.Name -- Item: in Featured, where something from below is shown again
+		if id == frame.Name then places[id] = { button = frame.Buy, top = top } end
+		if frame:FindFirstChild("Prize") then card.prize = ShopArt.prize(frame.Prize, top, 1) end
 		if kind == "Case" then
-			card.prize = ShopArt.prize(frame.Prize, top, 1)
-			setCase(frame.Buy, id, top)
-			card.stars = frame:FindFirstChild("BuyStars") -- a case with both its prices on the card
-			if card.stars then setCase(card.stars, id, top) end
-		elseif kind == "Bundle" then
-			card.pile = frame.Pile
-			frame.Amount.Text = "×" .. Shop.Bundles[id].Count
-			setBundle(frame.Buy, id)
+			card.stars = frame.BuyStars
+			for _, button in { card.buy, card.stars } do table.insert(card.kicks, setCase(button, id, top, card.prize)) end
+			frame.Open.Activated:Connect(function() lookInto(id, card.prize) end) -- the whole card
 		elseif kind == "Pack" then
-			card.pack = ShopPack.film(frame.Film, function()
-				ShopArt.spray(top, top.w * 0.82, top.h * 0.54, 22, "dust", GOO, 80, 420, 0, 6.3, 420)
-			end)
-			setPack(frame, id)
+			if frame:FindFirstChild("Film") then
+				card.pack = ShopPack.film(frame.Film, function()
+					ShopArt.spray(top, top.w * 0.82, top.h * 0.54, 22, "dust", GOO, 80, 420, 0, 6.3, 420)
+				end)
+			end
+			card.kicks = { setPack(frame, id) }
 		elseif kind == "Stars" then
 			frame.Amount.Label.Text = commas(Shop.Stars[id].Stars)
-			setBuy(frame.Buy, function() return RobuxPrice.text(id), false end, function()
+			local function press()
 				StarsMoment.from(frame)
 				Remotes.get("BuyItem"):FireServer(id)
-			end)
+			end
+			card.kicks = { setBuy(frame.Buy, function() return RobuxPrice.text(id), false end, press) }
+			frame.Open.Activated:Connect(press) -- the whole card
 		elseif kind == "Outfit" then
 			outfits += 1
-			local teams = frame.Teams
-			card.wearer = ShopOutfits.film(stages.Outfit, frame.Film, id, outfits, function(what: string)
+			local teams, middle = frame.Teams, frame.Film.Position.X.Scale + frame.Film.Size.X.Scale / 2
+			card.wearer = ShopOutfits.film(stages[frame:GetAttribute("Section")], frame.Film, id, outfits, function(what: string)
 				local b = BEATS[what]
-				ShopArt.spray(top, top.w * (if what == "steam" then 0.4 else 0.5), top.h * b[9], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], if what == "shot" then 0.14 else nil)
+				ShopArt.spray(top, top.w * (if what == "steam" then middle - 0.1 else middle), top.h * b[9], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], if what == "shot" then 0.14 else nil)
 			end, function(side: number)
 				for i, team in { teams.Cowboys, teams.Sheriffs } do
 					TweenService:Create(team, QUICK, { ImageTransparency = if i == side then 0 else 0.55 }):Play()
 					TweenService:Create(team.UIScale, QUICK, { Scale = if i == side then 1.15 else 0.8 }):Play()
 				end
 			end)
-			setOnce(frame.Buy, id, top)
+			card.kicks = { setOnce(frame, id, top) }
 		else
 			films += 1
-			card.film = ShopDeaths.film(stages.Death, frame.Film, id, films, function()
+			card.film = ShopDeaths.film(stages.Deaths, frame.Film, id, films, function()
 				ShopArt.spray(top, top.w * 0.55, top.h - 178, 9, "dust", SAND, 40, 190, -2.9, -0.24, 260)
 			end)
-			setOnce(frame.Buy, id, top)
+			card.kicks = { setOnce(frame, id, top) }
 		end
-		if stages[kind] then
+		if frame:FindFirstChild("Rarity") then
 			local assets = (ReplicatedStorage :: any).Assets
 			local rarity = (if kind == "Outfit" then assets.Outfits else assets.Effects.DeathEffects)[id]:GetAttribute("Rarity") or "Common"
 			local plate = frame.Rarity
 			plate.Label.Text = rarity
 			Metal.dress(plate.Label, rarity, true)
 			for _, part in { plate.Left.Stone, plate.Right.Stone } do part.UIGradient.Color = CaseCards.gradient(rarity) end
-			card.stage, card.front = stages[kind], ShopStage.split(frame)
 		end
+		if card.film or card.wearer then card.stage, card.front = stages[frame:GetAttribute("Section")], ShopStage.split(frame) end
+		card.shade = Instance.new("Frame") -- dark while another card is looked at; under the rarity's plate
+		card.shade.Name, card.shade.BackgroundColor3, card.shade.BackgroundTransparency, card.shade.BorderSizePixel = "Dim", Color3.new(), 1, 0
+		card.shade.Size, card.shade.ZIndex = UDim2.fromScale(1, 1), 9
+		local round = Instance.new("UICorner")
+		round.CornerRadius, round.Parent = UDim.new(0, 22), card.shade
+		card.shade.Parent = card.front or frame
 	end
-	for i = 1, #hero.Dots:GetChildren() - 1 do -- a dot for every slide, and their layout
-		local frame = hero["Slide" .. i]
-		local inner = frame.Inner
-		inner.ItemName:SetAttribute("Home", inner.ItemName.Position)
-		inner.Buy:SetAttribute("Home", inner.Buy.Position)
-		frame.Visible = false
-		slides[i] = { frame = frame, scene = ShopArt.scene(inner.Scene), prize = ShopArt.prize(inner.Prize, cards[1].top, 1) }
-		setCase(inner.Buy, frame:GetAttribute("Theme"), cards[1].top)
-		hero.Dots["Dot" .. i].Activated:Connect(function() if i ~= slide then arrow(i - slide) end end)
-	end
-	showSlide(1, 1)
-
-	buttonFx(menu.Confirm.Panel.Buy, function() Remotes.get("BuyItem"):FireServer(confirming) end)
-	buttonFx(menu.Confirm.Panel.Close, closeConfirm)
-	menu.Confirm.Shade.Activated:Connect(closeConfirm)
 	dressAll()
 	RobuxPrice.changed:Connect(dressAll)
 	player.AttributeChanged:Connect(function(name: string)
@@ -750,9 +739,7 @@ function ShopController.start()
 	end)
 	Remotes.get("Bought").OnClientEvent:Connect(onBought)
 
-	for _, button in { hero.Prev, hero.Next, bar.Money.More } do button:SetAttribute("OwnSound", true) end
-	buttonFx(hero.Prev, function() arrow(-1) end)
-	buttonFx(hero.Next, function() arrow(1) end)
+	bar.Money.More:SetAttribute("OwnSound", true)
 	buttonFx(bar.Money.More, function() jump("Stars") end)
 	buttonFx(bar.Close, leave)
 	for _, name in SECTIONS do

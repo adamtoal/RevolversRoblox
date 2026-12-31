@@ -45,7 +45,7 @@ won (`LoadoutService.owns`; the menus read `Shared/Owned`).
 ## Getting cases
 - `PunchCard()`: today's punch (UTC day) on the daily punch card, paid at once: Stars, or cases of `Progress.PunchCase` (`Progress.PunchCard`).
 - `BuyCase(caseId)`: one case for its price in Stars. Refused without an answer when the player has too few; the menu says how many are missing.
-- Robux (`BuyItem(id)`, `ShopService`): gives the case itself, like the other ways, so it opens the same. Bundles give several.
+- Robux (`BuyItem(id)`, `ShopService`): gives the case itself, like the other ways, so it opens the same.
 - Stars come from `ProgressService` (kills, matches, wins and quests; amounts in `Config/Progress`) and from selling extra copies.
 - Since 2026-12-28 Stars are also sold for Robux (user), which makes a case for Stars a paid random item too (rules below). Where those are restricted (`PaidRandom` false), Stars aren't sold,
   and whoever ever bought some (`data.paidStars`) gets no case for Stars. Stars that were earned still buy cases there.
@@ -73,7 +73,7 @@ bought, level, Stars, quests and the punch card. `Rare`, `Epic`, `Legendary`: th
 The owner can also equip every gun; that is not saved as owned, so a case still counts a new skin as new.
 
 ## Decided 2026-12-24 (user)
-The menu stays as it is: cases are owned and can pile up, and both buy buttons stay. Each case has one price, Robux or the in-game currency.
+The menu stays as it is: cases are owned and can pile up, and both buy buttons stay. Every case shows both prices, Robux and Stars, also in the shop (user, 2026-12-30: `Buy` and `BuyStars` on each card, also in Featured).
 What goes in each case: `Skins` in `Config/Cases`, approved by adamtoal 2026-12-25. Each Mythic is in one case only: Hellmouth in Hellfire, High Noon in Mirage, the twenty wraps in Mythic.
 
 ## 20 guns in every case (user, 2026-12-29)
@@ -83,7 +83,7 @@ Outlaw, High Roller and Mirage are complete too: every case has 20 guns and no g
 
 ## The Mythic case (user, 2026-12-28)
 Only the twenty wraps (Koi, Porcelain, Morpho and Cathedral last, 2026-12-29), each 1 in 20; 499 Robux or 15,000 Stars (25,000 until 2026-12-30); an extra copy sells for 2,000 Stars (`Duplicate` in `Config/Cases`, instead of `DuplicateStars`).
-First in the case list and the wide card on top of the shop's Cases, the only card with both prices (`Buy` and `BuyStars`). Also the first Featured slide (`Hero.Slide1`; the shop makes a slide for every dot in `Hero.Dots`).
+First in the case list and in the shop's Cases. Also the big card in Featured (`Hero`).
 Model: parts named `..._NeonPrism...` have a SurfaceAppearance `Wrap` that `CaseBox` makes glow, `Shard1` to `Shard10` float and burst, `Emblem...` must stay DoubleSided.
 Made by `Assets/cases_design2.py` (`Mythic`), backdrop by `Assets/shop_mythic_land.py`.
 A gun that is in no case is free for everyone: add new guns to a case before publishing.

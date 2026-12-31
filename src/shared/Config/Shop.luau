@@ -1,15 +1,15 @@
 --!strict
 -- What the shop sells besides single cases (a case's own price is in Config/Cases). The cards are hand-built in StarterGui.Shop;
--- a card's name is its id here. PLACEHOLDERS: every price and the bundles' names.
+-- a card's name is its id here. PLACEHOLDERS: every price.
 -- Product: the developer product that charges the Robux price (0 = not made yet, see Shared/Products). Its price is set on Roblox: keep both the same.
 
 return table.freeze({
-	SlideTime = 9, -- seconds before Featured moves on by itself
 	AnswerWait = 5, -- seconds to wait for a purchase
 	BuyCooldown = 0.5, -- seconds between one player's requests (server rate limit)
 	ReceiptHistory = 200, -- Robux purchases remembered per player, so none is given twice
 	PolicyAttempts = 5, -- tries to ask Roblox whether a player may buy cases with Robux
 
+	-- No longer sold (user, 2026-12-30). They stay here so that one that was already paid for is still given.
 	Bundles = table.freeze({
 		DevilsDeal = table.freeze({ Case = "Hellfire", Count = 5, Robux = 999, Product = 3752483659 }),
 		FrontierPack = table.freeze({ Case = "Outlaw", Count = 5, Robux = 329, Product = 3752483580 }),

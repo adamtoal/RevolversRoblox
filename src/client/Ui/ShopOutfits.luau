@@ -23,7 +23,7 @@ local ShopOutfits = {}
 type Pose = { x: number, y: number, z: number, yaw: number, flip: number, joints: { [string]: Vector3 }, ring: Vector3?, ringSize: number }
 type Rig = { model: Model, parts: { BasePart }, frames: { CFrame }, placed: { CFrame }, links: { any }, index: { [BasePart]: number } }
 type Act = { long: number, swap: number, beats: { { any } }, pose: (Pose, number) -> (), tool: string? }
-export type Film = { frame: any, id: string, act: Act, stage: ShopStage.Stage, spot: ShopStage.Spot, rigs: { Rig }, side: number, t: number, onBeat: (string) -> (), onSide: (number) -> (), tool: { BasePart }, on: boolean, pit: any, pitHome: UDim2, pitClear: number }
+export type Film = { frame: any, id: string, act: Act, stage: ShopStage.Stage, spot: ShopStage.Spot, rigs: { Rig }, side: number, t: number, onBeat: (string) -> (), onSide: (number) -> (), tool: { BasePart }, on: boolean, pit: any, pitHome: UDim2, pitClear: number, leap: number }
 
 -- Value at time t of a list { time, value, time, value, ... }, easing from one to the next.
 local function key(t: number, list: { number }): number
@@ -316,7 +316,7 @@ end
 -- index: its place in the shop, so neighbours don't act in step.
 function ShopOutfits.film(stage: ShopStage.Stage, frame: GuiObject, id: string, index: number, onBeat: (string) -> (), onSide: (number) -> ()): Film
 	local act, pit = ACTS[id], (frame :: any).Parent.Pit
-	return { pit = pit, pitHome = pit.Position, pitClear = pit.ImageTransparency, frame = frame, id = id, act = act, stage = stage, spot = ShopStage.spot(stage, frame, EYE, HIGH), rigs = {}, side = 1, t = act.long - 0.4 - (index * 1.9) % 2.4, onBeat = onBeat, onSide = onSide, tool = {}, on = false }
+	return { pit = pit, pitHome = pit.Position, pitClear = pit.ImageTransparency, frame = frame, id = id, act = act, stage = stage, spot = ShopStage.spot(stage, frame, EYE, HIGH, 0), leap = 0, rigs = {}, side = 1, t = act.long - 0.4 - (index * 1.9) % 2.4, onBeat = onBeat, onSide = onSide, tool = {}, on = false }
 end
 
 function ShopOutfits.play(film: Film)
@@ -364,7 +364,7 @@ function ShopOutfits.step(film: Film, dt: number, still: boolean)
 		if link.name == "Waist" then turn = (turn or Vector3.zero) + Vector3.new(breath * 1.4 * calm, 0, 0) end
 		rig.frames[i] = if turn then rig.frames[link.from] * link.a * CFrame.Angles(rad(turn.X), rad(turn.Y), rad(turn.Z)) * link.b else rig.frames[link.from] * link.a * link.b
 	end
-	film.spot = ShopStage.spot(film.stage, film.frame, EYE, HIGH)
+	film.spot = ShopStage.spot(film.stage, film.frame, EYE, HIGH, film.leap)
 	for i, frame in rig.frames do rig.placed[i] = ShopStage.put(film.spot, frame) end
 	film.stage.world:BulkMoveTo(rig.parts, rig.placed, Enum.BulkMoveMode.FireCFrameChanged)
 	placeTool(film, pose, rig, not still)

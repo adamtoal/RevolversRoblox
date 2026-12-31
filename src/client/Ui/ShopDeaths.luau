@@ -19,7 +19,7 @@ local PITCH, YAW = -0.12, 0.1
 
 local ShopDeaths = {}
 
-type Film = { frame: any, name: string, place: Vector3, floor: Part, world: WorldModel, onDust: () -> (), thread: thread?, view: CFrame, body: any, x: number, high: number, stage: ShopStage.Stage, copied: any, copy: Model?, twins: { [any]: any } }
+type Film = { frame: any, name: string, place: Vector3, floor: Part, world: WorldModel, onDust: () -> (), thread: thread?, view: CFrame, body: any, x: number, high: number, stage: ShopStage.Stage, copied: any, copy: Model?, twins: { [any]: any }, leap: number }
 
 function ShopDeaths.film(stage: ShopStage.Stage, frame: ViewportFrame, name: string, index: number, onDust: () -> ()): Film
 	local place = PLACE + LANE * index
@@ -31,7 +31,7 @@ function ShopDeaths.film(stage: ShopStage.Stage, frame: ViewportFrame, name: str
 	local high = HIGH[name] or 10
 	local distance = high / 2 / math.tan(math.rad(FIELD_OF_VIEW / 2))
 	local view = CFrame.new(place + Vector3.yAxis * high * (0.5 - GROUND)) * CFrame.Angles(0, YAW, 0) * CFrame.Angles(PITCH, 0, 0) * CFrame.new(0, 0, distance)
-	return { frame = frame, name = name, place = place, floor = floor, world = world, onDust = onDust, thread = nil, view = view, body = nil, x = 0, high = high, stage = stage, copied = nil, copy = nil, twins = {} }
+	return { frame = frame, name = name, place = place, floor = floor, world = world, onDust = onDust, thread = nil, view = view, body = nil, x = 0, high = high, stage = stage, copied = nil, copy = nil, twins = {}, leap = 0 }
 end
 
 -- A character that stands and breathes. feet: the ground under it, and which way it looks.
@@ -110,7 +110,7 @@ function ShopDeaths.step(film: Film, dt: number)
 	if film.body and film.body.Parent == nil then dropCopy(film) end -- over
 	if hips == nil or math.abs(hips.Position.X - film.place.X) > LANE.X / 2 then return end -- a new death is only put in its place a frame later
 	film.x += (hips.Position.X - film.place.X - film.x) * (1 - math.exp(-FOLLOW * dt))
-	follow(film, ShopStage.spot(film.stage, film.frame, film.view + Vector3.xAxis * film.x, film.high))
+	follow(film, ShopStage.spot(film.stage, film.frame, film.view + Vector3.xAxis * film.x, film.high, film.leap))
 end
 
 function ShopDeaths.play(film: Film)

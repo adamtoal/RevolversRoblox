@@ -107,14 +107,14 @@ local function bit(kind: string, x: number, y: number, color: Color3, a: number,
 end
 
 -- Little stars that jump off the edge of a button, so its text stays readable.
-function Juice.stars(object: GuiObject)
+function Juice.stars(object: GuiObject, colors: { Color3 }?)
 	local at, size = object.AbsolutePosition, object.AbsoluteSize
 	local k = math.clamp(size.Y / unit() / 78, 0.5, 1.1)
 	for i = 1, 14 do
 		local a = i / 14 * 2 * math.pi + rnd(-0.2, 0.2)
 		local x, y = math.cos(a), math.sin(a)
 		local far = math.min(size.X / 2 / math.max(math.abs(x), 0.01), size.Y / 2 / math.max(math.abs(y), 0.01))
-		bit("star", at.X + size.X / 2 + x * far, at.Y + size.Y / 2 + y * far, STARS[i % 3 + 1], a, rnd(90, 210) * k, 260, rnd(0.35, 0.6), rnd(14, 26) * k)
+		bit("star", at.X + size.X / 2 + x * far, at.Y + size.Y / 2 + y * far, (colors or STARS)[i % 3 + 1], a, rnd(90, 210) * k, 260, rnd(0.35, 0.6), rnd(14, 26) * k)
 	end
 end
 

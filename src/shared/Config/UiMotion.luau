@@ -96,6 +96,17 @@ return table.freeze({
 	GlintStep = 0.14,
 	GlintTime = 0.5,
 
+	-- The shop's cards (ShopController; picked from a playable mockup, 2026-12-30). Pixels, seconds, parts of its size.
+	ShopCards = {
+		Grow = 0.04, GrowMost = 30, Stiff = 260, Damp = 20, -- the card under the mouse, on a spring
+		Dim = 0.24, -- how dark the others get
+		Room = 0.3, -- how much of the item's colour the room takes
+		Kick = 2.2, KickFirst = 0.25, KickEvery = 1.1, -- its price buttons wobble
+		ShineEvery = 4, ShineNext = 0.35, -- a light runs over the price buttons, from one to the next
+		Hop = 16, HopTime = 0.45, -- the picture of the tab that was picked
+		FlyTime = 0.55, FlyHigh = 60, FlyTurn = 7, FlySize = 1.38, -- a case on its way to the Cases menu; FlySize: as big as the 3D one there, times its window
+	},
+
 	-- The quests on the Challenges page, for who pressed Quests in the saloon (ChallengesPage.spot).
 	Spot = {
 		Pop = 0.45, -- the panel swells and settles

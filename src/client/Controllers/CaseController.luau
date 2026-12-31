@@ -61,6 +61,7 @@ local menuInput: InputContext
 local mode = "" -- see enter
 local whenClosed: (() -> ())? = nil -- runs once when the player closes the menu
 local fromMenu = false -- where Done goes back to
+local late = 0 -- see openMenu
 local asking = false -- waiting for the server
 local finished = false -- the reward is on show
 local threads: { thread } = {} -- everything the current opening runs
@@ -461,6 +462,14 @@ end
 
 local function showCase(caseId: string)
 	Stage.clear()
+	if late > 0 then -- its picture is still on the way here
+		local wait = late
+		also(function()
+			task.wait(wait)
+			if CaseMenu.case == caseId then showCase(caseId) end
+		end)
+		return
+	end
 	if not Stage.showCase(Cases.Cases[caseId].Model) then return end
 	Stage.browse, Stage.free = true, true
 	local colors = CaseBox.colors()
@@ -472,12 +481,14 @@ local function showCase(caseId: string)
 end
 
 -- From the HUD and the K key. caseId: the case to show, otherwise the last one.
--- closed: runs once when the player closes the menu, also after opening cases.
-function CaseController.openMenu(caseId: string?, closed: (() -> ())?)
+-- closed: runs once when the player closes the menu, also after opening cases. arrives: the case is only there after so many seconds.
+function CaseController.openMenu(caseId: string?, closed: (() -> ())?, arrives: number?)
 	if gui == nil or (player.PlayerGui :: any).Loadout.Menu.Visible then return end
 	enter("Menu")
 	if closed then whenClosed = closed end
+	late = arrives or 0
 	if caseId and caseId ~= CaseMenu.case then CaseMenu.choose(caseId) else showCase(CaseMenu.case) end
+	late = 0
 end
 
 function CaseController.closeMenu()
