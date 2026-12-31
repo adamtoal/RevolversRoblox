@@ -13,6 +13,7 @@ local Medals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local Bounties = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bounties") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
+local vipTimes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Vip") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 
 local ProgressService = {}
@@ -119,7 +120,7 @@ local function onKills(player: Player)
 	local kills = (player:GetAttribute("RoundKills") or 0) :: number
 	local new = kills - (seenKills[player] or 0) -- below zero when a new round starts
 	seenKills[player] = kills
-	if new > 0 then earn(player, { xp = new * Progress.KillXP, stars = new * Progress.KillStars, counts = { Kills = new } }) end
+	if new > 0 then earn(player, { xp = new * Progress.KillXP * vipTimes(player), stars = new * Progress.KillStars * vipTimes(player), counts = { Kills = new } }) end
 end
 
 local function onStreak(player: Player)
@@ -147,8 +148,8 @@ local function onMatchEnd(winner: string)
 		end
 		player:SetAttribute("RoundBonus", if won then "Win" else "Played")
 		earn(player, {
-			xp = Progress.MatchXP + xp,
-			stars = Progress.MatchStars + stars,
+			xp = (Progress.MatchXP + xp) * vipTimes(player),
+			stars = (Progress.MatchStars + stars) * vipTimes(player),
 			counts = { Matches = 1, Wins = if won then 1 else 0 },
 		})
 	end

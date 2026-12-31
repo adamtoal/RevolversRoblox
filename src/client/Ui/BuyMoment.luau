@@ -100,6 +100,9 @@ local function fill(id: string): string
 	if item.case then
 		figure.Icon.Image, figure.Icon.Visible, figure.Viewport.Visible = assets.Cases[Cases.Cases[item.case].Model]:GetAttribute("Icon"), true, false
 		name = Cases.Cases[item.case].DisplayName .. (if item.count > 1 then " Cases" else " Case")
+	elseif item.pass then
+		figure.Icon.Image, figure.Icon.Visible, figure.Viewport.Visible = shopCard.Prize.Case.Image, true, false
+		name = shopCard:GetAttribute("DisplayName")
 	else
 		local tab, itemName = item.tab, id
 		if item.gives then tab, itemName = item.gives[1][1], item.gives[1][2] end

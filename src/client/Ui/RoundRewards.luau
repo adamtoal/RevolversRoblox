@@ -10,6 +10,7 @@ local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local vipTimes = require(Shared:WaitForChild("Vip") :: ModuleScript) :: any
 local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local UiSoundsConfig = require(Shared.Config:WaitForChild("UiSounds") :: ModuleScript) :: any
 local UiSounds = require(script.Parent:WaitForChild("UiSounds") :: ModuleScript) :: any
@@ -34,15 +35,16 @@ function RoundRewards.lines(): { Line }?
 	local bonus = me:GetAttribute("RoundBonus")
 	local quests = (me:GetAttribute("RoundQuestStars") or 0) :: number
 	local lines: { Line } = {}
+	local times = vipTimes(me)
 	local function add(text: string, xp: number, stars: number)
 		table.insert(lines, { text = text, xp = xp, stars = stars })
 	end
-	if kills > 0 then add(if kills == 1 then "1 kill" else `{kills} kills`, kills * Progress.KillXP, kills * Progress.KillStars) end
-	if bonus then add("Match played", Progress.MatchXP, Progress.MatchStars) end
+	if kills > 0 then add(if kills == 1 then "1 kill" else `{kills} kills`, kills * Progress.KillXP * times, kills * Progress.KillStars * times) end
+	if bonus then add("Match played", Progress.MatchXP * times, Progress.MatchStars * times) end
 	local paid = Progress.Places[me:GetAttribute("RoundPlace") or 0]
 	local round = ReplicatedStorage:FindFirstChild("Round")
 	local shared = round ~= nil and round:GetAttribute("Winner") == "Draw" and Standings.place(me) == 1 -- paid as second
-	if paid then add(if shared then "Draw" else paid.Text, paid.XP, paid.Stars) elseif bonus == "Win" then add("Win bonus", Progress.WinXP, Progress.WinStars) end
+	if paid then add(if shared then "Draw" else paid.Text, paid.XP * times, paid.Stars * times) elseif bonus == "Win" then add("Win bonus", Progress.WinXP * times, Progress.WinStars * times) end
 	if quests > 0 then add("Daily quest", 0, quests) end
 	local bounty = (me:GetAttribute("RoundBountyXP") or 0) :: number
 	if bounty > 0 then add("Weekly bounty", bounty, 0) end

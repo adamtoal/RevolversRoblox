@@ -11,9 +11,9 @@ local real: { [string]: number } = {}
 local event = Instance.new("BindableEvent")
 
 for id, item in Products.items do
-	if item.product == 0 then continue end
+	if item.product == 0 and item.pass == nil then continue end
 	task.spawn(function()
-		local ok, info = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, item.product, Enum.InfoType.Product)
+		local ok, info = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, item.pass or item.product, if item.pass then Enum.InfoType.GamePass else Enum.InfoType.Product)
 		if ok and type(info.PriceInRobux) == "number" then
 			real[id] = info.PriceInRobux
 			event:Fire()

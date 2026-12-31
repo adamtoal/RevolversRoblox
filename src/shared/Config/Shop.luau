@@ -20,6 +20,11 @@ return table.freeze({
 		PortalPack = table.freeze({ Gives = table.freeze({ { "Revolvers", "Portal" }, { "Eliminations", "Portal" } }), Robux = 799, Product = 3754965865 }),
 	}) :: { [string]: { Gives: { { string } }, Robux: number, Product: number } },
 
+	-- Bought once and owned for good. Pass: the gamepass on Roblox, with the price on it. What VIP does: Shared/Vip.
+	Passes = table.freeze({
+		VIP = table.freeze({ Robux = 49, Pass = 2135605374 }),
+	}) :: { [string]: { Robux: number, Pass: number } },
+
 	-- Stars for Robux. A case is about 16 Stars per Robux (Config/Cases): the smallest pack gives that too, a bigger one more (up to 20).
 	-- When a case's price changes, keep it so: neither way may be a bad deal (Mythic costs more Stars on purpose). The products' names on Roblox hold no amounts.
 	Stars = table.freeze({

@@ -7,6 +7,7 @@
 -- Cases for Robux are paid random items, and so is a case for Stars that were bought: neither cases nor Stars are sold to a
 --   player whose country restricts them (attribute PaidRandom). They still get every case for Stars they earned. Whoever ever bought
 --   Stars (data.paidStars) gets no case for Stars while that attribute is off (CaseService).
+-- The VIP pass is a gamepass: Roblox remembers who owns it, so nothing is saved here. The attribute VIP says it, asked again at every match.
 -- An item without a product yet (Config: Product = 0) can't be bought in the real game. In Studio it is given for free, through the same code.
 
 local HttpService = game:GetService("HttpService")
@@ -95,6 +96,11 @@ local function onBuyItem(player: Player, id: unknown)
 
 	local profile = PlayerDataService.get(player)
 	if profile == nil or not profile.saving then return answer(player, item.id, "NotLoaded") end
+	if item.pass then
+		if player:GetAttribute(item.id) then return answer(player, item.id, "Owned") end
+		player:SetAttribute("RobuxWindow", true)
+		return MarketplaceService:PromptGamePassPurchase(player, item.pass)
+	end
 	if item.tab then
 		if LoadoutService.owns(player, item.tab, item.id) then return answer(player, item.id, "Owned") end
 		if item.stars then return answer(player, item.id, buyWithStars(player, profile.data, item)) end
@@ -131,15 +137,45 @@ local function checkPolicy(player: Player)
 	warn(`[ShopService] no policy info for {player.Name}: no cases or Stars for Robux this session`)
 end
 
+-- Asks Roblox whether this player owns the VIP pass. When it can't say, everything stays as it was until the next match.
+local function checkVip(player: Player)
+	for attempt = 1, Shop.PolicyAttempts do
+		local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, Shop.Passes.VIP.Pass)
+		if player.Parent == nil then return end
+		if ok then
+			local pretended = RunService:IsStudio() and player:GetAttribute("VIP") -- bought in a test: Roblox doesn't know of it
+			player:SetAttribute("VIP", if owns or pretended then true else nil)
+			return
+		end
+		task.wait(2 ^ attempt)
+	end
+	warn(`[ShopService] can't see whether {player.Name} owns the VIP pass`)
+end
+
+local function onPassClosed(player: Player, pass: number, bought: boolean)
+	player:SetAttribute("RobuxWindow", nil)
+	if not bought or pass ~= Shop.Passes.VIP.Pass or player:GetAttribute("VIP") then return end
+	if RunService:IsStudio() then player:SetAttribute("VIP", true) else checkVip(player) end -- never on the word of this event alone
+	if player:GetAttribute("VIP") then answer(player, "VIP", nil, RunService:IsStudio()) end
+end
+
 function ShopService.start()
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(onPassClosed)
+	local round = ReplicatedStorage:WaitForChild("Round")
+	round:GetAttributeChangedSignal("State"):Connect(function() -- for who bought it on the website meanwhile
+		if round:GetAttribute("State") ~= "Playing" then return end
+		for _, player in Players:GetPlayers() do task.spawn(checkVip, player) end
+	end)
 	MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct, onReceipt)
 	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number) -- closed; says nothing about paid or not
 		local player = Players:GetPlayerByUserId(userId)
 		if player then player:SetAttribute("RobuxWindow", nil) end
 	end)
 	Remotes.get("BuyItem").OnServerEvent:Connect(onBuyItem)
-	Players.PlayerAdded:Connect(checkPolicy)
-	for _, player in Players:GetPlayers() do task.spawn(checkPolicy, player) end
+	for _, check in { checkPolicy, checkVip } do
+		Players.PlayerAdded:Connect(check)
+		for _, player in Players:GetPlayers() do task.spawn(check, player) end
+	end
 	Players.PlayerRemoving:Connect(function(player) lastBuyAt[player] = nil end)
 end
 

@@ -10,6 +10,7 @@ return table.freeze({
 	DaySeconds = 86400,
 
 	KillXP = 10,
+	VipTimes = 2, -- the VIP pass: times this much XP and Stars for kills, matches and wins (Shared/Vip)
 	KillStars = 5,
 	MatchKills = 1, -- kills someone needs in a match to be paid for finishing or winning it (and for it to count in the quests)
 	MatchXP = 50, -- for finishing a match

@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local vipTimes = require(Shared:WaitForChild("Vip") :: ModuleScript) :: any
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
@@ -257,9 +258,14 @@ function KillEffectsController.start()
 	end
 	gui.Aim.Spark:Destroy()
 	makeSounds()
-	for name, text in { Stars = `+{Progress.KillStars}`, XP = `+{Progress.KillXP} XP` } do
-		gui.Reward[name].Label.Text, gui.Reward[name].Shadow.Text = text, text
+	local function writeReward()
+		local times = vipTimes(player)
+		for name, text in { Stars = `+{Progress.KillStars * times}`, XP = `+{Progress.KillXP * times} XP` } do
+			gui.Reward[name].Label.Text, gui.Reward[name].Shadow.Text = text, text
+		end
 	end
+	writeReward()
+	player:GetAttributeChangedSignal("VIP"):Connect(writeReward)
 	local rewardScale = Instance.new("UIScale")
 	rewardScale.Parent = gui.Reward
 

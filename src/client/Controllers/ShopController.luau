@@ -78,7 +78,7 @@ local PROBLEMS: { [string]: string } = {
 }
 -- How a card arrives: pixels it comes from, and its first size.
 local ARRIVE: { [string]: any } = {
-	Hero = { 0, 0, 0.94 }, HeroPortal = { 130, -40, 0.94 }, HeroStar = { 130, 60, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Mythic = { 0, 120, 0.96 }, Outlaw = { 150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
+	Hero = { 0, 0, 0.94 }, HeroPortal = { 130, -40, 0.94 }, HeroMythic = { 130, 60, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Mythic = { 0, 120, 0.96 }, Outlaw = { 150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
 	PortalPack = { 0, -100, 0.95 }, Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
 	BoneRider = { 0, 130, 0.96 }, StarRider = { 0, -120, 0.9 }, Vaquero = { 0, 0, 0.72 }, RodeoStar = { 130, -50, 0.94 }, Handful = { 0, 90, 0.94 }, Sack = { 0, 0, 0.75 }, Strongbox = { 0, -90, 0.94 }, Vault = { 130, 0, 0.94 }, Bandit = { -150, 0, 0.96 }, BountyHunter = { 0, 0, 1.12 }, Engineer = { 160, 0, 0.94 }, Prospector = { 0, 100, 0.88 },
 }
@@ -433,6 +433,17 @@ local function setPack(frame: any, id: string): (number) -> ()
 	end, press)
 end
 
+-- A pass: bought once, by its button or its whole card.
+local function setPass(frame: any, id: string): (number) -> ()
+	local function owned(): boolean return player:GetAttribute(id) == true end
+	local function press() if not owned() then Remotes.get("BuyItem"):FireServer(id) end end
+	frame.Open.Activated:Connect(press)
+	return setBuy(frame.Buy, function()
+		if owned() then return "Owned", false, true end
+		return RobuxPrice.text(id), false
+	end, press)
+end
+
 -- The server's answer to BuyItem, or something bought earlier or outside the game that arrives now.
 local function onBought(id: string, problem: string?, test: boolean?)
 	if problem then
@@ -444,7 +455,7 @@ local function onBought(id: string, problem: string?, test: boolean?)
 	UiSounds.play("Buy")
 	local item, place = Products.items[id], places[id]
 	if item.kind ~= "Stars" then BuyMoment.play(id) end
-	local what = if item.tab then `{page.List[id .. "Front"].ItemName.Text} is yours` elseif item.kind == "Pack" then "The gun and the elimination are yours" elseif item.kind == "Stars" then `You got {commas(item.count)} Stars` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
+	local what = if item.tab then `{page.List[id .. "Front"].ItemName.Text} is yours` elseif item.kind == "Pack" then "The gun and the elimination are yours" elseif item.kind == "Pass" then `{page.List[id]:GetAttribute("DisplayName")} is yours` elseif item.kind == "Stars" then `You got {commas(item.count)} Stars` else `You got {item.count} {Cases.Cases[item.case].DisplayName} {if item.count == 1 then "Case" else "Cases"}`
 	ShopController.say(what .. (if test then " (test, no Robux paid)" else "!"))
 	if isOpen and place and buying == nil then
 		buying = place.button
@@ -553,6 +564,7 @@ local function render(dt: number)
 		local t = if calm then 0 else time + i
 		if card.scene then ShopArt.stepScene(card.scene, if calm then 0 else dt, t, card.lean) end
 		if card.prize then ShopArt.stepPrize(card.prize, time, card.lean, not calm, card.hover) end
+		if card.perks then card.perks.UIScale.Scale = 1 + Motion.PerkGrow * card.hover end
 		shine(card.buy, i * 0.25)
 		if card.stars then shine(card.stars, i * 0.25 + Motion.ShineNext) end
 	end
@@ -647,7 +659,7 @@ function ShopController.start()
 	local screen: any = player:WaitForChild("PlayerGui"):WaitForChild("Shop")
 	menu = screen:WaitForChild("Menu")
 	page, bar = menu:WaitForChild("Page"), menu:WaitForChild("Bar")
-	page:WaitForChild("List"):WaitForChild("Hero")
+	page:WaitForChild("List"):WaitForChild("VIP")
 	dark = menu.Shade.BackgroundColor3
 	ShopArt.build(screen)
 	BuyMoment.picture = LoadoutController.picture
@@ -687,6 +699,9 @@ function ShopController.start()
 				end)
 			end
 			card.kicks = { setPack(frame, id) }
+		elseif kind == "Pass" then
+			card.perks = frame.Perks
+			card.kicks = { setPass(frame, id) }
 		elseif kind == "Stars" then
 			frame.Amount.Label.Text = commas(Shop.Stars[id].Stars)
 			local function press()
@@ -735,7 +750,7 @@ function ShopController.start()
 	RobuxPrice.changed:Connect(dressAll)
 	player.AttributeChanged:Connect(function(name: string)
 		if name == "PaidRandom" then fit() end
-		if name == "PaidRandom" or name == "EquippedEliminations" or name == "EquippedCharacters" or name == "OwnedVersion" then dressAll() end
+		if name == "PaidRandom" or name == "EquippedEliminations" or name == "EquippedCharacters" or name == "VIP" or name == "OwnedVersion" then dressAll() end
 	end)
 	Remotes.get("Bought").OnClientEvent:Connect(onBought)
 

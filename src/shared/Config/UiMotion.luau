@@ -101,6 +101,7 @@ return table.freeze({
 		Grow = 0.04, GrowMost = 30, Stiff = 260, Damp = 20, -- the card under the mouse, on a spring
 		Dim = 0.24, -- how dark the others get
 		Room = 0.3, -- how much of the item's colour the room takes
+		PerkGrow = 0.07, -- how much "2x Stars" and "2x XP" on the VIP card grow with it
 		Kick = 2.2, KickFirst = 0.25, KickEvery = 1.1, -- its price buttons wobble
 		ShineEvery = 4, ShineNext = 0.35, -- a light runs over the price buttons, from one to the next
 		Hop = 16, HopTime = 0.45, -- the picture of the tab that was picked
