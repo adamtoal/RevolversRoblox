@@ -23,6 +23,7 @@ return table.freeze({
 	SpawnSeen = 0.35, -- an enemy who could see the spot counts as this much of their distance
 	SpawnClose = 40, -- studs; an enemy this close (counted like that) by the time the map has streamed in there: another spot is picked
 	SpawnAny = 10, -- studs a spot may be worse than the best one and still be picked, so it isn't predictable
+	LobbyApart = 3.5, -- studs from anyone else in the saloon, while there is such a spot
 	SpawnApart = 12, -- studs from anyone else, teammates too, while there is such a spot
 	RoundDuration = table.freeze({ TeamDeathmatch = 210, FreeForAll = 300, Bounty = 300 }), -- seconds
 	IntermissionDuration = 8, -- seconds the winner is shown before the next round

@@ -46,6 +46,12 @@ function MapService.lobbySpawns(): Instance?
 	return spawnsIn(Workspace:FindFirstChild("Lobby"))
 end
 
+-- Where bots stand in the saloon (docs/ASSETS.md): they also appear there.
+function MapService.lobbySpots(): Instance?
+	local lobby = Workspace:FindFirstChild("Lobby")
+	return lobby and lobby:FindFirstChild("Nav")
+end
+
 -- Names of the maps that can be played.
 local function available(): { string }
 	local names = {}

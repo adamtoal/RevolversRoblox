@@ -230,7 +230,7 @@ To edit it in Studio, move it to Workspace and put it back afterwards. Every ind
 Built by adamtoal from Blender models. The inside of a saloon: one closed room with a bar, stage and balcony, centred on (0, 0, 2400), far from the maps.
 - `Geometry`: the models have no collision and ignore raycasts; the invisible Parts in `Geometry.Collision` do both.
 - `Workspace.SaloonTown`: the town outside the entrance, about 750 plain parts without collision, only the sides you can see. Kept out of `Lobby`: bots work out their ways over the size of that model. Door and town come from `Assets/town_concepts.py` (`Row export open`, and `shut` for the frame with loose doors), models 138823220798424 (wallpaper) and 104636604227390 (`Entrance`, `DoorLeft`, `DoorRight`; the hinges are at x -4.45 and 4.45, z 2423.35).
-- `Spawns`: 10 invisible Parts with `Team` = `Any`. Keep that name; MapService looks for `Workspace.Lobby.Spawns`.
+- `Spawns`: 10 invisible Parts with `Team` = `Any` where players appear, scattered over the open floor and turned a little differently, clear of the bots' spots in `Nav`, with room for the camera behind them. Nobody gets one that is taken. Keep that name; MapService looks for `Workspace.Lobby.Spawns`.
 - `Geometry`: everything else.
 
 ## Open questions
@@ -286,8 +286,8 @@ Nothing in Studio to edit: `Ui/Auras` makes them from `Config/Auras` (one soft g
 ## Match start: `StarterGui.MatchStart`
 Built by adamtoal, driven by `MatchStartController`, times in `Config/MatchStart` and `Match.IntroTime`. `Count3`, `Count2`, `Count1` and `Draw` each hold `Scale`, `Label` and `Shade` (the dark copy behind it). `Ring` spreads from each. `Title` holds `Map` and `Tags` (`TeamDeathmatch`, `FreeForAll`, `Bounty`, `Goal`, `Cowboys`, `Sheriffs`: code shows the ones that apply); its attribute `Place` is where it stops sliding. Plain Frames, no CanvasGroup (blurry).
 
-## Inspect hint: `StarterGui.InspectHint`
-Built by adamtoal, driven by `InspectHintController`, times in `Config/Hints`. `Pill` is a CanvasGroup (faded out in Studio: `GroupTransparency` 1). `Key` is the F key; on a controller `Picture` shows its X button instead.
+## Controls in a match: `StarterGui.Controls`
+Built by adamtoal, driven by `ControlsController`, keys and numbers in `Config/Controls`. Bottom left for keyboard and controller, nothing on touch screens. `List` holds a `UIScale` and the rows `Shoot`, `Jump`, `Roll`, `View`, `Inspect`, `Board`, each with `Label`, `Pad` (controller button) and `Key` (`Shoot`: `Mouse`). The part called `Face` goes down when pressed. In `Pad.Face`, `Picture` is the button and the `Outline` copies behind it are its dark edge: Roblox gives the pictures white. `Jump.Twice` is the "x2"; its attributes `Keyboard` and `Gamepad` say where it stands.
 
 ## Kill feed: `StarterGui.KillFeed`
 Built by adamtoal, driven by `KillFeedController`. One line per `Eliminated`, newest on top, four at most, 5 seconds each. `Line` is the template.
@@ -342,7 +342,7 @@ Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `
 ## Bots on a map
 Nothing is needed: bots find their own places and routes from the map's `Spawns`, `Bounds` and floors (`Server/Bots/Navigation`). Optional help, all inside the map model:
 - `Nav` (Folder): invisible parts, not collidable, lying where bots should go besides what they find.
-- `Workspace.Lobby.Nav`: the spots where bots stand in the saloon (bar, card tables, fireplace, piano, balcony). They go nowhere else there, one bot per spot, and face the way the part's front looks. More spots than bots, please.
+- `Workspace.Lobby.Nav`: the spots where bots appear and stand in the saloon (bar, card tables, fireplace, piano, balcony). They go nowhere else there, one bot per spot, and face the way the part's front looks. More spots than bots, please.
 - A `PathfindingLink` labelled `DoubleJump` between two attachments: a jump only a double jump can make, at most about 12 studs up.
 - `PathfindingModifier`: Roblox's own way to make a region cheaper, dearer or passable.
 

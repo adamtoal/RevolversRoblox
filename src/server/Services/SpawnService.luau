@@ -241,8 +241,28 @@ function SpawnService.planStart()
 	end
 end
 
+-- A spot in the saloon with nobody on it or about to be; any if all are taken.
+local function freeSpot(player: Participants.Participant, spots: { BasePart }): BasePart
+	random:Shuffle(spots)
+	for _, part in spots do
+		local free = true
+		for _, other in Participants.all() do
+			if other == player then continue end
+			local character = Participants.character(other)
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local position = coming[other] or (root and root.Position)
+			if position and (position - bodyAt(part)).Magnitude < Match.LobbyApart then
+				free = false
+				break
+			end
+		end
+		if free then return part end
+	end
+	return spots[1]
+end
+
 -- A spawn part. In a match: far from the enemies and out of their sight. Teams start on their own side, later anywhere;
--- in Free-for-All everywhere. In the lobby: any.
+-- in Free-for-All everywhere. In the lobby: a free one.
 local function chooseSpawn(player: Participants.Participant, spawns: Instance, inLobby: boolean): BasePart?
 	if Round.waiting() and planned[player] then return planned[player] end
 	local candidates: { BasePart } = {}
@@ -255,7 +275,7 @@ local function chooseSpawn(player: Participants.Participant, spawns: Instance, i
 	end
 	if #candidates == 0 then return nil end
 	if inLobby then
-		return candidates[random:NextInteger(1, #candidates)]
+		return freeSpot(player, candidates)
 	end
 
 	local enemies, all = others(player)
@@ -292,13 +312,13 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 		elseif random:NextInteger(1, 2) == 1 then "Cowboy"
 		else "Sheriff"
 	local armed = team ~= nil and Round.state() == "Playing"
-	local spawns = if armed then MapService.matchSpawns() else MapService.lobbySpawns()
+	local spawns = if armed then MapService.matchSpawns() elseif Participants.isBot(player) then MapService.lobbySpots() or MapService.lobbySpawns() else MapService.lobbySpawns()
 	local spawnPart = spawns and chooseSpawn(player, spawns, not armed)
 	if spawnPart == nil then
 		warn(`[SpawnService] Can't spawn {player.Name}: missing {if armed then "map" else "lobby"} spawn parts`)
 		return
 	end
-	if armed then coming[player] = bodyAt(spawnPart) end
+	if standing == nil then coming[player] = bodyAt(spawnPart) end
 	-- A freshly loaded map may not have reached this player yet: stream it in around the spawn first
 	-- so they don't land on nothing. Gives up after Match.SpawnStreamTimeout and spawns anyway.
 	if Workspace.StreamingEnabled and not Participants.isBot(player) then
