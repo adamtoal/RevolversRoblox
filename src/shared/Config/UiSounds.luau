@@ -122,8 +122,8 @@ return table.freeze({
 		ProfileMenu = "Profile", TradeMenu = "Trade", PartyMenu = "Profile", GunMasteryMenu = "Mastery",
 	} :: { [string]: string },
 
-	-- Buttons by name. None: something to drag, or what is behind a window. A button with the attribute OwnSound makes its own click.
-	None = { Shade = true, Dim = true, Drag = true, Hit = true, Track = true } :: { [string]: boolean },
+	-- Buttons by name. None: something to drag, what is behind a window, or the touch controls. A button with the attribute OwnSound makes its own click.
+	None = { Shade = true, Dim = true, Drag = true, Hit = true, Track = true, Shoot = true, Roll = true, JumpButton = true } :: { [string]: boolean },
 	Closes = { Close = true, Back = true, Later = true, Cancel = true, Decline = true, Done = true } :: { [string]: boolean },
 	CloseWait = 0.3, -- seconds after a click in which a closing menu needs no sound of its own
 })
