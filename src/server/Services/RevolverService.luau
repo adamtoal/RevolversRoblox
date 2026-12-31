@@ -1,7 +1,9 @@
 --!strict
 -- Puts the player's equipped revolver skin in each match character's right hand when it spawns (docs/ASSETS.md):
 -- clone the skin into the character, then a Motor6D named "Frame" in RightHand.
--- Server only, outside the simulation: the gun is attached once per spawn and never changes during play.
+-- In the saloon it hangs on their right hip in Assets.Holster, only to look at: the model is `Holster.Gun`, never `Revolver`, which
+-- means a gun in the hand everywhere else. Another gun from the Loadout goes in at once.
+-- Server only, outside the simulation: the gun in the hand is attached once per spawn and never changes during play.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -11,10 +13,54 @@ local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: M
 
 local RevolverService = {}
 
-local function attach(character: Model?)
+-- A copy of the skin someone has equipped, read now: in a match a change shows from the next spawn.
+local function newGun(who: Participants.Participant?): (Model?, string)
+	local skin = if who then LoadoutService.equipped(who, "Revolvers") else "Base"
+	local template = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Revolvers"):FindFirstChild(skin) :: Model?
+	if template == nil then
+		warn(`[RevolverService] Missing ReplicatedStorage.Assets.Revolvers.{skin}`)
+		return nil, skin
+	end
+	local gun = template:Clone()
+	gun:SetAttribute("Skin", skin) -- the death copy (DeathEffects) and SkinFx draw the same gun
+	return gun, skin
+end
+
+local function weld(part0: BasePart, part1: BasePart, offset: CFrame)
+	local joint = Instance.new("Weld")
+	joint.Part0, joint.Part1, joint.C0 = part0, part1, offset
+	joint.Parent = part1
+end
+
+local function holster(who: Participants.Participant)
+	local character = Participants.character(who)
+	if character == nil or character:GetAttribute("Armed") ~= false then return end
+	local torso = character:WaitForChild("LowerTorso", 10) :: BasePart?
+	local gun = newGun(who)
+	if torso == nil or gun == nil then return end
+	local old = character:FindFirstChild("Holster")
+	if old then old:Destroy() end
+
+	local model = (ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Holster") :: Model):Clone()
+	local pouch, frame = model.PrimaryPart :: BasePart, gun:FindFirstChild("Frame") :: BasePart
+	local hip, seat = model:GetAttribute("Hip") :: CFrame, (pouch:FindFirstChild("Gun") :: Attachment).CFrame
+	gun.Name = "Gun"
+	-- Placed before parenting, so nothing flashes at the template's position.
+	model:PivotTo(torso.CFrame * hip * pouch.CFrame:ToObjectSpace(model:GetPivot()))
+	gun:PivotTo(pouch.CFrame * seat * frame.CFrame:ToObjectSpace(gun:GetPivot()))
+	weld(pouch, frame, seat)
+	weld(torso, pouch, hip)
+	gun.Parent = model
+	model.Parent = character
+end
+
+local function attach(who: Participants.Participant, character: Model?)
 	if character == nil then return end
-	-- Only characters spawned into a match get a gun (SpawnService sets Armed); the lobby is unarmed.
-	if character:GetAttribute("Armed") ~= true then return end
+	-- Only characters spawned into a match get a gun in the hand (SpawnService sets Armed).
+	if character:GetAttribute("Armed") ~= true then
+		holster(who)
+		return
+	end
 	local hand = character:WaitForChild("RightHand", 10) :: BasePart?
 	local handGrip = hand and hand:WaitForChild("RightGripAttachment", 10) :: Attachment?
 	if hand == nil or handGrip == nil then
@@ -23,19 +69,9 @@ local function attach(character: Model?)
 	end
 	if character:FindFirstChild("Revolver") then return end
 
-	-- The skin the player has equipped (LoadoutService), read at spawn: a change shows from the next spawn.
-	local player = Participants.fromCharacter(character)
-	local skin = if player then LoadoutService.equipped(player, "Revolvers") else "Base"
-	local skins = ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Revolvers")
-	local template = skins:FindFirstChild(skin) :: Model?
-	if template == nil then
-		warn(`[RevolverService] Missing ReplicatedStorage.Assets.Revolvers.{skin}`)
-		return
-	end
-
-	local revolver = template:Clone()
+	local revolver, skin = newGun(who)
+	if revolver == nil then return end
 	revolver.Name = "Revolver"
-	revolver:SetAttribute("Skin", skin) -- the death copy (DeathEffects) draws the same gun
 	local frame = revolver:FindFirstChild("Frame") :: BasePart
 	local grip = frame:FindFirstChild("Grip") :: Attachment
 
@@ -46,7 +82,7 @@ local function attach(character: Model?)
 	motor.C0 = handGrip.CFrame
 	motor.C1 = grip.CFrame
 
-	if player then Charm.hang(revolver, player, skin) end
+	Charm.hang(revolver, who, skin)
 
 	-- Place it in the hand before parenting so it doesn't flash at the template's position.
 	revolver:PivotTo(hand.CFrame * motor.C0 * motor.C1:Inverse() * frame.CFrame:ToObjectSpace(revolver:GetPivot()))
@@ -55,8 +91,9 @@ local function attach(character: Model?)
 end
 
 local function onAdded(who: Participants.Participant)
-	Participants.characterAdded(who):Connect(attach)
-	attach(Participants.character(who))
+	Participants.characterAdded(who):Connect(function(character: Model?) attach(who, character) end)
+	who:GetAttributeChangedSignal("EquippedRevolvers"):Connect(function() holster(who) end)
+	attach(who, Participants.character(who))
 end
 
 function RevolverService.start()

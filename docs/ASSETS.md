@@ -24,6 +24,7 @@ Each skin is a Model. The first one is `Base`.
 ### Skins with effects
 `Singularity`, `Hellmouth`, `Overcharge`, `HighRoller`, `IronHorse`, `ShortFuse`, `Sidewinder`, `ColdSnap`, `Boneyard`, `PricklyPear`, `Longhorn`, `Prospector`, `QueenBee`, `Ragtime`, `Twister`, `HighNoon`, `TinStar`, `Barbwire`, `SnowGlobe`, `Timberwolf`, `Sideshow`, `Timekeeper`, `Greenhorn`, `Lamplighter`, `Riverboat`, `ElDorado` (the last four only from levels: `Config/LevelRewards`). Give one to a player exactly like `Base`: clone it from `Assets.Revolvers`.
 - Their moving parts, firing reactions and tracers run by themselves (`Assets.Effects.SkinFx`), in third person and on the first-person `Viewmodel`.
+- `Assets.Holster`: the leather for the saloon (plain parts, no collision). Attribute `Hip` = where its `Pouch` goes, seen from the LowerTorso; attachment `Pouch.Gun` = where the gun's `Frame` goes. RevolverService puts it on. Keep the gun at its own size, or `SkinFx` parts don't fit.
   Code keeps calling `ShotEffects.play` as before; it picks the skin's shot.
 - **What a gun does on a kill:** only Mythic guns and the Portal gun may have their own kill scene. All others stop at a small hit effect; what happens to the body is the death animation's job.
 - This relies on: the held gun being named `Revolver` in the character, the viewmodel being `CurrentCamera.Viewmodel` with a part named `Frame`,
