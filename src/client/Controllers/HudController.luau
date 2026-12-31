@@ -208,8 +208,8 @@ local function refresh()
 	root.Money.Label.Text = commas(StarsMoment.stars())
 	local state = round:GetAttribute("State")
 	local left = math.max(math.ceil((round:GetAttribute("EndsAt") or 0) - Workspace:GetServerTimeNow()), 0)
-	root.Next.Visible = not voting -- the vote sign has its own timer
 	local sittingOut = state == "Countdown" and player:GetAttribute("SittingOut") == true -- everyone was in a menu: the match waits for Play
+	root.Next.Visible = not voting and (state ~= "Countdown" or sittingOut or player.Team == nil) -- the vote sign has its own timer, and the dynamite counts (MatchDynamiteController)
 	root.Next.Label.Text = if sittingOut then "Press Play to start"
 		elseif state == "Countdown" then `Match starts in <font color="#ffd257">0:{string.format("%02d", left)}</font>`
 		elseif state == "Lobby" then "Waiting for players"

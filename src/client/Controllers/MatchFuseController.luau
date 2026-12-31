@@ -1,6 +1,7 @@
 --!strict
 -- A match is about to start and you are in a menu: a fuse burns down along the bottom edge of the screen (hand-built
 -- StarterGui.MatchFuse, numbers in Config/UiMotion.Fuse). It covers nothing of the menu and takes no clicks.
+-- Its sound is also that of the dynamite in the saloon (MatchDynamiteController).
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -21,7 +22,7 @@ local STEP = 0.36
 
 local MatchFuseController = {}
 
--- Returns what has to run every frame. lit: the fuse is burning. t: for how long. Someone who opens a menu late hears it from there
+-- Returns what has to run every frame. lit: the fuse is burning. t: for how long. Someone who comes in late hears it from there
 -- on; the fizz at the end rings out after the match has started.
 local function sizzle(): (dt: number, lit: boolean, t: number) -> ()
 	local clips, ends = {}, 0
@@ -81,8 +82,9 @@ function MatchFuseController.start()
 
 	RunService.PreRender:Connect(function(dt: number)
 		local left = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
-		local show = left > 0 and left <= Fuse.From and round:GetAttribute("State") == "Countdown" and player.Team ~= nil and MenuController.isOpen()
-		hear(dt, show, Fuse.From - left)
+		local due = left > 0 and left <= Fuse.From and round:GetAttribute("State") == "Countdown" and player.Team ~= nil
+		local show = due and MenuController.isOpen()
+		hear(dt, show or due and not player:GetAttribute("SittingOut"), Fuse.From - left)
 		if not show and up == 0 then return end
 		up = if GuiService.ReducedMotionEnabled then (if show then 1 else 0) else math.clamp(up + (if show then dt else -dt) / Fuse.SlideTime, 0, 1)
 		gui.Enabled = up > 0

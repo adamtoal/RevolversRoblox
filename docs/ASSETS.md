@@ -157,6 +157,9 @@ Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, 
 ## Match fuse: `StarterGui.MatchFuse`
 Burns along the bottom edge for the last seconds of the countdown while a menu is open (`MatchFuseController`, numbers in `Config/UiMotion.Fuse`). `Strip` with `Rope` (filled with copies of `Templates.Twist`), `Burnt`, `Spark` (`Glow`, `Star`, `Core`), `Label`. The lowest 2.4 % of the screen must stay free in every menu.
 
+## Match dynamite: `StarterGui.MatchDynamite`
+The countdown for who stands in the saloon (`MatchDynamiteController`, numbers in `Config/UiMotion.Dynamite`). `Stage` with `Bundle` (`Number`), `Cord` and `CordBack` (the fuse: beads `1`, at the dynamite, and up; the same names in both), `Spark`, `Flash`, `Label`, and `Blast` for when it blows up (`Puffs` with their dark `Back`s, `Bits`, `Ring`; attributes say where each one flies). `Stage`, `Bundle` and `Number` each have a `UIScale`. `Hud.Root.Next` only shows outside the countdown.
+
 ## Match started sign: `StarterGui.MatchStarted`
 For who was in a menu when a match began (`MatchStartedController`, numbers in `Config/UiMotion.Started`). `Canvas.Swing` turns around the top edge of the screen; in it `Rope1`, `Rope2` and `Board` with `Title`, `Close`, `Join` and `Card`, a copy of the vote's `MapCard` (`Label`, `Picture`, `Modes`).
 

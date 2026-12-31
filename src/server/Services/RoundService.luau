@@ -187,6 +187,7 @@ local function runRound()
 		MapService.closeVote()
 		return -- someone left: back to the lobby
 	end
+	task.wait(Match.StartHold)
 	-- Nobody is pulled out of a menu. Bots start without them; with too few bots (admin menu) the match waits for
 	-- someone to press Play.
 	while not SpawnService.holdMenus() do

@@ -127,6 +127,24 @@ return table.freeze({
 		SparkEvery = 0.09,
 	},
 
+	-- The countdown for who stands in the saloon (MatchDynamiteController). Its fuse burns as long as Fuse.From; Hurry is the same too.
+	Dynamite = {
+		Drop = 0.5, -- comes down from above
+		Leave = 0.35,
+		Above = 0.42, -- of the screen's height: how far away that is
+		Small = 0.8, -- until the fuse is lit
+		Grow = 0.55,
+		Pop = 0.25, -- the number, every second
+		PopAll = 0.07, -- the dynamite with it
+		Shake = 2.2, -- pixels, during the last seconds
+		Over = 1, -- how long it stays after it went off; the loading screen covers it after Match.StartHold
+		Swell = 0.07, -- it goes white hot
+		Blast = 0.75, -- the puffs of fire and the pieces
+		Flash = 0.35,
+		Phone = 1.1, -- size on small screens
+		PhoneY = 0.225,
+	},
+
 	-- The sign that says a match has started, for who was in a menu (MatchStartedController).
 	Started = {
 		In = 0.5, -- falls down

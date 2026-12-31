@@ -13,6 +13,7 @@ return table.freeze({
 
 	PlayCooldown = 0.5, -- seconds between one player's presses of Play (server rate limit)
 	Countdown = 25, -- seconds between enough players joining and the round starting; the map vote is open during it
+	StartHold = 0.5, -- seconds from the end of the countdown to the loading screens: the dynamite in the saloon goes boom first
 	Modes = table.freeze({ "TeamDeathmatch", "FreeForAll" }), -- offered in the vote, in this order
 	MapVoteOptions = 3, -- maps with a mode offered in each vote (fewer if fewer exist); the one just played can be offered again
 	MapVoteCooldown = 0.25, -- seconds between one player's votes (server rate limit)

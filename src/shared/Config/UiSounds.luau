@@ -90,13 +90,14 @@ return table.freeze({
 		RoundDraw = { Loud = 0.085, Vary = 0, Gap = 20, Takes = one(1842188393, 0, 6.5, 0.806) },
 		-- What the match paid, counting up under the board (Ui/RoundRewards).
 		XP = { Loud = 0.03, Vary = 0, Gap = 0.1, Takes = one(9117848644, 0.08, 0.35, 0.681) }, -- a soft pop for each line
+		Boom = { Loud = 0.024, Vary = 0, Gap = 1, Takes = one(9116973348, 0, 1.15, 0.283) }, -- the dynamite in the saloon blows up: a mortar's round thump; picked 2026-12-31
 		LevelUp = { Loud = 0.06, Vary = 0, Gap = 0.5, Takes = { { -- the plucked string runs up and ends on a chord
 			pluck(0, 1, 0.7), pluck(0.08, 1.26, 0.75), pluck(0.16, 1.5, 0.85), pluck(0.26, 2, 1), pluck(0.26, 1.5, 0.6), pluck(0.26, 1.26, 0.6),
 		} } },
 	} :: { [string]: Sound },
 	XPSteps = { 1, 1.125, 1.25, 1.5, 1.667 }, -- the pop goes up with every line
 
-	-- The fuse at the bottom of a menu when a match is about to start (MatchFuseController); picked by ear 2026-12-30. A sizzle that
+	-- The fuse at the bottom of a menu when a match is about to start (MatchFuseController) and of the dynamite in the saloon; picked by ear 2026-12-30. A sizzle that
 	-- gets louder at the end, and a short fizz. No notes and no low part (Low, Mid: dB), so it stays out of the saloon music's way.
 	Fuse = {
 		Low = -30,
@@ -104,7 +105,7 @@ return table.freeze({
 		Music = 0.55, -- how loud the music is meanwhile
 		MusicDown = 0.6, -- seconds
 		MusicUp = 1,
-		MusicStay = 1.6, -- how long it stays that quiet after the match has started: the sign's whistle
+		MusicStay = 2.2, -- how long it stays that quiet after the countdown: the sign's whistle
 		FadeOut = 0.3, -- the menu is closed
 		-- At: seconds after the fuse is lit. From, Long: the part of the recording. Loud to LoudEnd. In, Out: fades.
 		Parts = {
