@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"):WaitForChild("Auras") :: ModuleScript)
+local KillPay = require(Shared:WaitForChild("KillPay") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Auras = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Auras") :: ModuleScript) :: any
@@ -23,11 +24,7 @@ local worn: { [Model]: Worn } = {} -- by the body, or the first-person hand; an 
 local reached: { [Participants.Participant]: number } = {} -- the level each one had last frame, to see a new one being reached
 
 function AuraController.level(streak: number): number
-	local level = 0
-	for i, look in Config.Levels do
-		if streak >= look.Kills then level = i end
-	end
-	return level
+	return KillPay.level(streak)
 end
 
 local function levelOf(who: Participants.Participant, character: Model?): number

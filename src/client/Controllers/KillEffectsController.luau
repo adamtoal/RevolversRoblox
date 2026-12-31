@@ -2,7 +2,7 @@
 -- What a player sees when they eliminate someone (UI: adamtoal): a hitmarker with a ring, gold light at
 -- the screen edges, warmer colours, a metal "da-ding", and the victim's name over a tiny cylinder that gains a round for every kill in a row (Ui/KillCylinder).
 -- From five in a row on, everything takes the colour of the killstreak aura.
--- What the kill paid (Stars and XP, Config/Progress) slams in next to the crosshair.
+-- What the kill paid (Stars and XP) slams in next to the crosshair (Ui/KillReward).
 -- Who eliminated them is EliminatedByController's. Drives the hand-built StarterGui.KillEffects; the look lives there.
 
 local Debris = game:GetService("Debris")
@@ -14,13 +14,12 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First"):WaitForChild("Downloads") :: ModuleScript) :: any
-local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
-local vipTimes = require(Shared:WaitForChild("Vip") :: ModuleScript) :: any
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local CrosshairController = require(script.Parent:WaitForChild("CrosshairController") :: ModuleScript) :: any
 local KillCylinder = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("KillCylinder") :: ModuleScript) :: any
+local KillReward = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("KillReward") :: ModuleScript) :: any
 local QuietShots = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("QuietShots") :: ModuleScript) :: any
 local vary = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Vary") :: ModuleScript) :: any
 local ShotSounds = require(ReplicatedStorage:WaitForChild("Assets"):WaitForChild("Effects"):WaitForChild("ShotSounds") :: ModuleScript) :: any
@@ -29,9 +28,6 @@ local PHONE_HEIGHT, PHONE_SCALE = 560, 1.3
 local FADE = 0.45 -- seconds the words take to fade; how long they stay is up to the cylinder
 local GLOW_TIME = 1.05
 local SPARKS, BIG_SPARKS = 10, 18
-local REWARD_GAP, REWARD_ROOM = 0.057, 0.25 -- from the crosshair to the reward, and the width its text needs, in screen heights
-local REWARD_AT, REWARD_STEP, REWARD_SLAM = 0.1, 0.09, 0.19 -- seconds: Stars land, then XP; how long each takes
-local REWARD_HOLD, REWARD_FADE, REWARD_RISE = 0.92, 0.32, 0.019
 local TEAMS: { [string]: any } = {
 	Cowboys = { icon = "rbxassetid://96199143207068", color = Color3.fromRGB(255, 110, 84) },
 	Sheriffs = { icon = "rbxassetid://71979648450119", color = Color3.fromRGB(77, 176, 255) },
@@ -72,7 +68,7 @@ end
 local function hide()
 	if step then step:Disconnect() end
 	step = nil
-	gui.Aim.Visible, gui.Words.Visible, gui.Reward.Visible, flash.Enabled = false, false, false, false
+	gui.Aim.Visible, gui.Words.Visible, flash.Enabled = false, false, false
 	gui.Glow.ImageTransparency, gui.Edges.Visible = 1, false
 end
 
@@ -98,24 +94,6 @@ end
 local function pays(): boolean
 	local round = ReplicatedStorage:FindFirstChild("Round")
 	return round ~= nil and round:GetAttribute("State") == "Playing" and Players.LocalPlayer:GetAttribute("Level") ~= nil
-end
-
--- Each line slams in from big, then both drift up and fade. `spot`: the crosshair, in pixels of the glow (the whole screen).
-local function drawReward(t: number, spot: Vector2)
-	local reward, screen = gui.Reward, gui.Glow.AbsoluteSize
-	for i, line in { reward.Stars, reward.XP } do
-		local u = (t - REWARD_AT - (i - 1) * REWARD_STEP) / REWARD_SLAM
-		line.Visible = u > 0
-		line.UIScale.Scale = curve(u, 0, 1.9, 0.6, 0.93, 1, 1)
-	end
-	local stars = reward.Stars -- the coin stands right after the number, whatever its length
-	stars.Coin.Position = UDim2.fromScale(stars.Label.TextBounds.X / math.max(stars.Label.AbsoluteSize.X, 1) + 0.03, 0.5)
-	local leaving = curve(t, REWARD_HOLD, 0, REWARD_HOLD + REWARD_FADE, 1)
-	reward.GroupTransparency = leaving
-	local gap, room = REWARD_GAP * screen.Y, REWARD_ROOM * reward.UIScale.Scale * screen.Y
-	local x = spot.X + gap
-	if x + room > screen.X then x = spot.X - gap - room end -- no room on the right: the other side of the crosshair
-	reward.Position = UDim2.fromOffset(x, spot.Y - REWARD_RISE * leaving * screen.Y)
 end
 
 local function begin(length: number, draw: (number) -> ())
@@ -189,7 +167,7 @@ local function showKill(victim: any)
 	local spot = root and root.AbsolutePosition - gui.Glow.AbsolutePosition
 	gui.Aim.Position = if spot then UDim2.fromOffset(spot.X, spot.Y) else UDim2.fromScale(0.5, 0.5)
 	local aim: Vector2 = spot or gui.Glow.AbsoluteSize / 2
-	gui.Reward.Visible = pays()
+	if pays() then KillReward.add(kill, aim) end
 	gui.Aim.Visible, flash.Enabled = true, true
 
 	local body = Participants.character(victim)
@@ -243,7 +221,6 @@ local function showKill(victim: any)
 		end
 
 		drawWords(t, hold)
-		drawReward(t, aim)
 		KillCylinder.draw(content.Wheel, kill, t)
 	end)
 end
@@ -258,16 +235,7 @@ function KillEffectsController.start()
 	end
 	gui.Aim.Spark:Destroy()
 	makeSounds()
-	local function writeReward()
-		local times = vipTimes(player)
-		for name, text in { Stars = `+{Progress.KillStars * times}`, XP = `+{Progress.KillXP * times} XP` } do
-			gui.Reward[name].Label.Text, gui.Reward[name].Shadow.Text = text, text
-		end
-	end
-	writeReward()
-	player:GetAttributeChangedSignal("VIP"):Connect(writeReward)
-	local rewardScale = Instance.new("UIScale")
-	rewardScale.Parent = gui.Reward
+	KillReward.start(gui)
 
 	flash = Instance.new("ColorCorrectionEffect")
 	flash.Name = "KillFlash"
@@ -278,7 +246,6 @@ function KillEffectsController.start()
 	local function fit()
 		local scale = if gui.Glow.AbsoluteSize.Y < PHONE_HEIGHT then PHONE_SCALE else 1
 		gui.Words.Size = UDim2.fromScale(wordsSize.X.Scale * scale, wordsSize.Y.Scale * scale)
-		rewardScale.Scale = scale
 	end
 	gui.Glow:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
@@ -290,6 +257,7 @@ function KillEffectsController.start()
 			showKill(victim)
 		elseif victim == player then
 			hide()
+			KillReward.hide()
 			stopKill()
 			streak = 0
 		end

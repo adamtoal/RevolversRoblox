@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local KillPay = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("KillPay") :: ModuleScript)
 local Levels = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Levels") :: ModuleScript) :: any
 local Medals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
 local Bounties = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Bounties") :: ModuleScript)
@@ -79,7 +80,7 @@ local function advance(goals: { any }, saved: Counts, counts: Counts): { any }
 	return finished
 end
 
--- For the winner screen: what this round paid besides the kills and the match.
+-- For the winner screen: what this round paid, by what it was for.
 local function addToRound(player: Player, name: string, amount: number)
 	player:SetAttribute(name, ((player:GetAttribute(name) or 0) :: number) + amount)
 end
@@ -120,7 +121,18 @@ local function onKills(player: Player)
 	local kills = (player:GetAttribute("RoundKills") or 0) :: number
 	local new = kills - (seenKills[player] or 0) -- below zero when a new round starts
 	seenKills[player] = kills
-	if new > 0 then earn(player, { xp = new * Progress.KillXP * vipTimes(player), stars = new * Progress.KillStars * vipTimes(player), counts = { Kills = new } }) end
+	if new <= 0 then return end
+	local streak, xp, stars = (player:GetAttribute("Streak") or 0) :: number, 0, 0
+	for back = new - 1, 0, -1 do -- usually one; each pays for the streak it was part of
+		local moreXP, moreStars = KillPay.of(player, streak - back)
+		xp += moreXP
+		stars += moreStars
+	end
+	if PlayerDataService.get(player) then
+		addToRound(player, "RoundKillXP", xp)
+		addToRound(player, "RoundKillStars", stars)
+	end
+	earn(player, { xp = xp, stars = stars, counts = { Kills = new } })
 end
 
 local function onStreak(player: Player)
@@ -179,9 +191,11 @@ function ProgressService.start()
 		local state = round:GetAttribute("State")
 		if state == "Playing" then
 			startedAt = os.clock()
-			for _, player in Players:GetPlayers() do -- for the winner screen: what this round paid besides the kills
+			for _, player in Players:GetPlayers() do -- for the winner screen: what this round paid
 				player:SetAttribute("RoundBonus", nil)
 				player:SetAttribute("RoundPlace", nil)
+				player:SetAttribute("RoundKillXP", nil)
+				player:SetAttribute("RoundKillStars", nil)
 				player:SetAttribute("RoundQuestStars", nil)
 				player:SetAttribute("RoundBountyXP", nil)
 			end

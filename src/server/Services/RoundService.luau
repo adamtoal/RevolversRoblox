@@ -232,11 +232,10 @@ function RoundService.addKill(killer: Participants.Participant, victim: Particip
 	if not RoundService.isPlaying() or team == nil or not table.find(TEAM_NAMES, team) then return end
 	folder:SetAttribute(`{team}Score`, score(team) + 1)
 
-	local kills = (killer:GetAttribute("RoundKills") or 0) :: number
-	killer:SetAttribute("RoundKills", kills + 1)
 	local streak = ((killer:GetAttribute("Streak") or 0) :: number) + 1
 	killer:SetAttribute("Streak", streak)
 	killer:SetAttribute("RoundStreak", math.max((killer:GetAttribute("RoundStreak") or 0) :: number, streak))
+	killer:SetAttribute("RoundKills", ((killer:GetAttribute("RoundKills") or 0) :: number) + 1) -- after the streak: it decides what the kill pays (ProgressService)
 	local deaths = (victim:GetAttribute("RoundDeaths") or 0) :: number
 	victim:SetAttribute("RoundDeaths", deaths + 1)
 	victim:SetAttribute("Streak", 0)

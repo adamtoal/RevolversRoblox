@@ -1,7 +1,7 @@
 --!strict
 -- What a round paid, under the board of the winner screen (UI: adamtoal): one line at a time counts up into the XP bar
 -- and the Stars, and the badge pops when the level goes up. Drives StarterGui.WinnerScreen.Root.Board.Rewards.
--- Only shows it: the server (ProgressService) has already paid. Reads the player attributes XP, RoundKills, RoundBonus, RoundPlace, RoundQuestStars and RoundBountyXP.
+-- Only shows it: the server (ProgressService) has already paid. Reads the player attributes XP, RoundKills, RoundKillXP, RoundKillStars, RoundBonus, RoundPlace, RoundQuestStars and RoundBountyXP.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -39,7 +39,7 @@ function RoundRewards.lines(): { Line }?
 	local function add(text: string, xp: number, stars: number)
 		table.insert(lines, { text = text, xp = xp, stars = stars })
 	end
-	if kills > 0 then add(if kills == 1 then "1 kill" else `{kills} kills`, kills * Progress.KillXP * times, kills * Progress.KillStars * times) end
+	if kills > 0 then add(if kills == 1 then "1 kill" else `{kills} kills`, (me:GetAttribute("RoundKillXP") or 0) :: number, (me:GetAttribute("RoundKillStars") or 0) :: number) end
 	if bonus then add("Match played", Progress.MatchXP * times, Progress.MatchStars * times) end
 	local paid = Progress.Places[me:GetAttribute("RoundPlace") or 0]
 	local round = ReplicatedStorage:FindFirstChild("Round")

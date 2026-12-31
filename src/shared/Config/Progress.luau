@@ -3,7 +3,7 @@
 -- PLACEHOLDERS: every amount here can still change.
 -- What players see are attributes on each Player, set by the server once their data has loaded (Level last):
 --   Stars, Quest_<Id> (progress today), Bounties (this week's, read it with Shared/Bounties), Medals (how many of each, in the order of Config/Medals.List), PunchDay (the last day the punch card was punched), Punches (how many on this card), Wins (top 3 in Free-for-All counts, like for the quests), BestStreak, XP (all of it), Level.
---   About the last round, for the winner screen: RoundBonus ("Played" or "Win", nil if it paid neither), RoundPlace (the place that was paid in Free-for-All, else nil), RoundQuestStars, RoundBountyXP.
+--   About the last round, for the winner screen: RoundBonus ("Played" or "Win", nil if it paid neither), RoundPlace (the place that was paid in Free-for-All, else nil), RoundKillXP, RoundKillStars, RoundQuestStars, RoundBountyXP.
 -- A day is a UTC day, counted from 1970: os.time() // DaySeconds.
 
 return table.freeze({
@@ -12,6 +12,8 @@ return table.freeze({
 	KillXP = 10,
 	VipTimes = 2, -- the VIP pass: times this much XP and Stars for kills, matches and wins (Shared/Vip)
 	KillStars = 5,
+	StreakXP = 2, -- more for every kill at 5 in a row, twice this at 10, three times at 15, four times at 20 (Shared/KillPay)
+	StreakStars = 2,
 	MatchKills = 1, -- kills someone needs in a match to be paid for finishing or winning it (and for it to count in the quests)
 	MatchXP = 50, -- for finishing a match
 	WinXP = 50, -- on top of MatchXP
