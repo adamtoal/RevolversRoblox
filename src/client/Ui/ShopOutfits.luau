@@ -266,7 +266,7 @@ local function placeTool(film: Film, pose: Pose, rig: Rig, shown: boolean)
 	local hand = rig.frames[rig.index[model.RightHand]]
 	local function put(frame: CFrame): CFrame return ShopStage.put(film.spot, frame) end
 	if film.act.tool == "Grave" then
-		parts[1].CFrame = put(CFrame.new(0, -1, 1.7))
+		parts[1].CFrame = film.spot.move * CFrame.new(0, -1, 1.7) -- never put away: its middle is below the card while the figure leaps out
 		return
 	end
 	if film.act.tool == "Rope" then

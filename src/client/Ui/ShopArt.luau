@@ -151,7 +151,6 @@ local BUILD: { [string]: (Scene) -> () } = {
 			s.move[i] = line
 		end
 	end,
-	Portal = function(s) for i = 1, 3 do s.move[i] = sprite(s.back, BIRD, H("4a2a1a")) end end,
 	-- The outfits.
 	BoneRider = function(s) for i = 1, 4 do s.move[i] = sprite(s.front, GLOW, H("9dffd8")) end end, -- lost souls
 	StarRider = function(s)
@@ -342,7 +341,6 @@ local MOVE: { [string]: (Scene, number) -> () } = {
 		at(s, s.move.lamp, s.w * 0.5, s.h * 0.41, size, size)
 		s.move.lamp.ImageTransparency = 0.42
 	end,
-	Portal = function(s, t) birds(s, t, 0.03, 0.06, 30, 7) end,
 	Handful = function(s, t) hop(s, t, 0.42, 0.12) end,
 	Sack = function(s, t)
 		hop(s, t, 0.38, 0.3)
@@ -488,13 +486,6 @@ local LEAP, LEAP_UP, LEAP_TURN = 0.15, 0.04, 5 -- how much bigger, how much high
 local FIRE = { H("fff0a0"), H("ffb030"), H("ff5a14") }
 
 local SHOW: { [string]: (Prize) -> () } = {
-	Portal = function(p) -- the gun kicks and goo flies off
-		burst(p, 0.5, 0.5, 26, "dust", { H("8dff4a"), H("d9ff7a"), WHITE }, 200, 620, 0, 6.3, 300)
-		go(0.6, function(u)
-			local k = math.sin(u * math.pi) * (1 - u * 0.5)
-			p.wide, p.tall, p.turn = 1 + 0.12 * k, 1 + 0.12 * k, -14 * k
-		end)
-	end,
 	VIP = function(p) -- the badge swings up proudly and throws off stars
 		go(0.35, function(u) p.wide, p.tall = 1 - 0.05 * smooth(u), 1 - 0.05 * smooth(u) end)
 		burst(p, 0.5, 0.42, 22, "star", { H("ffd257"), H("fff3b0"), WHITE }, 180, 560, 0, 6.3, 120)
@@ -592,7 +583,6 @@ local SHOW: { [string]: (Prize) -> () } = {
 
 -- x, y, turn, size while nothing special happens; every theme moves in its own way.
 local IDLE: { [string]: (number) -> (number, number, number, number) } = {
-	Portal = function(t) return 0, 0.02 * math.sin(t * 1.5), 3 * math.sin(t * 0.9), 1 end,
 	VIP = function(t) return 0, 0.012 * math.sin(t * 1.4), 1.5 * math.sin(t * 0.9), 1 end,
 	Hellfire = function(t) return 0, -0.006 * math.sin(t * 5.7), 0, 1 + 0.011 * math.sin(t * 5.7) end,
 	Mythic = function(t) return 0, 0.02 * math.sin(t * 1.3), 1.2 * math.sin(t * 0.8), 1 + 0.012 * math.sin(t * 1.3) end,

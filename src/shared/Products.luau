@@ -54,12 +54,4 @@ for id, outfit in Shop.Outfits do
 	add({ id = id, kind = "Outfit", tab = "Characters", count = 1, robux = outfit.Robux, stars = outfit.Stars, product = outfit.Product or 0 })
 end
 
--- The pack that holds an item, or nil.
-function Products.packWith(tab: string, itemName: string): string?
-	for id, pack in Shop.Packs do
-		for _, gift in pack.Gives do if gift[1] == tab and gift[2] == itemName then return id end end
-	end
-	return nil
-end
-
 return Products

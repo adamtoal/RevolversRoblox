@@ -15,7 +15,7 @@ return table.freeze({
 		FrontierPack = table.freeze({ Case = "Outlaw", Count = 5, Robux = 329, Product = 3752483580 }),
 	}) :: { [string]: { Case: string, Count: number, Robux: number, Product: number } },
 
-	-- Sets that are only sold together and never at random: whoever buys one owns all of it for good. Gives: { Loadout tab, name }.
+	-- No longer sold either (user, 2026-12-30); kept for the same reason. Whoever bought it keeps all of it. Gives: { Loadout tab, name }.
 	Packs = table.freeze({
 		PortalPack = table.freeze({ Gives = table.freeze({ { "Revolvers", "Portal" }, { "Eliminations", "Portal" } }), Robux = 799, Product = 3754965865 }),
 	}) :: { [string]: { Gives: { { string } }, Robux: number, Product: number } },

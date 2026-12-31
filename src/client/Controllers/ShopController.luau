@@ -35,7 +35,6 @@ local Metal = require(Ui:WaitForChild("Metal") :: ModuleScript) :: any
 local RobuxPrice = require(Ui:WaitForChild("RobuxPrice") :: ModuleScript) :: any
 local ShopArt = require(Ui:WaitForChild("ShopArt") :: ModuleScript) :: any
 local ShopDeaths = require(Ui:WaitForChild("ShopDeaths") :: ModuleScript) :: any
-local ShopPack = require(Ui:WaitForChild("ShopPack") :: ModuleScript) :: any
 local ShopStage = require(Ui:WaitForChild("ShopStage") :: ModuleScript) :: any
 local ShopOutfits = require(Ui:WaitForChild("ShopOutfits") :: ModuleScript) :: any
 local UiSounds = require(Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
@@ -43,7 +42,7 @@ local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 
-local SECTIONS = { "Featured", "Cases", "Bundles", "Outfits", "Deaths", "Stars" }
+local SECTIONS = { "Featured", "Cases", "Outfits", "Deaths", "Stars" }
 local HIDE = { "Hud", "Scoreboard", "Crosshair", "KillEffects", "KillFeed", "MapVote", "EliminatedBy" }
 local WIDE, HIGH, BAR = 1600, 900, 104 -- the screen this was drawn on, and its top bar
 local SCROLL = 0.45 -- seconds to a section
@@ -66,7 +65,6 @@ local BEATS: { [string]: { any } } = { -- over an outfit's act: how many, what, 
 	rock = { 12, "dust", { Color3.fromHex("8a6a50"), Color3.fromHex("5c4334") }, 120, 380, -2.8, -0.3, 900, 0.72 },
 	gold = { 30, "star", STARS, 160, 520, -2.9, -0.24, 700, 0.7 },
 }
-local GOO = { Color3.fromHex("8dff4a"), Color3.fromHex("d9ff7a"), Color3.new(1, 1, 1) }
 local GET_STARS, GET_TIME = "Get Stars", 4 -- on a button that costs more than the player has, for so many seconds
 local GREY, PLAIN = Color3.fromHex("a8a8a8"), Color3.new(1, 1, 1)
 local PROBLEMS: { [string]: string } = {
@@ -78,8 +76,8 @@ local PROBLEMS: { [string]: string } = {
 }
 -- How a card arrives: pixels it comes from, and its first size.
 local ARRIVE: { [string]: any } = {
-	Hero = { 0, 0, 0.94 }, HeroPortal = { 130, -40, 0.94 }, HeroMythic = { 130, 60, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Mythic = { 0, 120, 0.96 }, Outlaw = { 150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
-	PortalPack = { 0, -100, 0.95 }, Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
+	Hero = { 0, 0, 0.94 }, HeroBone = { 130, 0, 0.94 }, HeroMythic = { 130, 60, 0.94 }, Hellfire = { 0, 90, 0.9 }, Mirage = { 0, 0, 1.08 }, Mythic = { 0, 120, 0.96 }, Outlaw = { 150, 0, 0.94 }, HighRoller = { 0, 60, 0.75 }, Frostbite = { 0, -90, 0.94 },
+	Undertaker = { 0, 110, 0.94 }, Timber = { 0, -70, 0.9 }, Spinout = { 0, 0, 0.7 }, Blowback = { 140, 0, 0.94 },
 	BoneRider = { 0, 130, 0.96 }, StarRider = { 0, -120, 0.9 }, Vaquero = { 0, 0, 0.72 }, RodeoStar = { 130, -50, 0.94 }, Handful = { 0, 90, 0.94 }, Sack = { 0, 0, 0.75 }, Strongbox = { 0, -90, 0.94 }, Vault = { 130, 0, 0.94 }, Bandit = { -150, 0, 0.96 }, BountyHunter = { 0, 0, 1.12 }, Engineer = { 160, 0, 0.94 }, Prospector = { 0, 100, 0.88 },
 }
 
@@ -412,27 +410,6 @@ local function setOnce(frame: any, id: string, top: any): (number) -> ()
 	end)
 end
 
--- A pack: bought once, everything in it is owned for good. Its card buys it too; its second button, and its card once it is owned, open it for a close look.
-local function setPack(frame: any, id: string): (number) -> ()
-	local function look()
-		ShopController.setOpen(false)
-		LoadoutController.openPack(id, frame:GetAttribute("DisplayName"), function() ShopController.setOpen(true, frame:GetAttribute("Section")) end)
-	end
-	local function owned(): boolean
-		for _, gift in Products.items[id].gives do if Owned.get(player, gift[1], gift[2]) ~= true then return false end end
-		return true
-	end
-	if frame:FindFirstChild("Inspect") then buttonFx(frame.Inspect, look) end
-	local function press()
-		if owned() then look() else Remotes.get("BuyItem"):FireServer(id) end
-	end
-	frame.Open.Activated:Connect(press)
-	return setBuy(frame.Buy, function()
-		if owned() then return "Owned", false, true end
-		return RobuxPrice.text(id), false
-	end, press)
-end
-
 -- A pass: bought once, by its button or its whole card.
 local function setPass(frame: any, id: string): (number) -> ()
 	local function owned(): boolean return player:GetAttribute(id) == true end
@@ -548,9 +525,6 @@ local function render(dt: number)
 			(if on then ShopDeaths.play else ShopDeaths.stop)(card.film)
 			card.film.leap = card.hover
 			ShopDeaths.step(card.film, dt)
-		elseif card.pack then
-			(if on then ShopPack.play else ShopPack.stop)(card.pack)
-			ShopPack.step(card.pack, dt)
 		elseif card.wearer then
 			(if on then ShopOutfits.play else ShopOutfits.stop)(card.wearer)
 			card.wearer.leap = card.hover
@@ -619,7 +593,6 @@ function ShopController.setOpen(open: boolean, at: string?, id: string?, closed:
 		ShopArt.stop(tops)
 		for _, card in cards do
 			if card.film then ShopDeaths.stop(card.film) end
-			if card.pack then ShopPack.stop(card.pack) end
 			if card.over then stepHover(card, false, 0) end
 		end
 		for _, other in hidden do other.Enabled = true end
@@ -692,13 +665,6 @@ function ShopController.start()
 			card.stars = frame.BuyStars
 			for _, button in { card.buy, card.stars } do table.insert(card.kicks, setCase(button, id, top, card.prize)) end
 			frame.Open.Activated:Connect(function() lookInto(id, card.prize) end) -- the whole card
-		elseif kind == "Pack" then
-			if frame:FindFirstChild("Film") then
-				card.pack = ShopPack.film(frame.Film, function()
-					ShopArt.spray(top, top.w * 0.82, top.h * 0.54, 22, "dust", GOO, 80, 420, 0, 6.3, 420)
-				end)
-			end
-			card.kicks = { setPack(frame, id) }
 		elseif kind == "Pass" then
 			card.perks = frame.Perks
 			card.kicks = { setPass(frame, id) }

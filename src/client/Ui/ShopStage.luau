@@ -26,9 +26,14 @@ function ShopStage.new(cards: { any }): Stage
 		top, bottom = math.min(top, at.Y.Scale), math.max(bottom, at.Y.Scale + size.Y.Scale)
 		left, right = math.min(left, at.X.Scale), math.max(right, at.X.Scale + size.X.Scale)
 	end
+	local under = MARGIN
+	if cards[1]:GetAttribute("CutBelow") then -- a card on its own whose ground would hang out below it: the picture ends at its floor
+		local scene = cards[1].Scene
+		bottom, under = cards[1].Position.Y.Scale + cards[1].Size.Y.Scale * (scene.Position.Y.Scale + scene.Size.Y.Scale), 0
+	end
 	local frame = cards[1].Film:Clone()
 	frame.Name, frame.ZIndex, frame.Visible = "Stage", 2, false
-	frame.Position, frame.Size = UDim2.fromScale(left, top - MARGIN), UDim2.fromScale(right - left, bottom - top + MARGIN * 2)
+	frame.Position, frame.Size = UDim2.fromScale(left, top - MARGIN), UDim2.fromScale(right - left, bottom - top + MARGIN + under)
 	local world = Instance.new("WorldModel")
 	world.Parent = frame
 	local camera = Instance.new("Camera")

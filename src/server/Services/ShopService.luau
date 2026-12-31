@@ -1,5 +1,5 @@
 --!strict
--- Sells what costs Robux (cases, packs, Stars, deaths, outfits) and the deaths and outfits that cost Stars (all shop code: adamtoal). Cases for Stars: CaseService.
+-- Sells what costs Robux (cases, Stars, deaths, outfits) and the deaths and outfits that cost Stars (all shop code: adamtoal). Cases for Stars: CaseService.
 --   BuyItem(id) -> takes the Stars, or opens Roblox's own purchase window. Answered with Bought(id, problem?, test?).
 -- What was bought is only given in `receive`, when Roblox says it was paid, also if that was in another server or outside the
 --   game. The receipt is written into the player's data in the same step as what it gives and both are saved BEFORE Roblox is told
@@ -82,14 +82,9 @@ local function buyWithStars(player: Player, data: any, item: any): string?
 	return nil
 end
 
-local function ownsAll(player: Player, item: any): boolean
-	for _, gift in item.gives do if not LoadoutService.owns(player, gift[1], gift[2]) then return false end end
-	return true
-end
-
 local function onBuyItem(player: Player, id: unknown)
 	local item = if type(id) == "string" then Products.items[id] else nil
-	if item == nil or item.kind == "Bundle" then return end -- bundles are only given for old receipts
+	if item == nil or item.kind == "Bundle" or item.kind == "Pack" then return end -- those are only given for old receipts
 	local now = os.clock()
 	if now - (lastBuyAt[player] or -math.huge) < Shop.BuyCooldown then return end
 	lastBuyAt[player] = now
@@ -104,8 +99,6 @@ local function onBuyItem(player: Player, id: unknown)
 	if item.tab then
 		if LoadoutService.owns(player, item.tab, item.id) then return answer(player, item.id, "Owned") end
 		if item.stars then return answer(player, item.id, buyWithStars(player, profile.data, item)) end
-	elseif item.gives then -- nothing random in it: sold everywhere
-		if ownsAll(player, item) then return answer(player, item.id, "Owned") end
 	elseif not player:GetAttribute("PaidRandom") then
 		return answer(player, item.id, "Restricted")
 	end

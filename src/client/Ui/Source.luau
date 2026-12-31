@@ -1,6 +1,6 @@
 --!strict
 -- Where something the player doesn't own can be had: the words on the Loadout's button, and the place it leads to (HudController).
--- Everything has one source: a level, a pack, the shop or a case (Config/LevelRewards, Shop, Cases).
+-- Everything has one source: a level, the shop or a case (Config/LevelRewards, Shop, Cases).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,12 +22,6 @@ end
 return function(tab: string, itemName: string): Source?
 	local level = LevelRewards.levelOf(tab, itemName)
 	if level then return { place = "Level", id = itemName, label = "Level Rewards", note = `Reach level {level} to get it for free`, icon = barIcon("Rewards"), level = level } end
-
-	local pack = Products.packWith(tab, itemName)
-	if pack then
-		local card = (Players.LocalPlayer :: any).PlayerGui.Shop.Menu.Page.List[pack]
-		return { place = "Shop", id = pack, section = "Bundles", label = "View in Shop", note = `Part of the {card:GetAttribute("DisplayName")}`, icon = barIcon("Shop") }
-	end
 
 	local item = Products.items[itemName]
 	if item and item.tab == tab then

@@ -8,7 +8,7 @@
 --   shows whatever these say, so a refused request gets no reply) and are saved (PlayerDataService).
 --   RevolverService gives the equipped skin at each spawn, so a change during a match shows on the next
 --   spawn. SpawnService puts the outfit on: at once in the lobby, in a match on the next spawn. ShotService sends the killer's elimination with Eliminated.
--- Outfits, skins that are in a case, deaths that are in the shop, what is in a shop pack and level rewards must be won, bought or earned first (data.owned[tab][itemName]); everything else
+-- Outfits, skins that are in a case, deaths that are in the shop, level rewards and everything Secret must be won, bought or earned first (data.owned[tab][itemName]); everything else
 --   is free. The menus read what a player owns from Shared/Owned.
 -- A gift for certain players: the attribute OnlyFor on its model, their user IDs with commas between. Only they and the game's owner
 --   can have it, whatever is saved, and nobody else sees it in the Loadout.
@@ -22,7 +22,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
 local Cases = require(Shared:WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local Shop = require(Shared:WaitForChild("Config"):WaitForChild("Shop") :: ModuleScript) :: any
-local Products = require(Shared:WaitForChild("Products") :: ModuleScript)
 local LevelRewards = require(Shared:WaitForChild("LevelRewards") :: ModuleScript)
 local isAdmin = require(Shared:WaitForChild("Admin") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
@@ -62,10 +61,16 @@ function LoadoutService.item(tab: string, itemName: any): Instance?
 	return if type(itemName) == "string" and items and exists(tab, itemName) then items:FindFirstChild(itemName) else nil
 end
 
+-- Rarity Secret: only its owners and the game's owner have it, and only they see it.
+local function secret(tab: string, itemName: string): boolean
+	local item = LoadoutService.item(tab, itemName)
+	return item ~= nil and item:GetAttribute("Rarity") == "Secret"
+end
+
 -- Whether an item has to be won or bought. One that can't be had anywhere is free, so nothing is ever out of reach.
 local function forSale(tab: string, itemName: string): boolean
 	if tab == "Characters" then return true end -- every outfit but the default one
-	if LevelRewards.levelOf(tab, itemName) or Products.packWith(tab, itemName) then return true end
+	if LevelRewards.levelOf(tab, itemName) or secret(tab, itemName) then return true end
 	if tab == "Eliminations" then return Shop.Deaths[itemName] ~= nil end
 	for _, case in Cases.Cases do
 		if table.find(case.Skins, itemName) then return true end
@@ -79,7 +84,7 @@ function LoadoutService.owns(player: Player, tab: string, itemName: string): boo
 	local onlyFor = item and item:GetAttribute("OnlyFor")
 	if onlyFor ~= nil then return isAdmin(player) or table.find(string.split(tostring(onlyFor), ","), tostring(player.UserId)) ~= nil end
 	if itemName == Data.DefaultEquipped[tab] or not forSale(tab, itemName) then return true end
-	if tab == "Revolvers" and isAdmin(player) then return true end -- the game's owner has every gun; nothing is saved for it
+	if (tab == "Revolvers" or secret(tab, itemName)) and isAdmin(player) then return true end -- the game's owner has every gun and Secret; nothing is saved for it
 	local profile = PlayerDataService.get(player)
 	local owned = profile and profile.data.owned
 	return type(owned) == "table" and type(owned[tab]) == "table" and owned[tab][itemName] == true

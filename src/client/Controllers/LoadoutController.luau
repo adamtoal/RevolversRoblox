@@ -21,12 +21,10 @@ local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First
 local Cases = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Cases") :: ModuleScript) :: any
 local CaseOdds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CaseOdds") :: ModuleScript)
 local Combat = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Combat") :: ModuleScript) :: any
-local Products = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Products") :: ModuleScript) :: any
 local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local Owned = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Owned") :: ModuleScript)
-local RobuxPrice = require((script.Parent :: any).Parent.Ui:WaitForChild("RobuxPrice") :: ModuleScript) :: any
 local source = require((script.Parent :: any).Parent.Ui:WaitForChild("Source") :: ModuleScript)
 local Remotes = require(ReplicatedStorage.Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local buttonFx = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("ButtonFx") :: ModuleScript) :: any
@@ -56,7 +54,7 @@ local UiMotion = require(ReplicatedStorage.Shared.Config:WaitForChild("UiMotion"
 
 local CARD_WAYS = { "Slide", "Pop", "Flip" } -- how the cards change with the tab or the filter
 local LOCKED = Color3.fromHex("858585") -- what isn't owned is this much darker
-local RANK = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5, Secret = 6 } -- Secret: only on gifts (OnlyFor), so nobody else ever sees that it exists
+local RANK = { Common = 1, Rare = 2, Epic = 3, Legendary = 4, Mythic = 5, Secret = 6 } -- Secret: only its owners ever see that it exists
 
 -- fit: studs that must stay visible (width, height). view: starting yaw and pitch. pitch: how far it can tilt.
 local TABS: { [string]: any } = {
@@ -80,7 +78,6 @@ local base = CFrame.identity -- which way the stage faces: the starting camera h
 local isOpen = false
 local tab = "Revolvers"
 local selected: Instance? = nil
-local pack: string? = nil -- the shop's pack that is being looked at (openPack): then the row holds only what is in it
 local sureUntil = 0 -- pressing Sell again before this sells
 local equipped: { [string]: string } = { Revolvers = "Base", Eliminations = "Dramatic", Characters = "Default" }
 local cards: { [Instance]: any } = {}
@@ -277,13 +274,9 @@ end
 
 local function items(name: string): { Instance }
 	local list = {}
-	if pack then
-		for _, gift in Products.items[pack].gives do table.insert(list, folderOf(gift[1])[gift[2]]) end
-		return list
-	end
 	local folder = folderOf(name)
-	for _, item in folder:GetChildren() do -- someone else's gift stays hidden
-		if item:GetAttribute("OnlyFor") == nil or Owned.get(player, name, item.Name) then table.insert(list, item) end
+	for _, item in folder:GetChildren() do -- a Secret one stays hidden from whoever doesn't own it
+		if item:GetAttribute("Rarity") ~= "Secret" or Owned.get(player, name, item.Name) then table.insert(list, item) end
 	end
 	-- What you wear, then what you own, then the rest; the rarest first in each.
 	local place: { [Instance]: number } = {}
@@ -324,7 +317,7 @@ end
 local function refresh()
 	showWorn()
 	for item, card in cards do
-		local have = if item.Parent == assets.Revolvers and pack == nil then Owned.copies(player, item.Name) else 0
+		local have = if item.Parent == assets.Revolvers then Owned.copies(player, item.Name) else 0
 		card.Copies.Visible, card.Copies.Label.Text = have > 1, "x" .. have
 		local shut = locked(item)
 		local light = if shut then LOCKED else Color3.new(1, 1, 1)
@@ -335,8 +328,8 @@ local function refresh()
 	end
 	local worn = selected ~= nil and equipped[tab] == selected.Name
 	local label = canvas.Equip.Top.Label :: TextLabel
-	local from = if selected and pack == nil and locked(selected) then source(tab, selected.Name) else nil
-	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" elseif pack then RobuxPrice.text(pack) else "Locked"
+	local from = if selected and locked(selected) then source(tab, selected.Name) else nil
+	label.Text = if worn then "Equipped" elseif selected == nil or not locked(selected) then "Equip" else "Locked"
 	canvas.Equip.Top.Face.BackgroundColor3 = if worn then Color3.fromHex("a8a8a8") else Color3.new(1, 1, 1) -- dimmed: nothing left to do
 	canvas.Equip.Visible, canvas.Get.Visible, canvas.Where.Visible = from == nil, from ~= nil, from ~= nil
 	if from then
@@ -346,9 +339,9 @@ local function refresh()
 	end
 	canvas.Fire.Visible = tab == "Revolvers"
 	canvas.Fire.Position = if from then canvas.Fire:GetAttribute("Beside") else firePlace
-	canvas.Mastery.Visible = tab == "Revolvers" and selected ~= nil and not locked(selected) and inLobby() and pack == nil
+	canvas.Mastery.Visible = tab == "Revolvers" and selected ~= nil and not locked(selected) and inLobby()
 	local sell = canvas.Sell
-	sell.Visible = tab == "Revolvers" and selected ~= nil and pack == nil and Owned.copies(player, selected.Name) > 1
+	sell.Visible = tab == "Revolvers" and selected ~= nil and Owned.copies(player, selected.Name) > 1
 	if sell.Visible then
 		local sure = os.clock() < sureUntil
 		sell.Top.Label.Text = if sure then "Sure?" else "Sell 1"
@@ -445,7 +438,7 @@ end
 -- What was just put on flies from the left into its category button.
 local function holster()
 	local item, place = selected, canvas.Tabs[tab].Picture
-	if item == nil or not isOpen or pack or equipped[tab] ~= item.Name or GuiService.ReducedMotionEnabled then return end
+	if item == nil or not isOpen or equipped[tab] ~= item.Name or GuiService.ReducedMotionEnabled then return end
 	local card, preview = cards[item], canvas.Preview
 	if card == nil then return end
 	local picture = (if card.Icon.Visible then card.Icon else card.Viewport):Clone()
@@ -465,10 +458,7 @@ end
 
 local function equip()
 	if selected == nil or equipped[tab] == nil or equipped[tab] == selected.Name then return end
-	if locked(selected) then
-		if pack then Remotes.get("BuyItem"):FireServer(pack) end
-		return
-	end
+	if locked(selected) then return end
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local remote = remotes and remotes:FindFirstChild("Equip")
 	if remote and remote:IsA("RemoteEvent") then
@@ -483,10 +473,8 @@ end
 local function layout()
 	local row = canvas.Row :: ScrollingFrame
 	local template = gui.Templates.Card
-	local room = if pack then 2.5 else 1 -- a pack's cards are bigger, and so are their outlines
-	local gap, edge = (template:GetAttribute("Gap") :: Vector2) * room, (template:GetAttribute("Edge") :: Vector2) * room -- edge: room for the selected card's outline
-	local columns = if pack then 2 else template:GetAttribute("Columns") :: number
-	local height = (template:GetAttribute("Height") :: number) * (template:GetAttribute("Columns") :: number) / columns
+	local gap, edge = template:GetAttribute("Gap") :: Vector2, template:GetAttribute("Edge") :: Vector2 -- edge: room for the selected card's outline
+	local columns, height = template:GetAttribute("Columns") :: number, template:GetAttribute("Height") :: number
 	local width = (1 - 2 * edge.X - (template:GetAttribute("Bar") :: number) - (columns - 1) * gap.X) / columns
 
 	local list, have = {}, 0
@@ -527,7 +515,6 @@ local function showTab(name: string)
 	tab, filter = name, "All"
 	for _, card in cards do card:Destroy() end
 	table.clear(cards)
-	for _, part in { "Tabs", "Case", "Heading", "OwnedCount", "Filters" } do canvas[part].Visible = pack == nil end
 	canvas.Heading.Text = name
 	for _, button in canvas.Tabs:GetChildren() do
 		local on = button.Name == name
@@ -563,7 +550,7 @@ local function showTab(name: string)
 
 	local first = list[1]
 	for _, item in list do
-		if item.Name == equipped[name] and pack == nil then first = item end
+		if item.Name == equipped[name] then first = item end
 	end
 	if first then select(first) end
 end
@@ -587,7 +574,6 @@ local function setOpen(open: boolean)
 	else
 		clearPreview()
 		backdrop.Parent, floor.Parent, dragging = nil, nil, nil
-		pack, canvas.Title.Text = nil, "Loadout"
 		GuiService.SelectedObject = nil
 		local back = whenClosed
 		whenClosed = nil
@@ -610,13 +596,6 @@ function LoadoutController.openMenu(newTab: string?, itemName: string?, closed: 
 		local row, edge = canvas.Row, gui.Templates.Card:GetAttribute("Edge") :: Vector2
 		row.CanvasPosition = Vector2.new(0, card.AbsolutePosition.Y - row.AbsolutePosition.Y + row.CanvasPosition.Y - edge.Y * row.AbsoluteSize.Y)
 	end
-end
--- From the shop: only what is in one pack, with its price on the button. closed: runs once when the menu closes again.
-function LoadoutController.openPack(id: string, title: string, closed: () -> ())
-	setOpen(false)
-	pack, tab, canvas.Title.Text = id, Products.items[id].gives[1][1], title
-	setOpen(true)
-	whenClosed = closed
 end
 function LoadoutController.closeMenu()
 	whenClosed = nil
