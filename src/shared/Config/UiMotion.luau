@@ -141,6 +141,9 @@ return table.freeze({
 		Swell = 0.07, -- it goes white hot
 		Blast = 0.75, -- the puffs of fire and the pieces
 		Flash = 0.35,
+		Voting = 0.78, -- size while the vote sign is up
+		BounceSpeed = 13, -- when that sign goes: how fast it bounces, and how soon that is over
+		BounceCalm = 5,
 		Phone = 1.1, -- size on small screens
 		PhoneY = 0.225,
 	},
@@ -160,6 +163,17 @@ return table.freeze({
 		Most = 3, -- cards; more would be wider than the row of buttons
 		BarTall = 137, -- the row of buttons on a screen 900 high: the sign is drawn for that
 		Above = 8, -- between the two
+	},
+
+	-- The match in the Play button, for who is in the saloon while it runs (HudController).
+	PlayMatch = {
+		Late = 10, -- seconds left from which the time is gold and ticks
+		LateColor = Color3.fromHex("ffd257"),
+		Tick = 1.18, -- how big it gets every second
+		TickTime = 0.3,
+		Pulse = 1.8, -- the ring around the red dot
+		Ring = 2.4,
+		Alone = 1.5, -- seconds without enough players before it says so
 	},
 
 	-- The sign that says a match has started, for who was in a menu (MatchStartedController).

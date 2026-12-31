@@ -112,7 +112,6 @@ function MapVoteController.refresh()
 		setShown(#names > 0 and not LobbyRewardsController.busy()) -- what was earned comes first
 	end
 	input.Enabled = shown
-	gui.VoteButton.Visible = #names > 0 and not shown
 	if #names == 0 then return end
 
 	local counts, total, best = {}, 0, 0
@@ -133,9 +132,20 @@ function MapVoteController.refresh()
 	end
 end
 
--- Puts the sign away, like its own X; the vote button brings it back.
+-- Puts the sign away, like its own X; Play brings it back (HudController).
 function MapVoteController.hide()
 	setShown(false)
+	MapVoteController.refresh()
+end
+
+-- A vote is on for this player and its sign is away.
+function MapVoteController.away(): boolean
+	return not shown and #options() > 0
+end
+
+function MapVoteController.open()
+	if #options() == 0 then return end
+	setShown(true)
 	MapVoteController.refresh()
 end
 
@@ -195,7 +205,6 @@ function MapVoteController.start()
 	toggle.Parent = ReplicatedStorage
 
 	buttonFx(board.Close, MapVoteController.hide)
-	buttonFx(gui.VoteButton, function() show(true) end)
 
 	-- The daily quests (HudController) and the list of players stay beside the sign: it moves over and shrinks just enough to fit between them.
 	local quests: any = playerGui:WaitForChild("Hud"):WaitForChild("Root"):WaitForChild("Quests")

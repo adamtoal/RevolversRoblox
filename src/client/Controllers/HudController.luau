@@ -1,7 +1,9 @@
 --!strict
 -- The lobby HUD (UI: adamtoal): money, daily quests, Play and the menu buttons. Drives the hand-built StarterGui.Hud; the look lives there.
 -- Hidden during a match. Settings and Shop are in the top bar (Packages/TopbarPlus, not our code), which the winner screen and the menus hide.
--- Reads the player attributes in Config/Progress (set by ProgressService and CaseService) and State, EndsAt on ReplicatedStorage.Round.
+-- While a match runs without you, Play says which map and how long it still has (PlayRow.Play.Top.Match). While the next one is voted for
+-- and the vote sign is away, it says so and brings the sign back.
+-- Reads the player attributes in Config/Progress (set by ProgressService and CaseService) and State, EndsAt, Map on ReplicatedStorage.Round.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -14,6 +16,9 @@ local Workspace = game:GetService("Workspace")
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
+local Match = require(Shared.Config:WaitForChild("Match") :: ModuleScript)
+local UiMotion = require(Shared.Config:WaitForChild("UiMotion") :: ModuleScript) :: any
+local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
 local Juice = require(Client:WaitForChild("Ui"):WaitForChild("Juice") :: ModuleScript) :: any
@@ -31,6 +36,7 @@ local BountyController = require(script.Parent:WaitForChild("BountyController") 
 local LevelRewardsController = require(script.Parent:WaitForChild("LevelRewardsController") :: ModuleScript) :: any
 local LobbyRewardsController = require(script.Parent:WaitForChild("LobbyRewardsController") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
+local MapVoteController = require(script.Parent:WaitForChild("MapVoteController") :: ModuleScript) :: any
 local MenuController = require(script.Parent:WaitForChild("MenuController") :: ModuleScript) :: any
 local PartyController = require(script.Parent:WaitForChild("PartyController") :: ModuleScript) :: any
 local PunchCardController = require(script.Parent:WaitForChild("PunchCardController") :: ModuleScript) :: any
@@ -101,6 +107,14 @@ end
 
 -- For someone who joined while a match runs, or was in a menu when it started; the server answers by giving a team (SpawnService).
 local function pressPlay()
+	if round:GetAttribute("State") == "Countdown" and MapVoteController.away() then
+		MapVoteController.open()
+		return
+	end
+	if round:GetAttribute("State") == "Ended" then
+		say("You're in the next match!") -- everyone is
+		return
+	end
 	UiSounds.play("Join")
 	say("Joining the match!")
 	Remotes.get("Play"):FireServer()
@@ -152,6 +166,30 @@ end
 
 local barAbove = false -- the top bar is above Settings
 
+-- What Play says about the match: the map and the time left, or `text` in the middle.
+local shownLeft = 0
+local function showMatch(text: string?)
+	local strip = root.PlayRow.Play.Top.Match
+	strip.Say.Visible, strip.Say.Text = text ~= nil, text or ""
+	for _, name in { "Dot", "Ring", "Map", "Time" } do strip[name].Visible = text == nil end
+	if text then return end
+	local map = round:GetAttribute("Map") or ""
+	local about = (ReplicatedStorage :: any).Assets.MapCards:FindFirstChild(map)
+	strip.Map.Text = about and about:GetAttribute("DisplayName") or map
+	-- EndsAt is later than that while the match is still being loaded and counted down.
+	local left = math.clamp(math.ceil((round:GetAttribute("EndsAt") or 0) - Workspace:GetServerTimeNow()), 0, Match.RoundDuration[Round.mode()])
+	local late = left <= UiMotion.PlayMatch.Late
+	strip.Time.Text = string.format("%d:%02d", left // 60, left % 60)
+	strip.Time.TextColor3 = if late then UiMotion.PlayMatch.LateColor else Color3.new(1, 1, 1)
+	if late and left ~= shownLeft then
+		strip.Time.UIScale.Scale = UiMotion.PlayMatch.Tick
+		TweenService:Create(strip.Time.UIScale, TweenInfo.new(UiMotion.PlayMatch.TickTime), { Scale = 1 }):Play()
+	end
+	shownLeft = left
+end
+
+local lobbySince = 0 -- when the state became Lobby: between two matches it only passes by
+
 local function refresh()
 	local menus = player.PlayerGui :: any
 	local voting = menus.MapVote.Root.Sign.Visible
@@ -180,13 +218,14 @@ local function refresh()
 	local state = round:GetAttribute("State")
 	local left = math.max(math.ceil((round:GetAttribute("EndsAt") or 0) - Workspace:GetServerTimeNow()), 0)
 	local sittingOut = state == "Countdown" and player:GetAttribute("SittingOut") == true -- everyone was in a menu: the match waits for Play
-	root.Next.Visible = not voting and (state ~= "Countdown" or sittingOut or player.Team == nil) -- the vote sign has its own timer, and the dynamite counts (MatchDynamiteController)
-	root.Next.Label.Text = if sittingOut then "Press Play to start"
-		elseif state == "Countdown" then `Match starts in <font color="#ffd257">0:{string.format("%02d", left)}</font>`
-		elseif state == "Lobby" then "Waiting for players"
-		else "Match in progress"
+	if state ~= "Lobby" then lobbySince = os.clock() end
+	local alone = state == "Lobby" and os.clock() - lobbySince > UiMotion.PlayMatch.Alone
+	root.Next.Visible = not voting and (alone or state == "Countdown" and not sittingOut and player.Team == nil) -- the vote sign has its own timer, and the dynamite counts (MatchDynamiteController)
+	root.Next.Label.Text = if alone then "Waiting for players" else `Match starts in <font color="#ffd257">0:{string.format("%02d", left)}</font>`
 
-	local canPlay = sittingOut or state == "Playing" and player.Team == nil
+	local canVote = state == "Countdown" and not voting and MapVoteController.away() and not LobbyRewardsController.busy() -- the sign comes by itself after the rewards
+	local canPlay = canVote or sittingOut or (state == "Playing" or state == "Ended") and player.Team == nil
+	if canPlay then showMatch(if canVote then "Voting in progress" elseif sittingOut then "Press Play to start" elseif state == "Ended" then "Next match soon" else nil) end
 	root.PlayRow.Play.Visible = canPlay
 	local from, to = if canPlay then 0 else 1, 0 -- what shows of the row goes in the middle: Play, the party, a free spot
 	for _, button in PartyController.spots do
@@ -194,7 +233,7 @@ local function refresh()
 		if button.Visible then from, to = math.min(from, x), math.max(to, x + button.Size.X.Scale) end
 	end
 	local shift = 0.5 - (from + to) / 2
-	root.PlayRow.Play.Position = UDim2.fromScale(shift, 0)
+	root.PlayRow.Play.Position = UDim2.fromScale(shift, 1) -- higher than the row, it grows up from its lower edge
 	for _, button in PartyController.spots do
 		local at = button:GetAttribute("DesignPosition") :: Vector2
 		button.Position = UDim2.fromScale(at.X + shift, at.Y)
@@ -288,6 +327,10 @@ function HudController.start()
 	PartyController.buildSpots(root.PlayRow)
 	root.PlayRow.Play:SetAttribute("OwnSound", true)
 	buttonFx(root.PlayRow.Play, pressPlay)
+	-- The red dot of a match that is on.
+	local ring, pulse = root.PlayRow.Play.Top.Match.Ring, TweenInfo.new(UiMotion.PlayMatch.Pulse, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1)
+	TweenService:Create(ring, pulse, { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(ring.UIScale, pulse, { Scale = UiMotion.PlayMatch.Ring }):Play()
 	buttonFx(root.Money.More, function() openShop("Stars") end)
 	CaseMenu.getStars = function()
 		CaseController.closeMenu()

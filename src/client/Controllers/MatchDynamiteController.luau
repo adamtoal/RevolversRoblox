@@ -13,6 +13,7 @@ local Workspace = game:GetService("Workspace")
 local UiMotion = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("UiMotion") :: ModuleScript) :: any
 local Juice = require(script.Parent.Parent:WaitForChild("Ui"):WaitForChild("Juice") :: ModuleScript) :: any
 local UiSounds = require(script.Parent.Parent.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
+local MapVoteController = require(script.Parent:WaitForChild("MapVoteController") :: ModuleScript) :: any
 local MenuController = require(script.Parent:WaitForChild("MenuController") :: ModuleScript)
 
 local Fuse, Dynamite = UiMotion.Fuse, UiMotion.Dynamite
@@ -106,13 +107,15 @@ function MatchDynamiteController.start()
 	local up, sparkAt = 0, 0 -- up: 0 = above the screen, 1 = there
 	local endedAt: number? = nil -- when it went off
 	local left = 0 -- seconds on it
+	local voting, votingAt = false, 0 -- the vote sign is up, and since when that or the opposite is so
+	local size, sizeFrom = 1, 1 -- smaller above the vote sign
 	RunService.PreRender:Connect(function(dt: number)
 		local phone, still = gui.AbsoluteSize.Y < PHONE_HEIGHT, GuiService.ReducedMotionEnabled
 		local toGo = ((round:GetAttribute("EndsAt") or 0) :: number) - Workspace:GetServerTimeNow()
 		local free = hud.Enabled and hud.Root.Visible and not MenuController.isOpen()
 		local counting = round:GetAttribute("State") == "Countdown" and toGo > 0 and player.Team ~= nil and not player:GetAttribute("SittingOut")
-		-- The vote sign has its own timer: only the last seconds show above it, on phones there is no room.
-		local show = counting and free and (not sign.Visible or toGo <= Fuse.From and not phone)
+		local signUp = sign.Visible and not MapVoteController.away() -- away as soon as it starts to leave
+		local show = counting and free and not (signUp and phone) -- on phones there is no room above the vote sign
 		if show then
 			endedAt, left = nil, toGo
 		elseif up == 1 and left > 0 and left < 0.5 and free and toGo <= 0 then
@@ -124,6 +127,11 @@ function MatchDynamiteController.start()
 		local there = show or endedAt ~= nil and over < Dynamite.Over
 		up = if still then (if there then 1 else 0) else math.clamp(up + (if there then dt / Dynamite.Drop else -dt / Dynamite.Leave), 0, 1)
 		if gui.Enabled ~= (up > 0) then gui.Enabled = up > 0 end
+		if signUp ~= voting then voting, votingAt, sizeFrom = signUp, os.clock(), size end
+		local full = if voting then Dynamite.Voting else 1
+		if up == 0 or still then sizeFrom = full end
+		local t = os.clock() - votingAt
+		size = full + (sizeFrom - full) * math.exp(-Dynamite.BounceCalm * t) * (if voting then 1 else math.cos(Dynamite.BounceSpeed * t)) -- back to full size with a bounce
 		if up == 0 then return end
 
 		local seconds = math.ceil(left)
@@ -132,7 +140,7 @@ function MatchDynamiteController.start()
 		local pop = if lit then math.exp(-7 * since) else 0
 		local grown = if left > Fuse.From then 0 elseif still then 1 else settle((Fuse.From - left) / Dynamite.Grow)
 		local shake = if lit and left <= Fuse.Hurry and not still then math.sin(os.clock() * 55) * Dynamite.Shake else 0
-		stage.UIScale.Scale = (Dynamite.Small + (1 - Dynamite.Small) * grown) * (if phone then Dynamite.Phone else 1)
+		stage.UIScale.Scale = (Dynamite.Small + (1 - Dynamite.Small) * grown) * (if phone then Dynamite.Phone else 1) * size
 		stage.Position = UDim2.new(0.5, shake, (if phone then Dynamite.PhoneY else place.Y.Scale) - (1 - (if there then settle(up) else up)) * Dynamite.Above, 0)
 		number.UIScale.Scale = 1 + Dynamite.Pop * pop
 		number.UIGradient.Color = if left > 0 and seconds <= Fuse.Hurry then HOT else GOLD

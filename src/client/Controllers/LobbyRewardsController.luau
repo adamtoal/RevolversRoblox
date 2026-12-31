@@ -189,7 +189,7 @@ end
 local function place(root: any)
 	local scale = root.Bar.AbsoluteSize.Y / Config.BarTall
 	sign.UIScale.Scale = math.min(scale, gui.AbsoluteSize.X * 0.96 / sign.Size.X.Offset)
-	local under = if root.PlayRow.Play.Visible then root.PlayRow else root.Bar
+	local under = if root.PlayRow.Play.Visible then root.PlayRow.Play else root.Bar
 	sign.Position = UDim2.new(0.5, 0, 0, under.AbsolutePosition.Y - gui.AbsolutePosition.Y - Config.Above * scale)
 end
 

@@ -134,7 +134,7 @@ Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/Lo
 Built by adamtoal: the look is in Studio, the code is `src/client/Controllers/MapVoteController`. Shows while a vote is open.
 - Reads `MapOption1..3`, `MapVotes1..3`, `State` and `EndsAt` on `ReplicatedStorage.Round`, and sends the map's name on the `MapVote` remote.
   Both come from vrzxc's MapService, so this needs that code too. `MapVoteTestController` can go once it is synced.
-- Vote by clicking, tapping or pressing 1, 2, 3. N shows or hides the sign.
+- Vote by clicking, tapping or pressing 1, 2, 3. N shows or hides the sign; when it is away, Play in the lobby HUD says "Voting in progress" and brings it back.
 - A map's picture and shown name: attributes `Icon` and `DisplayName` on `ReplicatedStorage.Assets.MapCards.<MapName>` (same name as the map).
   `Loading` is its big picture (2048 x 1152) for the loading screen.
 
@@ -149,7 +149,7 @@ Next to the Rojo folder `First`, not in it. Code: `src/first` (screen, facts and
 
 ## Lobby HUD: `StarterGui.Hud`, `StarterGui.HudMessage`
 Driven by `HudController`. `Root` holds the blocks `Money`, `Next`, `Quests`, `PlayRow` (`Play`, and your party: `Spot1` to `Spot4`, each with `Person`, `Empty`, `Plus`) and `Bar` (one button per menu,
-each with `Icon`, `Label`, `Badge`). Every block has the attributes `DesignSize` and `DesignPosition` (what the code uses: change these, not Size and Position),
+each with `Icon`, `Label`, `Badge`). `Play.Top.Match` is the strip in the Play button: `Dot`, `Ring`, `Map`, `Time`, or only `Say`; `Next` is for the rest (`Waiting for players`). Every block has the attributes `DesignSize` and `DesignPosition` (what the code uses: change these, not Size and Position),
 and optionally `PhonePosition`. `Quests` always shows in the saloon; the map vote sign moves over and shrinks to fit between it and the list of players (`MapVoteController`). `Templates.Quest` is one quest row; attributes on `Templates` with a quest's Id are its picture.
 `HudMessage.Pill`: short messages, above every menu. Settings and Shop in the top bar use the pictures of the same buttons in `Bar`.
 Pictures: Loadout 74452456453609, Cases 113505069442559, Quests 78241270684110, Ranked 125750249660284, Shop 107328765909458, Settings 134833050363778, Wins 124221285914035, Stars coin 99275480082336.
