@@ -5,8 +5,8 @@
 -- The shooter's client also sends a ShotReport for that shot (Client/Controllers/ShotReportController):
 -- when it fired, where its gun was, and where it drew each other character. The report never says
 -- what was hit; the server uses it only to rebuild what the shooter saw, within limits:
---   origin: the client's gun position if within Combat.MaxOriginGap of the server's copy of the gun
---     and no wall is between the server's torso and it; otherwise the server's gun.
+--   origin: the gun, or the eyes in first person (ShotFromHead, from the simulation). The client's position of it if within
+--     Combat.MaxOriginGap of the server's copy and no wall is between the server's torso and it; otherwise the server's.
 --   direction: always ShotDirection from the simulation.
 --   targets: each other character rewound (Server/Services/HitHistory) to the time the shooter's
 --     screen showed them, never more than Combat.MaxRewind back.
@@ -49,7 +49,8 @@ type Shot = {
 	direction: Vector3,
 	detectedAt: number, -- server time
 	detectedClock: number, -- os.clock(), for the timeout
-	muzzle: Vector3, -- server's copy of the gun
+	muzzle: Vector3, -- server's copy of the gun, or of the head in first person
+	fromHead: boolean,
 	torso: Vector3,
 	inAir: boolean, -- for medals: how the shooter was moving
 	rolled: boolean,
@@ -110,7 +111,7 @@ local function resolve(shot: Shot, report: Report?)
 		if gap <= Combat.MaxOriginGap then
 			origin = report.origin
 		else
-			table.insert(notes, string.format("report gun %.1f studs off, used server gun", gap))
+			table.insert(notes, string.format("report %s %.1f studs off, used server's", if shot.fromHead then "head" else "gun", gap))
 		end
 	else
 		table.insert(notes, "no report")
@@ -216,7 +217,7 @@ local function resolve(shot: Shot, report: Report?)
 		end
 	end
 
-	table.insert(notes, 1, string.format("rewind %d ms, gun from %s", math.round(longestRewind * 1000), if origin == shot.muzzle then "server" else "report"))
+	table.insert(notes, 1, string.format("rewind %d ms, %s from %s", math.round(longestRewind * 1000), if shot.fromHead then "head" else "gun", if origin == shot.muzzle then "server" else "report"))
 	if bot then return end
 	HitDebugService.onServerShot({
 		shooter = shot.player,
@@ -238,7 +239,9 @@ local function onShot(player: Participants.Participant, character: Model, root: 
 	if shield then shield:Destroy() end -- whoever shoots gives up their spawn protection
 	local direction = root:GetAttribute("ShotDirection")
 	if not Validate.direction(direction) then return end
-	local muzzle = Revolver.origin(character)
+	local fromHead = root:GetAttribute("ShotFromHead") == true and not Participants.isBot(player)
+	local head = character:FindFirstChild("Head") :: BasePart?
+	local muzzle = if fromHead then head and head.Position else Revolver.origin(character)
 	local torso = character:FindFirstChild("UpperTorso") :: BasePart?
 	if muzzle == nil or torso == nil then return end
 	local key = shotKey(player, character:GetAttribute("SpawnIndex") or 0, count)
@@ -250,6 +253,7 @@ local function onShot(player: Participants.Participant, character: Model, root: 
 		detectedAt = Workspace:GetServerTimeNow(),
 		detectedClock = os.clock(),
 		muzzle = muzzle,
+		fromHead = fromHead,
 		torso = torso.Position,
 		inAir = MedalService.inAir(character),
 		rolled = MedalService.rolled(character),

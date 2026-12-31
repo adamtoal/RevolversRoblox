@@ -20,7 +20,6 @@ local HitDebug = require(Shared:WaitForChild("Config"):WaitForChild("HitDebug") 
 local HitBoxes = require(Shared:WaitForChild("HitBoxes") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
-local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
 
 local DUMMY_TAG = "HitDebugDummy" -- same tag as Server/Services/HitHistory
@@ -56,7 +55,7 @@ worldParams.FilterType = Enum.RaycastFilterType.Exclude
 
 local function reportShot(character: Model, root: BasePart, count: number)
 	local direction = root:GetAttribute("ShotDirection")
-	local origin = Revolver.origin(character)
+	local origin = CameraController.shotOrigin(character)
 	if typeof(direction) ~= "Vector3" or origin == nil then return end
 	local now = Workspace:GetServerTimeNow()
 

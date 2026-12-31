@@ -5,7 +5,7 @@
 --   First person: mouse locked, aim at the screen centre. The real body is hidden and Viewmodel draws a
 --   local copy of the gun arm with damped sway.
 --   On a phone or tablet: aim at the screen centre in both views, a finger turns, two fingers zoom (TouchController), with aim assist.
--- Sends the aim direction (from the gun's muzzle toward the aim point) to the simulation through
+-- Sends the aim direction (from the gun's muzzle toward the aim point; in first person from the eyes, so along the camera) to the simulation through
 -- AimAction, the camera's look direction through LookAction, and through FaceCameraAction whether the
 -- character should face it (first person only).
 -- Hits on the camera ray that aren't in front of the muzzle are skipped, so a wall between your face
@@ -60,6 +60,16 @@ end
 
 function CameraController.isFirstPerson(): boolean
 	return firstPerson
+end
+
+local eyes: Vector3? = nil -- first person: where the aim was sent from this frame
+local lastEyes: Vector3? = nil -- and the frame before: a shot is seen one frame after its aim was sent
+
+-- Where your shot that was just seen (ShotCount went up) started: the eyes in first person, else the gun.
+function CameraController.shotOrigin(character: Model): Vector3?
+	local root, head = character:FindFirstChild("HumanoidRootPart"), character:FindFirstChild("Head") :: BasePart?
+	if root == nil or root:GetAttribute("ShotFromHead") ~= true then return Revolver.origin(character) end
+	return lastEyes or (head and head.Position)
 end
 
 -- Looks level in this direction.
@@ -247,7 +257,8 @@ local function update(deltaTime: number)
 	local screen = if centreAim then camera.ViewportSize / 2 else UserInputService:GetMouseLocation()
 	CameraController.aimScreenPosition = screen
 	local ray = camera:ViewportPointToRay(screen.X, screen.Y)
-	local muzzle = Revolver.origin(character) or origin
+	lastEyes, eyes = eyes, if firstPerson then cameraCFrame.Position else nil
+	local muzzle = eyes or Revolver.origin(character) or origin
 	-- Find what the crosshair points at, skipping anything not in front of the gun (a wall between your
 	-- face and the barrel, even at an angle): such hits are passed through and the ray continues.
 	local start = ray.Origin

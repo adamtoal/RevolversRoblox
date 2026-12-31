@@ -1,7 +1,7 @@
 --!strict
 -- Simulation group: revolver combat. Hold pose, firing input and the fire cooldown.
 -- Runs inside the simulation: see the rules in Simulation/init.luau.
--- A shot only bumps the `ShotCount` attribute and records `ShotDirection`. Whether it hit anyone is
+-- A shot only bumps the `ShotCount` attribute and records `ShotDirection`, and `ShotFromHead` (first person) for where it starts. Whether it hit anyone is
 -- decided by the server only, outside the simulation (Server/Services/ShotService), because a kill
 -- must never be predicted and then undone.
 
@@ -118,6 +118,7 @@ end
 local function simulateFire(humanoid: Humanoid, root: BasePart, context: Instance, animator: Animator)
 	local fireAction = context:FindFirstChild("FireAction") :: InputAction?
 	local aimAction = context:FindFirstChild("AimAction") :: InputAction?
+	local faceAction = context:FindFirstChild("FaceCameraAction") :: InputAction? -- on = first person; bots have it on too (ShotService)
 	if fireAction == nil or aimAction == nil then return end
 
 	-- 1. Read input and state.
@@ -135,6 +136,7 @@ local function simulateFire(humanoid: Humanoid, root: BasePart, context: Instanc
 			shots += 1
 			root:SetAttribute("FireAnimationEnds", now + Combat.FireAnimationLength)
 			root:SetAttribute("ShotDirection", (aim :: Vector3).Unit)
+			root:SetAttribute("ShotFromHead", faceAction ~= nil and faceAction:GetState() == true)
 			if Animations.Fire ~= "" and not RunService:IsResimulating() then
 				getTrack(animator, fireAnimation, Enum.AnimationPriority.Action3):Play(0)
 			end

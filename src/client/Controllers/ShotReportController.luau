@@ -1,6 +1,6 @@
 --!strict
 -- Sends the server a ShotReport for each of your own shots, the frame your prediction fires it
--- (ShotCount rises on your root): when it fired (synced server clock), where your gun's muzzle was, and
+-- (ShotCount rises on your root): when it fired (synced server clock), where it started (the gun, or your eyes in first person), and
 -- where this screen drew every other character. ShotService uses it to check the shot against what
 -- you actually saw (lag compensation). It never says what was hit: the server decides that.
 
@@ -13,7 +13,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
-local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
+local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
 
 local DUMMY_TAG = "HitDebugDummy" -- Studio test dummies (Server/Services/HitHistory) count as targets
 
@@ -56,13 +56,13 @@ local function check()
 	end
 	if count <= reportedCount then return end
 	reportedCount = count -- only ever rises, so a rollback and replay never reports twice
-	local muzzle = Revolver.origin(character)
-	if muzzle == nil then return end
+	local origin = CameraController.shotOrigin(character)
+	if origin == nil then return end
 	Remotes.get("ShotReport"):FireServer({
 		spawnIndex = character:GetAttribute("SpawnIndex") or 0,
 		shotCount = count,
 		fireTime = Workspace:GetServerTimeNow(),
-		origin = muzzle,
+		origin = origin,
 		views = views(),
 	})
 end

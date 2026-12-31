@@ -47,7 +47,7 @@ local function playOwnShot(character: Model, root: BasePart)
 		end
 	end
 	rayParams.FilterDescendantsInstances = exclude
-	local hitPosition, result = Revolver.cast(character, direction, Combat.MaxRange, rayParams)
+	local hitPosition, result = Revolver.cast(character, CameraController.shotOrigin(character), direction, Combat.MaxRange, rayParams)
 	if hitPosition == nil then return end
 
 	Viewmodel.fired()

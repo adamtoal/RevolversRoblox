@@ -70,11 +70,11 @@ function Revolver.muzzle(character: Model?): Attachment?
 	return frame and frame:FindFirstChild("Muzzle") :: Attachment?
 end
 
--- Casts a shot: from the muzzle along `direction`, up to `range`. If the gun is clipping into something
+-- Casts a shot: from `from` (the muzzle, or the eyes in first person) along `direction`, up to `range`. If the gun is clipping into something
 -- (a wall or corner between the body and the muzzle), the shot hits that surface instead.
 -- `params` must already exclude the shooter. Third result: true if the gun was clipping into something.
-function Revolver.cast(character: Model, direction: Vector3, range: number, params: RaycastParams): (Vector3?, RaycastResult?, boolean)
-	local origin = Revolver.origin(character)
+function Revolver.cast(character: Model, from: Vector3?, direction: Vector3, range: number, params: RaycastParams): (Vector3?, RaycastResult?, boolean)
+	local origin = from
 	local torso = character:FindFirstChild("UpperTorso") :: BasePart?
 	if origin == nil or torso == nil then return nil, nil, false end
 
