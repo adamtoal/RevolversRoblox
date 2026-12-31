@@ -30,6 +30,7 @@ local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Revolver = require(Shared:WaitForChild("Revolver") :: ModuleScript)
 local Validate = require(Shared:WaitForChild("Validate") :: ModuleScript)
+local AccountBadgeService = require(script.Parent:WaitForChild("AccountBadgeService") :: ModuleScript)
 local RoundService = require(script.Parent:WaitForChild("RoundService") :: ModuleScript)
 local HitDebugService = require(script.Parent:WaitForChild("HitDebugService") :: ModuleScript)
 local HitHistory = require(script.Parent:WaitForChild("HitHistory") :: ModuleScript)
@@ -204,6 +205,7 @@ local function resolve(shot: Shot, report: Report?)
 		-- The killer's equipped death, so every screen plays the same one (DeathController).
 		Remotes.get("Eliminated"):FireAllClients(shot.player, victim, LoadoutService.equipped(shot.player, "Eliminations"))
 		if RoundService.isPlaying() then
+			AccountBadgeService.onKill(shot.player, victim)
 			local gun = character:FindFirstChild("Revolver") -- the one in the hand: a newly equipped one comes with the next spawn
 			local skin = gun and gun:GetAttribute("Skin")
 			if gun and not bot and type(skin) == "string" then
