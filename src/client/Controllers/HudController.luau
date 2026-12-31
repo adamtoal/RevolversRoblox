@@ -15,11 +15,13 @@ local Workspace = game:GetService("Workspace")
 
 local Client = script.Parent.Parent
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Levels = require(Shared:WaitForChild("Levels") :: ModuleScript) :: any
 local Progress = require(Shared:WaitForChild("Config"):WaitForChild("Progress") :: ModuleScript) :: any
 local Match = require(Shared.Config:WaitForChild("Match") :: ModuleScript)
 local UiMotion = require(Shared.Config:WaitForChild("UiMotion") :: ModuleScript) :: any
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
+local vipTimes = require(Shared:WaitForChild("Vip") :: ModuleScript) :: any
 local Icon = require(Client:WaitForChild("Packages"):WaitForChild("TopbarPlus") :: ModuleScript) :: any
 local Juice = require(Client:WaitForChild("Ui"):WaitForChild("Juice") :: ModuleScript) :: any
 local StarsMoment = require(Client.Ui:WaitForChild("StarsMoment") :: ModuleScript) :: any
@@ -49,6 +51,7 @@ local SAY_TIME = 2 -- seconds a message stays
 local TOPBAR_ORDER = 30 -- above every menu (Cases is 25)
 local TOPBAR_MATCH = 41 -- in a match also above Settings
 local KEYS = { Settings = Enum.KeyCode.P, Shop = Enum.KeyCode.K, Quests = Enum.KeyCode.I, ["Leave Match"] = Enum.KeyCode.L } -- shown on the top bar's buttons; Settings listens itself
+local FEW_MATCHES = 5 -- the next reward says how many matches it is away, up to this many; farther than that its level
 local HOVER, PRESS = 1.1, 0.94 -- size of a menu button's picture
 local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
@@ -164,6 +167,29 @@ local function fit()
 	for name, icon in topIcons do icon:setLabel(if phone then "" else name) end -- no room next to the money
 end
 
+-- The card under the quests: the next item or case of Config/LevelRewards.
+local prizeLevel = 0 -- of the one on the card
+local function showPrize(room: boolean)
+	local card, xp = root.NextReward, LobbyRewardsController.xp()
+	local prize, before = nil, 1
+	if player:GetAttribute("Level") ~= nil then prize, before = LevelRewardsController.prizeAfter((Levels.of(xp))) end
+	card.Visible = prize ~= nil and room
+	if prize == nil then return end
+	local had, needed = Levels.total(before), Levels.total(prize.level)
+	local matches = math.ceil((needed - xp) / (Progress.UsualMatchXP * vipTimes(player)))
+	card.Icon.Image, card.Title.Text = prize.picture, prize.name
+	card.Note.Text = if prize.level <= Progress.FirstMatchLevel then "Play your first match"
+		elseif matches == 1 then "About 1 more match"
+		elseif matches <= FEW_MATCHES then `About {matches} more matches`
+		else `Reach level {prize.level}`
+	progressBar(card.Bar.Fill, (xp - had) / (needed - had))
+	if prizeLevel ~= 0 and prizeLevel ~= prize.level then
+		Juice.bump(card)
+		Juice.sparksAt(card.Icon)
+	end
+	prizeLevel = prize.level
+end
+
 local barAbove = false -- the top bar is above Settings
 
 -- What Play says about the match: the map and the time left, or `text` in the middle.
@@ -249,6 +275,7 @@ local function refresh()
 		progressBar(row.Bar.Fill, progress / quest.Goal)
 		row.Bar.Fill.Full.Enabled, row.Bar.Fill.Partly.Enabled = progress == quest.Goal, progress < quest.Goal
 	end
+	showPrize(not (phone and voting))
 	badge(root.Bar.Cases.Badge, CaseMenu.total() - LobbyRewardsController.casesHeld())
 	local reached = LobbyRewardsController.level()
 	local tier = 1
@@ -338,6 +365,10 @@ function HudController.start()
 	end
 	menuButton(root.Bar.Loadout, function() LoadoutController.openMenu() end)
 	menuButton(root.Bar.Rewards, function() LevelRewardsController.open() end)
+	menuButton(root.NextReward, function()
+		local prize = LevelRewardsController.prizeAfter(LobbyRewardsController.level())
+		LevelRewardsController.open(prize and prize.item)
+	end)
 	menuButton(root.Bar.Cases, function() CaseController.openMenu() end)
 	menuButton(root.Bar.Quests, openQuests)
 	menuButton(root.Bar.Shop, function() openShop() end)

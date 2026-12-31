@@ -158,7 +158,7 @@ local function setBadge(level: number)
 end
 
 local function setNext(level: number)
-	local reward = LevelRewardsController.at(level + 1)
+	local reward = LevelRewardsController.prizeAfter(level) -- the same as on the card in the HUD
 	sign.Next.Text = if reward then `Next: {reward.name}` else ""
 end
 
@@ -335,6 +335,11 @@ function LobbyRewardsController.casesHeld(): number return casesHeld end
 -- The level as last told.
 function LobbyRewardsController.level(): number
 	return if waiting then (Levels.of(waiting.from)) else (player:GetAttribute("Level") or 1) :: number
+end
+
+-- The XP as last told.
+function LobbyRewardsController.xp(): number
+	return if waiting then waiting.from else xpNow()
 end
 
 function LobbyRewardsController.start()

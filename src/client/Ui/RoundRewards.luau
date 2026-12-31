@@ -1,7 +1,7 @@
 --!strict
 -- What a round paid, under the board of the winner screen (UI: adamtoal): one line at a time counts up into the XP bar
 -- and the Stars, and the badge pops when the level goes up. Drives StarterGui.WinnerScreen.Root.Board.Rewards.
--- Only shows it: the server (ProgressService) has already paid. Reads the player attributes XP, RoundKills, RoundKillXP, RoundKillStars, RoundBonus, RoundPlace, RoundQuestStars and RoundBountyXP.
+-- Only shows it: the server (ProgressService) has already paid. Reads the player attributes XP, RoundKills, RoundKillXP, RoundKillStars, RoundBonus, RoundPlace, RoundQuestStars, RoundBountyXP and RoundFirstXP.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,6 +49,8 @@ function RoundRewards.lines(): { Line }?
 	if quests > 0 then add("Daily quest", 0, quests) end
 	local bounty = (me:GetAttribute("RoundBountyXP") or 0) :: number
 	if bounty > 0 then add("Weekly bounty", bounty, 0) end
+	local first = (me:GetAttribute("RoundFirstXP") or 0) :: number
+	if first > 0 then add("First match bonus", first, 0) end
 	return if #lines > 0 then lines else nil
 end
 

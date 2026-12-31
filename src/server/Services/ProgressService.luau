@@ -157,8 +157,14 @@ local function onMatchEnd(winner: string)
 			player:SetAttribute("RoundPlace", if paid then place else nil)
 		end
 		player:SetAttribute("RoundBonus", if won then "Win" else "Played")
+		local matchXP, first = (Progress.MatchXP + xp) * vipTimes(player), 0
+		local profile = PlayerDataService.get(player)
+		if profile then -- only the first match can still be below that level
+			first = math.max(Levels.total(Progress.FirstMatchLevel) - ProgressService.of(profile.data).xp - matchXP, 0)
+			if first > 0 then player:SetAttribute("RoundFirstXP", first) end
+		end
 		earn(player, {
-			xp = (Progress.MatchXP + xp) * vipTimes(player),
+			xp = matchXP + first,
 			stars = (Progress.MatchStars + stars) * vipTimes(player),
 			counts = { Matches = 1, Wins = if won then 1 else 0 },
 		})
@@ -196,6 +202,7 @@ function ProgressService.start()
 				player:SetAttribute("RoundKillStars", nil)
 				player:SetAttribute("RoundQuestStars", nil)
 				player:SetAttribute("RoundBountyXP", nil)
+				player:SetAttribute("RoundFirstXP", nil)
 			end
 		elseif state == "Ended" then
 			if os.clock() - startedAt >= Progress.MinMatchTime then onMatchEnd(round:GetAttribute("Winner") :: string) end

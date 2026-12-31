@@ -268,6 +268,20 @@ local function pop(object: any, wait: number)
 	TweenService:Create(scale, TweenInfo.new(POP.Time, POP.EasingStyle, Enum.EasingDirection.Out, 0, false, wait), { Scale = 1 }):Play()
 end
 
+-- What comes after a level that is more than Stars: an item or a case. nil when all are had. Also the level of the one before it.
+function LevelRewardsController.prizeAfter(level: number): (Entry?, number)
+	local before = 1
+	for n = 2, Rewards.LastLevel do
+		for _, reward in LevelRewards.at(n) do
+			local entry = if reward.stars then nil else describe(reward)
+			if entry == nil then continue end
+			if n > level then return entry, before end
+			before = n
+		end
+	end
+	return nil, before
+end
+
 local function showNext()
 	local entry = table.remove(waiting, 1)
 	shown = entry
@@ -280,12 +294,12 @@ local function showNext()
 	stage.Kind.Text, stage.ItemName.Text, stage.Picture.Image, stage.Wear.Top.Label.Text = kind[2], entry.name, entry.picture, kind[3]
 	Metal.dress(stage.ItemName, entry.rarity or "Gold", true)
 	for _, ray in stage.Rays:GetChildren() do ray.BackgroundColor3 = PLAIN end
-	local nextOne = nextItem(player:GetAttribute("Level") :: number)
+	local nextOne = LevelRewardsController.prizeAfter(player:GetAttribute("Level") :: number)
 	stage.Next.Visible = nextOne ~= nil
 	if nextOne then
 		stage.Next.Label.Text, stage.Next.Level.Text = "Next: " .. nextOne.name, `Level {nextOne.level}`
 		stage.Next.Face.Icon.Image = nextOne.picture
-		stage.Next.Face.UIGradient.Color = KINDS[nextOne.tab :: string][4]
+		stage.Next.Face.UIGradient.Color = nextOne.face :: ColorSequence
 		local had = Levels.total(entry.level)
 		progressBar(stage.Next.Bar.Fill, (xp() - had) / (Levels.total(nextOne.level) - had))
 	end
@@ -316,12 +330,6 @@ function LevelRewardsController.levelUp(from: number, to: number): { Entry }
 		end
 	end
 	return gave
-end
-
--- The first thing a level gives, or nil.
-function LevelRewardsController.at(level: number): Entry?
-	local reward = LevelRewards.at(level)[1]
-	return if reward then describe(reward) else nil
 end
 
 ---------------------------------------------------------------- every frame

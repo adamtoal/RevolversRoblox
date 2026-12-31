@@ -3,7 +3,7 @@
 -- PLACEHOLDERS: every amount here can still change.
 -- What players see are attributes on each Player, set by the server once their data has loaded (Level last):
 --   Stars, Quests (today's) and Bounties (this week's; read both with Shared/Quests), Medals (how many of each, in the order of Config/Medals.List), PunchDay (the last day the punch card was punched), Punches (how many on this card), Wins (top 3 in Free-for-All counts, like for the quests), BestStreak, XP (all of it), Level.
---   About the last round, for the winner screen: RoundBonus ("Played" or "Win", nil if it paid neither), RoundPlace (the place that was paid in Free-for-All, else nil), RoundKillXP, RoundKillStars, RoundQuestStars, RoundBountyXP.
+--   About the last round, for the winner screen: RoundBonus ("Played" or "Win", nil if it paid neither), RoundPlace (the place that was paid in Free-for-All, else nil), RoundKillXP, RoundKillStars, RoundQuestStars, RoundBountyXP, RoundFirstXP (the first match's bonus).
 -- What a day is: Shared/Quests.
 
 return table.freeze({
@@ -15,6 +15,8 @@ return table.freeze({
 	MatchKills = 1, -- kills someone needs in a match to be paid for finishing or winning it (and for it to count in the quests)
 	MatchXP = 50, -- for finishing a match
 	WinXP = 50, -- on top of MatchXP
+	FirstMatchLevel = 3, -- the first match someone is paid for brings them to this level at least: it gives their first gun (Config/LevelRewards)
+	UsualMatchXP = 180, -- about 8 kills and a win: how many matches the next reward is away (HudController)
 	MatchStars = 10,
 	WinStars = 15, -- on top of MatchStars
 	-- Free-for-All pays by place instead, on top of MatchXP and MatchStars. Each counts as a win for the quests.
