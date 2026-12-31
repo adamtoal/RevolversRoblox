@@ -143,7 +143,7 @@ local function drawProgress()
 	setBadge(canvas.Bar.Badge, level)
 	canvas.Bar.XP.Fill.Size = UDim2.fromScale(into / needed, 1)
 	canvas.Bar.XP.Label.Text = `{commas(into)} / {commas(needed)} XP`
-	canvas.Bar.Next.Text = `Level {level + 1}`
+	setBadge(canvas.Bar.Next, level + 1)
 end
 
 local function build()
