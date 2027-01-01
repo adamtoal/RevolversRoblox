@@ -14,6 +14,7 @@ local Codes = require(Shared:WaitForChild("Config"):WaitForChild("Codes") :: Mod
 local Settings = require(Shared:WaitForChild("Config"):WaitForChild("Settings") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Ui = (script.Parent :: any).Parent:WaitForChild("Ui")
+local Graphics = require(Ui:WaitForChild("Graphics") :: ModuleScript) :: any
 local PlayerSettings = require(Ui:WaitForChild("PlayerSettings") :: ModuleScript) :: any
 local UiSounds = require(Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
@@ -136,6 +137,17 @@ local function buildColors()
 	end)
 end
 
+-- Low, Medium, High: Level1 to Level3.
+local function buildGraphics()
+	local line, range = row("Graphics"), Settings.Ranges.Graphics
+	for i = range.Min, range.Max do
+		line["Level" .. i].Activated:Connect(function() PlayerSettings.set(Graphics.Setting, i) end)
+	end
+	PlayerSettings.follow(Graphics.Setting, function(picked: number)
+		for i = range.Min, range.Max do line["Level" .. i].UIGradient.Color = if i == picked then ON else OFF end
+	end)
+end
+
 local function buildRollKey()
 	local tries = 0
 	buttonFx(row("RollKey").Key, function()
@@ -250,6 +262,7 @@ function SettingsController.start()
 	buildSwitch(row("KillFeed"), "KillFeed")
 	buildSwitch(row("Trading"), "Trading")
 	buildColors()
+	buildGraphics()
 	buildRollKey()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(fitTouch)
 	fitTouch()

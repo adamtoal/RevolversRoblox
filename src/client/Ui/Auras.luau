@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Auras") :: ModuleScript)
+local Graphics = require(script.Parent:WaitForChild("Graphics") :: ModuleScript) :: any
 
 -- Each part, and how far along the gradient it is.
 local LIMBS = {
@@ -33,6 +34,7 @@ function Auras.new(character: Model, level: number, hand: boolean?): any
 	local names = if hand then HAND else LIMBS
 	local size = if hand then Config.HandSize else 1 -- right in front of the camera everything is smaller
 	local look = Config.Levels[level]
+	local fire = Graphics.level().AuraFire
 	local edge = Instance.new("Highlight")
 	edge.Name = "Aura"
 	edge.Adornee, edge.DepthMode, edge.FillColor = character, Enum.HighlightDepthMode.Occluded, look.From
@@ -43,23 +45,25 @@ function Auras.new(character: Model, level: number, hand: boolean?): any
 		local part = character:FindFirstChild(name)
 		if not (part and part:IsA("BasePart")) then continue end
 		local color = look.From:Lerp(look.To, along)
-		local h = emitter(part, color, color)
-		h.LockedToPart, h.Rate, h.Lifetime, h.Speed = true, 7, NumberRange.new(0.9, 1.3), NumberRange.new(0)
-		h.ZOffset, h.LightEmission = -0.7 * size, 0.35 -- behind the body, so it only shows round the edge
-		h.Size = NumberSequence.new(if hand then Config.HandHaze else math.max(part.Size.X, part.Size.Z) + Config.HazeReach)
-		h.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1 - look.HazeShow), NumberSequenceKeypoint.new(0.6, 1 - look.HazeShow), NumberSequenceKeypoint.new(1, 1) })
-		table.insert(haze, h)
-		table.insert(made, h)
+		if fire then
+			local h = emitter(part, color, color)
+			h.LockedToPart, h.Rate, h.Lifetime, h.Speed = true, 7, NumberRange.new(0.9, 1.3), NumberRange.new(0)
+			h.ZOffset, h.LightEmission = -0.7 * size, 0.35 -- behind the body, so it only shows round the edge
+			h.Size = NumberSequence.new(if hand then Config.HandHaze else math.max(part.Size.X, part.Size.Z) + Config.HazeReach)
+			h.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 1 - look.HazeShow), NumberSequenceKeypoint.new(0.6, 1 - look.HazeShow), NumberSequenceKeypoint.new(1, 1) })
+			table.insert(haze, h)
+			table.insert(made, h)
 
-		-- Soft wisps of fire. They rise by acceleration, which is always straight up, whichever way the limb points.
-		local f = emitter(part, color, look.To)
-		f.Rate, f.Lifetime, f.Speed, f.Acceleration = Config.FlameRate, if hand then NumberRange.new(0.4, 0.65) else NumberRange.new(0.6, 1), NumberRange.new(0), Vector3.new(0, Config.FlameRise * size, 0)
-		f.LockedToPart = hand == true -- or it would stay behind when you turn or run
-		f.ZOffset, f.LightEmission = -0.5 * size, 0.4
-		f.Size, f.Squash = NumberSequence.new(0.7 * size, 0.05 * size), NumberSequence.new(1.1, 2.3) -- thinner and longer as they rise
-		f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 1 - look.FlameShow), NumberSequenceKeypoint.new(0.6, 1 - look.FlameShow), NumberSequenceKeypoint.new(1, 1) })
-		table.insert(embers, f)
-		table.insert(made, f)
+			-- Soft wisps of fire. They rise by acceleration, which is always straight up, whichever way the limb points.
+			local f = emitter(part, color, look.To)
+			f.Rate, f.Lifetime, f.Speed, f.Acceleration = Config.FlameRate, if hand then NumberRange.new(0.4, 0.65) else NumberRange.new(0.6, 1), NumberRange.new(0), Vector3.new(0, Config.FlameRise * size, 0)
+			f.LockedToPart = hand == true -- or it would stay behind when you turn or run
+			f.ZOffset, f.LightEmission = -0.5 * size, 0.4
+			f.Size, f.Squash = NumberSequence.new(0.7 * size, 0.05 * size), NumberSequence.new(1.1, 2.3) -- thinner and longer as they rise
+			f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 1 - look.FlameShow), NumberSequenceKeypoint.new(0.6, 1 - look.FlameShow), NumberSequenceKeypoint.new(1, 1) })
+			table.insert(embers, f)
+			table.insert(made, f)
+		end
 
 		local s = emitter(part, color, look.To)
 		s.Rate, s.Lifetime, s.Speed, s.EmissionDirection = look.Embers / LIMB_COUNT, NumberRange.new(0.7, 1.2), NumberRange.new(0.3 * size, 0.8 * size), Enum.NormalId.Top

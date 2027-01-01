@@ -11,11 +11,15 @@ local RANGES: { [string]: { Min: number, Max: number, Step: number } } = {
 	Music = { Min = 0, Max = 1, Step = 0.05 },
 	Effects = { Min = 0, Max = 1, Step = 0.05 }, -- 1 = as loud as the sounds were made
 	Crosshair = { Min = 1, Max = 5, Step = 1 }, -- which of CrosshairColors
+	Graphics = { Min = 1, Max = 3, Step = 1 }, -- which of Config/Graphics' levels
+	PhoneGraphics = { Min = 1, Max = 3, Step = 1 },
 }
 
 local DEFAULTS: { [string]: Value } = {
 	Sensitivity = 1,
 	RollKey = "LeftControl",
+	Graphics = 3, -- on computers and consoles
+	PhoneGraphics = 1, -- on phones and tablets
 	FieldOfView = 70,
 	Crosshair = 1,
 	Names = true, -- above heads
