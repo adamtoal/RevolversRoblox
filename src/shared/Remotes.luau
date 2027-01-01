@@ -31,6 +31,7 @@ local NAMES: { string } = {
 	"Party", -- both ways: (action, ...) everything about parties; the lists of actions are in PartyService, which checks every one.
 	"PunchCard", -- client -> server: () today's punch on the daily punch card; checked by CaseService. Answered through the player attributes PunchDay and Punches.
 	"BuyCase", -- client -> server: (caseId) one case for Stars; checked by CaseService. Answered through CaseState and the player attribute Stars.
+	"ShopOpened", -- client -> server: () you opened the shop. Only counted (FunnelService).
 	"BuyItem", -- client -> server: (id) something of Shared/Products for Robux, or a death for Stars; checked by ShopService.
 	"Bought", -- server -> one client: (id, problem?, test?) it is yours now, or why not. test = a pretend purchase in Studio.
 	"RedeemCode", -- client -> server: (text) a code typed in the Settings menu; checked by CodeService.

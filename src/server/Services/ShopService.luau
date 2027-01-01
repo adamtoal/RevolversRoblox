@@ -22,6 +22,7 @@ local Products = require(Shared:WaitForChild("Products") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Shop = require(Shared:WaitForChild("Config"):WaitForChild("Shop") :: ModuleScript) :: any
 local CaseService = require(script.Parent:WaitForChild("CaseService") :: ModuleScript)
+local FunnelService = require(script.Parent:WaitForChild("FunnelService") :: ModuleScript)
 local GiftService = require(script.Parent:WaitForChild("GiftService") :: ModuleScript)
 local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
@@ -66,6 +67,7 @@ local function receive(player: Player, item: any, purchaseId: string, test: bool
 			give(player, data, item)
 			answer(player, item.id, nil, test)
 		end
+		FunnelService.paid(player)
 	end
 	return PlayerDataService.saveNow(player)
 end
@@ -155,7 +157,10 @@ local function onPassClosed(player: Player, pass: number, bought: boolean)
 	player:SetAttribute("RobuxWindow", nil)
 	if not bought or pass ~= Shop.Passes.VIP.Pass or player:GetAttribute("VIP") then return end
 	if RunService:IsStudio() then player:SetAttribute("VIP", true) else checkVip(player) end -- never on the word of this event alone
-	if player:GetAttribute("VIP") then answer(player, "VIP", nil, RunService:IsStudio()) end
+	if player:GetAttribute("VIP") then
+		answer(player, "VIP", nil, RunService:IsStudio())
+		FunnelService.paid(player)
+	end
 end
 
 function ShopService.start()

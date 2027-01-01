@@ -570,6 +570,7 @@ function ShopController.setOpen(open: boolean, at: string?, id: string?, closed:
 	if at == "Stars" and not mayBuyRandom() then at = nil end
 	isOpen, whenClosed = open, closed
 	menuInput.Enabled, menu.Visible = open, open
+	if open then Remotes.get("ShopOpened"):FireServer() end
 	GuiService.TouchControlsEnabled = not open
 	GuiService.SelectedObject = nil
 	blur.Enabled = open
