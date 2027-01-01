@@ -13,7 +13,7 @@ local OVERHEAD = Vector3.new(0, 5.5, 0) -- where they look for the hat before th
 
 local REST: { [string]: any } = {
 	RS = Vector3.new(4, 7, 0), RE = Vector3.new(-14, 0, 0), RH = Vector3.zero, LS = Vector3.new(4, -7, 0), LE = Vector3.new(-14, 0, 0), LH = Vector3.zero,
-	N = Vector3.zero, B = Vector3.zero, RL = Vector3.new(0, 3, 0), LL = Vector3.new(0, -3, 0),
+	N = Vector3.zero, B = Vector3.zero, RL = Vector3.new(0, 3, 0), LL = Vector3.new(0, -3, 0), RA = Vector3.zero, LA = Vector3.zero,
 	Up = 0, Yaw = 0, Squat = 0, Spin = 0, Aim = 0, Kick = 0, Cylinder = 0,
 }
 local EASE: { [string]: (number) -> number } = {
@@ -113,7 +113,7 @@ function WinnerRig.new(character: any, motor: Motor6D, show: any, who: number, a
 			LeftShoulder = turn(read("LS", t) + Vector3.new(breath * 1.6, 0, 0)), LeftElbow = turn(read("LE", t)), LeftWrist = turn(read("LH", t)),
 			RightShoulder = turn(read("RS", t) + Vector3.new(breath * 1.6, 0, 0)), RightElbow = turn(read("RE", t) * (1 - aim) + Vector3.new(-kick * 0.45, 0, 0)), RightWrist = turn(read("RH", t)),
 			RightHip = turn(read("RL", t) - Vector3.new(squat, 0, 0)), LeftHip = turn(read("LL", t) - Vector3.new(squat, 0, 0)),
-			RightKnee = turn(Vector3.new(2 * squat, 0, 0)), LeftKnee = turn(Vector3.new(2 * squat, 0, 0)), RightAnkle = turn(Vector3.new(-squat, 0, 0)), LeftAnkle = turn(Vector3.new(-squat, 0, 0)),
+			RightKnee = turn(Vector3.new(2 * squat, 0, 0)), LeftKnee = turn(Vector3.new(2 * squat, 0, 0)), RightAnkle = turn(read("RA", t) - Vector3.new(squat, 0, 0)), LeftAnkle = turn(read("LA", t) - Vector3.new(squat, 0, 0)),
 		}
 		local function link(name: string, from: CFrame): CFrame return from * joints[name].from * (moves[name] or CFrame.identity) * joints[name].to end
 		local chest = link("Waist", link("Root", root))

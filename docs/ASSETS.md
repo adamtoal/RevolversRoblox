@@ -232,6 +232,7 @@ Built by adamtoal from Blender models. The inside of a saloon: one closed room w
 - `Geometry`: the models have no collision and ignore raycasts; the invisible Parts in `Geometry.Collision` do both.
 - `Workspace.SaloonTown`: the town outside the entrance, about 750 plain parts without collision, only the sides you can see. Kept out of `Lobby`: bots work out their ways over the size of that model. Door and town come from `Assets/town_concepts.py` (`Row export open`, and `shut` for the frame with loose doors), models 138823220798424 (wallpaper) and 104636604227390 (`Entrance`, `DoorLeft`, `DoorRight`; the hinges are at x -4.45 and 4.45, z 2423.35).
 - `Spawns`: 10 invisible Parts with `Team` = `Any` where players appear, scattered over the open floor and turned a little differently, clear of the bots' spots in `Nav`, with room for the camera behind them. Nobody gets one that is taken. Keep that name; MapService looks for `Workspace.Lobby.Spawns`.
+- `Leaderboards` (streaming Persistent): the stage with the best players, one model per list (`Kills`, `Wins`; `Config/Leaderboards`). `Face.Gui.Board` is the board (`Row1` to `Row7` and `You`, each `Place`, `Player`, `Score`, rows also `Face`), `Plate.Gui.Player` the name on the plinth, `Stand` where the soles of the best player go, looking the way they look, `Body` what you bump into while someone stands there. `LeaderboardController` fills it in. Meshes: `Assets/leaderboard_concepts.py` (`Stage room export`), model 100268390555231, which also has the pieces for the idea box (`IdeaDesk`, `IdeaBox`, `IdeaSign`, not placed yet). Faces: image 118544695792216 from `Assets/Renders/leaderboards/faces.html`; a new outfit needs a place in it.
 - `Geometry`: everything else.
 
 ## Open questions
@@ -347,7 +348,7 @@ Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `
 ## Bots on a map
 Nothing is needed: bots find their own places and routes from the map's `Spawns`, `Bounds` and floors (`Server/Bots/Navigation`). Optional help, all inside the map model:
 - `Nav` (Folder): invisible parts, not collidable, lying where bots should go besides what they find.
-- `Workspace.Lobby.Nav`: the spots where bots appear and stand in the saloon (bar, card tables, fireplace, piano, balcony). They go nowhere else there, one bot per spot, and face the way the part's front looks. More spots than bots, please.
+- `Workspace.Lobby.Nav`: the spots where bots appear and stand in the saloon (bar, card tables, fireplace, stage, balcony). They go nowhere else there, one bot per spot, and face the way the part's front looks. More spots than bots, please.
 - A `PathfindingLink` labelled `DoubleJump` between two attachments: a jump only a double jump can make, at most about 12 studs up.
 - `PathfindingModifier`: Roblox's own way to make a region cheaper, dearer or passable.
 

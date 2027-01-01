@@ -21,8 +21,7 @@ local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):Wa
 local Metal = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Metal") :: ModuleScript) :: any
 local UiSounds = require((script.Parent :: any).Parent.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local WinnerShow = require((script.Parent :: any).Parent.Ui:WaitForChild("WinnerShow") :: ModuleScript) :: any
-local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
-local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
+local armedFigure = require((script.Parent :: any).Parent.Ui:WaitForChild("ArmedFigure") :: ModuleScript) :: any
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
@@ -112,41 +111,12 @@ end
 ---------------------------------------------------------------- winners on the map
 
 local function pose(player: Participants.Participant, index: number, at: CFrame): any
-	local assets = ReplicatedStorage.Assets :: any
 	local place = PLACES[index]
 	local feet = at * Vector3.new(-place.X, HIP_HEIGHT, -place.Z)
 	local eye = at * Vector3.new(-CAMERA_FROM.X, HIP_HEIGHT, -CAMERA_FROM.Z)
 
-	local character = Outfits.model(player:GetAttribute("EquippedCharacters"), (CHARACTERS :: any)[Participants.team(player)]):Clone() :: any
+	local character, motor = armedFigure(player:GetAttribute("EquippedCharacters"), (CHARACTERS :: any)[Participants.team(player)], player:GetAttribute("EquippedRevolvers"), CFrame.lookAt(feet, eye), player)
 	character.Name = "Winner"
-	for _, d in character:GetDescendants() do
-		if d:IsA("LuaSourceContainer") then
-			d:Destroy()
-		elseif d:IsA("BasePart") then
-			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = d.Name == "HumanoidRootPart", false, false, false
-		end
-	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	humanoid.EvaluateStateMachine = false
-	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
-	character:PivotTo(CFrame.lookAt(feet, eye) * character.HumanoidRootPart.CFrame:ToObjectSpace(character:GetPivot()))
-
-	-- The gun goes in the hand the way RevolverService does it.
-	local skin = player:GetAttribute("EquippedRevolvers")
-	local gun = (assets.Revolvers:FindFirstChild(if type(skin) == "string" then skin else "Base") or assets.Revolvers.Base):Clone()
-	gun.Name = "Revolver"
-	for _, d in gun:GetDescendants() do
-		if d:IsA("BasePart") then d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = false, false, false, false end
-	end
-	Charm.hang(gun, player, skin or "Base")
-	local hand = character.RightHand
-	local motor = Instance.new("Motor6D")
-	motor.Part0, motor.Part1 = hand, gun.Frame
-	motor.C0, motor.C1 = hand.RightGripAttachment.CFrame, gun.Frame.Grip.CFrame
-	gun:PivotTo(hand.CFrame * motor.C0 * motor.C1:Inverse() * gun.Frame.CFrame:ToObjectSpace(gun:GetPivot()))
-	gun.Parent = character
-	motor.Parent = hand
 
 	local tag = gui.Templates.NameTag:Clone()
 	tag.Label.Text = Participants.displayName(player)
