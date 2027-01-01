@@ -43,11 +43,17 @@ local function own(id: string): number
 	return kills
 end
 
+-- Secret guns are never shown here: who sees them doesn't own them.
+local function shownGun(gun: any): any
+	local model = type(gun) == "string" and (ReplicatedStorage :: any).Assets.Revolvers:FindFirstChild(gun)
+	return if model and model:GetAttribute("Rarity") == "Secret" then Config.InsteadOfSecret else gun
+end
+
 -- Outfit and gun of someone in a list.
 local function wears(row: any): (any, any, Player?)
 	local here = Players:GetPlayerByUserId(row.id)
-	if here and here:GetAttribute("Level") then return here:GetAttribute("EquippedCharacters"), here:GetAttribute("EquippedRevolvers"), here end -- Level: their data is there
-	return row.outfit, row.gun, nil
+	if here and here:GetAttribute("Level") then return here:GetAttribute("EquippedCharacters"), shownGun(here:GetAttribute("EquippedRevolvers")), here end -- Level: their data is there
+	return row.outfit, shownGun(row.gun), nil
 end
 
 local function takeDown(id: string)

@@ -1,7 +1,7 @@
 --!strict
 -- The best players of the whole game, by kills and by wins, for the stage in the saloon (Config/Leaderboards; drawn by LeaderboardController).
 --   Scores: one OrderedDataStore per list, key "User_<UserId>", from what is already saved (data.guns and data.progress). Studio has its own.
---   Bots and the game's owner are never in them. Nobody is until they play once after 2026-12-31, when this was made.
+--   Bots are never in them. Nobody is until they play once after 2026-12-31, when this was made.
 --   The lists: one server reads the stores, adds names and what each of them has equipped, and shares it in a MemoryStore; the others only
 --   take that. Everyone plays in a server of their own, so without this every player would cost a dozen reads every two minutes.
 --   Clients read them as JSON in the StringValue ReplicatedStorage.Leaderboards:
@@ -18,7 +18,6 @@ local UserService = game:GetService("UserService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"):WaitForChild("Leaderboards") :: ModuleScript)
 local Data = require(Shared:WaitForChild("Config"):WaitForChild("Data") :: ModuleScript)
-local isAdmin = require(Shared:WaitForChild("Admin") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 
 local LeaderboardService = {}
@@ -43,7 +42,7 @@ end
 
 local function save(player: Player)
 	local profile = PlayerDataService.get(player)
-	if profile == nil or not profile.saving or isAdmin(player) then return end
+	if profile == nil or not profile.saving then return end
 	local before = saved[player] or {}
 	saved[player] = before
 	local scores = LeaderboardService.scores(profile.data)

@@ -16,6 +16,8 @@ return table.freeze({
 	Shared = "Leaderboards", -- the MemoryStore map the servers share the lists in
 	KeepFor = 3600, -- seconds it stays there when nobody makes a new one
 
+	InsteadOfSecret = "Supernova", -- the gun in the hand of a best player who has a Secret one equipped
+
 	-- Small pictures of the outfits, in one image of 4 by 3 (Assets/Renders/leaderboards/faces.html).
 	FaceImage = "rbxassetid://118544695792216",
 	FaceSize = 256,
