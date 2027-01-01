@@ -1,8 +1,8 @@
 --!strict
--- The end of a round (UI: adamtoal): the winning team poses on the map with their revolvers, next to a board with
+-- The end of a round (UI: adamtoal): the winners put on a show on the map (Ui/WinnerShow), next to a board with
 -- everyone's kills, deaths and best streak. Drives the hand-built StarterGui.WinnerScreen; the look lives there.
--- Without teams the best three pose and everyone is ranked on one board, in Bounty with the winner's bounty under the title.
--- Reads State, Mode, EndsAt, Winner, CowboysScore and SheriffsScore on ReplicatedStorage.Round.
+-- Without teams the best three are in it and everyone is ranked on one board, in Bounty with the winner's bounty under the title.
+-- Reads State, Mode, EndsAt, Winner, Show, CowboysScore and SheriffsScore on ReplicatedStorage.Round.
 -- Where they pose: the CFrame attribute WinnerSpot on the map, a point on the ground facing the camera (docs/ASSETS.md).
 -- Stats: the player attributes RoundKills, RoundDeaths and RoundStreak if the server sets them. Otherwise they are
 -- counted here from the Eliminated remote, which misses whatever happened before this player joined.
@@ -20,11 +20,13 @@ local Cash = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChi
 local RoundRewards = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("RoundRewards") :: ModuleScript) :: any
 local Metal = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Metal") :: ModuleScript) :: any
 local UiSounds = require((script.Parent :: any).Parent.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
+local WinnerShow = require((script.Parent :: any).Parent.Ui:WaitForChild("WinnerShow") :: ModuleScript) :: any
 local Outfits = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outfits") :: ModuleScript)
 local Charm = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Charm") :: ModuleScript)
 local Participants = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Participants") :: ModuleScript)
 local Round = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Round") :: ModuleScript)
 local Standings = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Standings") :: ModuleScript)
+local Shows = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("WinnerShows") :: ModuleScript) :: any
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Remotes") :: ModuleScript) :: any
 
 local LAST_KILL_TIME = 1.2 -- seconds the last elimination stays on screen before the camera cuts away
@@ -53,14 +55,6 @@ local CAMERA_PUSH = 0.5 -- studs the camera drifts closer
 local FIELD_OF_VIEW, DESIGN_ASPECT = 70, 1600 / 732 -- narrower screens get a wider view, so everyone stays in shot
 local NAME_DROP, NAME_NEARNESS = 0.55, 0.68 -- studs under the feet; how far along the way from the camera
 local HIP_HEIGHT = 3 -- from the ground to the HumanoidRootPart
--- Joint angles in degrees, best player first.
-local POSES: { { [string]: Vector3 } } = {
-	{ LeftShoulder = Vector3.new(-14, 0, -16), RightShoulder = Vector3.new(165, 0, 4), RightElbow = Vector3.new(10, 0, 0), Neck = Vector3.new(5, 0, 0) },
-	{ LeftShoulder = Vector3.new(0, 0, -6), RightShoulder = Vector3.new(45, 0, 4), RightElbow = Vector3.new(100, 0, 0) },
-	{ LeftShoulder = Vector3.new(168, 0, -8), LeftElbow = Vector3.new(12, 0, 0), RightShoulder = Vector3.new(8, 0, 6), RightElbow = Vector3.new(12, 0, 0), Neck = Vector3.new(5, 0, 0) },
-	{ LeftShoulder = Vector3.new(-10, 0, -8), RightShoulder = Vector3.new(60, 0, 4), RightElbow = Vector3.new(85, 0, 0) },
-}
-local LEGS = { LeftHip = Vector3.new(0, 0, -4), RightHip = Vector3.new(0, 0, 4) }
 
 type Stats = { kills: number, deaths: number, streak: number, run: number }
 
@@ -70,7 +64,7 @@ local me = Players.LocalPlayer
 local round: any, gui: any, board: any, playerGui: any, loadoutMenu: any
 local counted: { [Participants.Participant]: Stats } = {}
 local made: { Instance } = {} -- everything to remove when the screen closes
-local joints: { { joint: any, pose: Vector3, phase: number } } = {}
+local show: any = nil -- what the winners do
 local shown = false
 local shownAt = 0
 local stopRewards: (() -> ())? = nil
@@ -117,7 +111,7 @@ end
 
 ---------------------------------------------------------------- winners on the map
 
-local function pose(player: Participants.Participant, index: number, at: CFrame)
+local function pose(player: Participants.Participant, index: number, at: CFrame): any
 	local assets = ReplicatedStorage.Assets :: any
 	local place = PLACES[index]
 	local feet = at * Vector3.new(-place.X, HIP_HEIGHT, -place.Z)
@@ -130,8 +124,6 @@ local function pose(player: Participants.Participant, index: number, at: CFrame)
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = d.Name == "HumanoidRootPart", false, false, false
-		elseif d:IsA("AnimationConstraint") then
-			table.insert(joints, { joint = d, pose = POSES[index][d.Name] or (LEGS :: any)[d.Name] or Vector3.zero, phase = index * 1.7 })
 		end
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -158,15 +150,20 @@ local function pose(player: Participants.Participant, index: number, at: CFrame)
 
 	local tag = gui.Templates.NameTag:Clone()
 	tag.Label.Text = Participants.displayName(player)
-	tag.Adornee = character.HumanoidRootPart
 	-- Seen just under the boots, but close enough to the camera to stay clear of the ground.
 	local camera = at * Vector3.new(-CAMERA_FROM.X, CAMERA_FROM.Y, -CAMERA_FROM.Z)
 	local under = camera:Lerp(feet - Vector3.yAxis * (HIP_HEIGHT + NAME_DROP), NAME_NEARNESS)
-	tag.StudsOffsetWorldSpace = character.HumanoidRootPart.CFrame:PointToObjectSpace(under) -- despite its name, it turns with the character
+	local there = Instance.new("Attachment") -- stays where it is when they jump or turn
+	there.Parent = Workspace.Terrain
+	there.WorldPosition = under
+	tag.Adornee = there
 	character.Parent = Workspace
 	tag.Parent = playerGui
 	table.insert(made, character)
 	table.insert(made, tag)
+	table.insert(made, there)
+	local facing = (at:Inverse() * CFrame.lookAt(feet, eye)).LookVector
+	return { character = character, motor = motor, home = at:PointToObjectSpace(feet), facing = math.atan2(-facing.X, -facing.Z) }
 end
 
 -- The poster over the head of who won a Bounty match.
@@ -177,19 +174,8 @@ local function crown(character: any)
 	table.insert(made, poster)
 end
 
--- Holds the poses, breathing a little so nobody looks frozen.
 local function animate()
-	local t = os.clock()
-	for _, item in joints do
-		local angles = item.pose
-		local breath = math.sin(t * 2.1 + item.phase)
-		if item.joint.Name:find("Shoulder") then
-			angles += Vector3.new(breath * 2.5, 0, 0)
-		elseif item.joint.Name == "Neck" then
-			angles += Vector3.new(breath * 1.5, math.sin(t * 0.8 + item.phase) * 5, 0)
-		end
-		item.joint.Transform = CFrame.Angles(math.rad(angles.X), math.rad(angles.Y), math.rad(angles.Z))
-	end
+	if show then show.pose(os.clock() - shownAt) end
 end
 
 -- The players themselves are still standing around the map: keep them out of the shot.
@@ -226,6 +212,11 @@ local function render()
 		at * Vector3.new(-CAMERA_FROM.X, CAMERA_FROM.Y, -CAMERA_FROM.Z + push),
 		at * Vector3.new(-CAMERA_TO.X, CAMERA_TO.Y, -CAMERA_TO.Z)
 	)
+	if show then
+		local t = os.clock() - shownAt
+		show.draw(t, camera)
+		camera.CFrame *= show.shake(t)
+	end
 end
 
 ---------------------------------------------------------------- board
@@ -312,12 +303,13 @@ local function hide()
 	stopRewards = nil
 	for _, item in made do item:Destroy() end
 	table.clear(made)
-	table.clear(joints)
+	if show then show.stop() end
+	show = nil
 	hidePlayers(false)
 	coverOthers(false)
 end
 
-local function show()
+local function open()
 	local winner = round:GetAttribute("Winner")
 	local alone, bounties = Round.alone(), Round.mode() == "Bounty"
 	local standings = Standings.list()
@@ -331,6 +323,7 @@ local function show()
 	local map = Workspace:FindFirstChild("Map")
 	local at = map and map:GetAttribute("WinnerSpot")
 	spot = if typeof(at) == "CFrame" then at else nil
+	local name = ""
 	if spot then
 		local winners = if alone then table.move(standings, 1, PODIUM, 1, {}) elseif winner == "Draw" then {} else ranked(winner)
 		if winner == "Draw" and not alone then
@@ -338,14 +331,20 @@ local function show()
 				table.move(ranked(team), 1, 2, #winners + 1, winners)
 			end
 		end
-		for i = 1, math.min(#winners, #PLACES) do pose(winners[i], i, spot) end
-		if bounties and winner ~= "Draw" and winners[1] then crown(made[1]) end -- the first one posed
+		local people = {}
+		for i = 1, math.min(#winners, #PLACES) do people[i] = pose(winners[i], i, spot) end
+		if #people > 0 then
+			name = WinnerShow.pick(round:GetAttribute("Show") or 1, #people)
+			if bounties and winner ~= "Draw" and not Shows.Corner[name] then crown(people[1].character) end
+			show = WinnerShow.new(name, people, spot, gui)
+		end
 	end
 
 	local tall = drawBoard(if bounties then { "Bounty" } elseif alone then { "Alone" } elseif winner == "Sheriffs" then { "Sheriffs", "Cowboys" } else { "Cowboys", "Sheriffs" }, due)
 	coverOthers(true)
 	local label = gui.Root.Title
-	label.Text = title.text
+	label.Text, label.Visible = title.text, true
+	label.TextXAlignment = if Shows.Corner[name] then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	Metal.dress(label, title.color, true)
 	label.UIScale.Scale = 1.5
 	tween(label.UIScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -356,12 +355,14 @@ local function show()
 	board.Size = UDim2.fromScale(size.X * scale, size.Y * scale)
 	local root = gui.Root
 	local left = math.max(TITLE_LEFT, (GuiService.TopbarInset.Min.X - root.AbsolutePosition.X) / root.AbsoluteSize.X + TITLE_GAP) -- right of Roblox's own buttons
-	label.Position = UDim2.fromScale(left, label.Position.Y.Scale)
-	label.Size = UDim2.fromScale(rest.X.Scale - size.X * scale - left - TITLE_GAP, label.Size.Y.Scale) -- long names stay off the board
+	local line: UDim = label:GetAttribute(if Shows.Corner[name] then "Corner" else "Middle") -- how far down, and how tall
+	label.Position = UDim2.fromScale(left, line.Scale)
+	label.Size = UDim2.fromScale(rest.X.Scale - size.X * scale - left - TITLE_GAP, line.Offset / 1000) -- long names stay off the board
 	local money = root.Money
 	money.Visible = bounties and winner ~= "Draw"
 	if money.Visible then
-		money.Position, money.Size = UDim2.fromScale(left, money.Position.Y.Scale), UDim2.fromScale(label.Size.X.Scale, money.Size.Y.Scale)
+		money.Position, money.Size = UDim2.fromScale(left, money:GetAttribute(if Shows.Corner[name] then "Corner" else "Middle")), UDim2.fromScale(label.Size.X.Scale, money.Size.Y.Scale)
+		money.UIListLayout.HorizontalAlignment = if Shows.Corner[name] then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center
 		Cash.write(money.Label, Bounty.of(standings[1]), "Cash")
 	end
 	board.Position = rest + UDim2.fromScale(0.5, 0)
@@ -378,7 +379,7 @@ local function onState()
 		return
 	end
 	task.delay(LAST_KILL_TIME, function()
-		if mine == due then show() end
+		if mine == due then open() end
 	end)
 end
 

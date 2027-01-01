@@ -337,7 +337,11 @@ Built by adamtoal, driven by `WinnerScreenController`. Shows 1.2 seconds after `
 - `Board.Rewards` (hand-built, moved under the board by the code): what the round paid you, played by `Ui/RoundRewards`. `Back`, `Badge` (`Label`),
   `Glow`, `Why`, `Stars`, `Coin`, `Bar` (`Fill`, `Flash`, `Label`). Reads your attributes `XP`, `RoundKills`, `RoundBonus`, `RoundQuestStars` and `RoundBountyXP`.
   Hidden when the round paid nothing or your data isn't loaded. Everything shrinks together when it would not fit the screen.
-- The best four of the winning team pose with their equipped revolver (two of each team in a draw). They are client-only copies.
+- The best four of the winning team (two of each team in a draw; the best three without teams) put on a show with their equipped revolver. They are client-only copies.
+- Shows: `Config/WinnerShows` (moves and times), `Ui/WinnerRig` (joints), `Ui/WinnerShow` (glass, hat, stars). `Round` attribute `Show` says whose turn it is, so everyone sees the same one. The hat trick needs three winners: otherwise the next one plays.
+- `Root.Show.Stage` is the 1600 x 732 picture the shows are made for: `Holes`. `Root.Show.Flash`. `Templates.Ring`.
+- `Root.Title` has the attributes `Middle` and `Corner` (UDim: how far down, and how tall in thousandths): the title goes to the corner when a hat or guns fly. `Root.Money` too (numbers: how far down).
+- Particles in `Assets.Effects.WinnerShow`: `Smoke.Wisp`, `Blown`, `HatHit`, `HatOn`, `Stars` (attribute `Count`), `Rain` (a part, attribute `Place`). An outfit's hat is made of parts named `Hat` and `HatBand`.
 
 ## Bots on a map
 Nothing is needed: bots find their own places and routes from the map's `Spawns`, `Bounds` and floors (`Server/Bots/Navigation`). Optional help, all inside the map model:
