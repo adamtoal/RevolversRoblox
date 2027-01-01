@@ -5,7 +5,7 @@
 return table.freeze({
 	-- Once per player ever. Each step only counts after the one before it.
 	NewPlayer = table.freeze({
-		"Joined", -- everyone, also a phone that still has to go to its own server
+		"Joined", -- everyone, also who still has to go on to another server
 		"In the saloon", -- the first loading screen is gone
 		"First match",
 		"First shot",

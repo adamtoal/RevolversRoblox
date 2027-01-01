@@ -12,7 +12,6 @@ local NAMES: { string } = {
 	"ShotReport", -- client -> server: (data) when your shot fired, your gun position and where you saw others. Checked by ShotService; never names a hit.
 	"HitDebugReport", -- client -> server, developer-only diagnostics (Config/HitDebug): (kind, data). Never affects outcomes.
 	"HitDebugLog", -- server -> one client, developer-only: (line) a diagnostics line to print in the tester's own Output.
-	"Arrived", -- client -> server: (touch) right after joining: whether this is a phone or tablet. Decides which server they play in (ArrivalService).
 	"Loaded", -- client -> server: () the saloon is there, once after joining. Only then a player is put in a match (SpawnService).
 	"MapReady", -- client -> server: () the map is there and you stand on it. The match starts for everyone once all have said so (RoundService).
 	"Play", -- client -> server: () join the match that is running, for someone who joined the game during it, or was in a menu when it started. Checked by SpawnService, answered through player.Team.

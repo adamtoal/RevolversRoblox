@@ -4,9 +4,7 @@
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(script.Parent:WaitForChild("Config") :: ModuleScript) :: any
@@ -51,9 +49,6 @@ LoadingScreen.cover("Join", nil, function()
 end)
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
--- Phones and tablets go on to a private server (Server/Services/ArrivalService), behind this same screen.
-local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch or UserInputService.TouchEnabled and not UserInputService.MouseEnabled
-local arrived = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Arrived") :: RemoteEvent
-arrived:FireServer(touch)
+-- Someone who has to go on to another server (Server/Services/ArrivalService) does so behind this same screen.
 local screen = me:WaitForChild("PlayerGui"):WaitForChild("LoadingScreen")
 TeleportService:SetTeleportGui(screen:Clone())
