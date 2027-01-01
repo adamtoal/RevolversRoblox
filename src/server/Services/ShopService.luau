@@ -22,6 +22,7 @@ local Products = require(Shared:WaitForChild("Products") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Shop = require(Shared:WaitForChild("Config"):WaitForChild("Shop") :: ModuleScript) :: any
 local CaseService = require(script.Parent:WaitForChild("CaseService") :: ModuleScript)
+local GiftService = require(script.Parent:WaitForChild("GiftService") :: ModuleScript)
 local LoadoutService = require(script.Parent:WaitForChild("LoadoutService") :: ModuleScript)
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService") :: ModuleScript)
 local ProgressService = require(script.Parent:WaitForChild("ProgressService") :: ModuleScript)
@@ -41,9 +42,7 @@ local function give(player: Player, data: any, item: any)
 	elseif item.gives then
 		for _, gift in item.gives do LoadoutService.unlock(player, gift[1], gift[2]) end
 	elseif item.kind == "Stars" then
-		ProgressService.of(data).stars += item.count
-		data.paidStars = true
-		ProgressService.publish(player)
+		ProgressService.addBought(player, data, item.count)
 	else
 		CaseService.give(player, data, item.case, item.count)
 	end
@@ -56,11 +55,17 @@ local function receive(player: Player, item: any, purchaseId: string, test: bool
 	if profile == nil or not profile.saving then return false end
 	local data = profile.data
 	if type(data.receipts) ~= "table" then data.receipts = {} end
+	local gift = if table.find(data.receipts, purchaseId) then nil else GiftService.waiting(data, item.id)
+	if gift and not GiftService.deliver(player, gift, item, purchaseId) then return false end -- yields; can safely be done again
 	if not table.find(data.receipts, purchaseId) then
 		table.insert(data.receipts, purchaseId)
 		while #data.receipts > Shop.ReceiptHistory do table.remove(data.receipts, 1) end
-		give(player, data, item)
-		answer(player, item.id, nil, test)
+		if gift then
+			GiftService.sent(player, data, item.id)
+		else
+			give(player, data, item)
+			answer(player, item.id, nil, test)
+		end
 	end
 	return PlayerDataService.saveNow(player)
 end
@@ -102,6 +107,7 @@ local function onBuyItem(player: Player, id: unknown)
 	elseif not player:GetAttribute("PaidRandom") then
 		return answer(player, item.id, "Restricted")
 	end
+	if player:GetAttribute("RobuxWindow") or not GiftService.forget(player, item.id) then return answer(player, item.id, "Waiting") end -- it is for themselves now
 	if item.product ~= 0 then
 		player:SetAttribute("RobuxWindow", true) -- the client shows nothing behind Roblox's window (Ui/RobuxWindow)
 		MarketplaceService:PromptProductPurchase(player, item.product)
@@ -160,9 +166,12 @@ function ShopService.start()
 		for _, player in Players:GetPlayers() do task.spawn(checkVip, player) end
 	end)
 	MarketplaceService:BindReceiptHandler(Enum.ReceiptType.DeveloperProduct, onReceipt)
-	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number) -- closed; says nothing about paid or not
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId: number, product: number, bought: boolean) -- closed; only a receipt says that it was paid
 		local player = Players:GetPlayerByUserId(userId)
-		if player then player:SetAttribute("RobuxWindow", nil) end
+		if player == nil then return end
+		player:SetAttribute("RobuxWindow", nil)
+		local item = Products.byProduct[product]
+		if item then GiftService.closed(player, item.id, bought) end
 	end)
 	Remotes.get("BuyItem").OnServerEvent:Connect(onBuyItem)
 	for _, check in { checkPolicy, checkVip } do

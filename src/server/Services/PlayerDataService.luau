@@ -2,7 +2,7 @@
 -- Saves and loads each player's data in a DataStore (Config/Data). Only this module touches DataStores;
 -- everyone else reads and changes the in-memory copy through get/set.
 --   Key: "User_<UserId>", with the user ID attached to every write (right-to-be-forgotten).
---   Record: { version, data = { equipped = { Revolvers, Eliminations }, owned?, openings?, cases? (CaseService), progress? (ProgressService), guns? (MasteryService), receipts? (ShopService), settings? (SettingsService), codes? (CodeService), trades? (TradeGuns) }, lock = { server, at }? }
+--   Record: { version, data = { equipped = { Revolvers, Eliminations }, owned?, openings?, cases? (CaseService), progress? (ProgressService), guns? (MasteryService), receipts? (ShopService), settings? (SettingsService), codes? (CodeService), trades? (TradeGuns), gifting?, presents? (GiftService) }, lock = { server, at }? }
 --   Session safety: loading claims the record for this server (lock); a record claimed by another
 --     server is not loaded until that server releases it or its claim goes stale (Data.LockTimeout).
 --     Autosaves renew the claim; leaving and shutting down save and release it. A save never overwrites
@@ -11,6 +11,8 @@
 --     nothing is ever saved for them in this session, so their saved data is never overwritten.
 --   Trades change two records at once, so each has one of its own that says whether it happened (decide), in the store
 --     Data.TradeStoreName. Loading finishes any trade a server died in the middle of (TradeGuns).
+--   Gifts wait in a record of their own per player (store Data.GiftStoreName, same key), because their data may be claimed by another
+--     server or nobody: { gifts = { Gift }, done = { id } }. Each has the ID of its purchase, so it is put in once and taken out once.
 -- Every DataStore call is retried with backoff. UpdateAsync transforms stay pure (they can run twice).
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -38,6 +40,7 @@ local SERVER_ID = if game.JobId ~= "" then game.JobId else "Studio-" .. HttpServ
 
 local store: DataStore? = nil
 local tradeStore: DataStore? = nil
+local giftStore: DataStore? = nil
 local profiles: { [Player]: Profile } = {} -- plain table, cleared on leave (Roblox can drop weak Instance keys early)
 local loadedCallbacks: { (Player, Profile) -> () } = {}
 local leaving: { [number]: number } = {} -- last saves of players who left that are still on their way, by user ID
@@ -108,6 +111,50 @@ function PlayerDataService.forgetTrade(id: string)
 	if tradeStore then
 		withRetry(1, `Forgetting trade {id}`, function() (tradeStore :: DataStore):RemoveAsync(id) end)
 	end
+end
+
+-- What is saved for anyone, here or not. Only to look at. ok is false when the DataStore doesn't answer.
+function PlayerDataService.peek(userId: number): (boolean, any?)
+	local record: any = nil
+	local ok = store ~= nil and withRetry(2, `Looking at {userId}`, function() record = (store :: DataStore):GetAsync(Data.KeyPrefix .. userId) end)
+	return ok, if type(record) == "table" then record.data else nil
+end
+
+-- Puts a gift ({ id, ... }) in someone's record, once however often it is called. True when it is safely there.
+function PlayerDataService.putGift(userId: number, gift: any): boolean
+	return giftStore ~= nil and withRetry(Data.SaveAttempts, `Gift {gift.id}`, function()
+		(giftStore :: DataStore):UpdateAsync(Data.KeyPrefix .. userId, function(old: any)
+			local record = if type(old) == "table" then deepCopy(old) else { gifts = {}, done = {} }
+			if table.find(record.done, gift.id) then return nil end
+			for _, other in record.gifts do if other.id == gift.id then return nil end end
+			table.insert(record.gifts, gift)
+			return record, { userId }
+		end)
+	end)
+end
+
+-- The gifts that wait for someone; nil when the DataStore doesn't answer.
+function PlayerDataService.gifts(userId: number): { any }?
+	local record: any = nil
+	local ok = giftStore ~= nil and withRetry(2, `Gifts for {userId}`, function() record = (giftStore :: DataStore):GetAsync(Data.KeyPrefix .. userId) end)
+	if not ok then return nil end
+	return if type(record) == "table" then record.gifts else {}
+end
+
+-- These are in the player's saved data now.
+function PlayerDataService.forgetGifts(userId: number, ids: { string }, history: number)
+	if giftStore == nil then return end
+	withRetry(Data.SaveAttempts, `Taking gifts of {userId}`, function()
+		(giftStore :: DataStore):UpdateAsync(Data.KeyPrefix .. userId, function(old: any)
+			if type(old) ~= "table" then return nil end
+			local record = { gifts = {}, done = deepCopy(old.done) }
+			for _, gift in old.gifts do
+				if not table.find(ids, gift.id) then table.insert(record.gifts, gift) elseif not table.find(record.done, gift.id) then table.insert(record.done, gift.id) end
+			end
+			while #record.done > history do table.remove(record.done, 1) end
+			return record, { userId }
+		end)
+	end)
 end
 
 local function load(player: Player, profile: Profile)
@@ -279,6 +326,7 @@ function PlayerDataService.start()
 	local ok, problem = pcall(function()
 		store = DataStoreService:GetDataStore(Data.StoreName)
 		tradeStore = DataStoreService:GetDataStore(Data.TradeStoreName)
+		giftStore = DataStoreService:GetDataStore(Data.GiftStoreName .. (if RunService:IsStudio() then "Studio" else "")) -- a test gift never reaches a real player
 	end)
 	if not ok then
 		warn(`[PlayerDataService] No DataStore ({problem}); in Studio, turn on Game Settings > Security > Enable Studio Access to API Services`)

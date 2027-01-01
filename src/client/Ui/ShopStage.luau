@@ -10,7 +10,7 @@ local LEAP, LEAP_UP, LEAP_OUT = 0.13, 0.03, 0.1 -- how much bigger and higher a 
 local AWAY = CFrame.new(0, -500, 0)
 
 local FOCAL = 0.5 / math.tan(math.rad(FIELD_OF_VIEW / 2))
-local FRONT = { "Buy", "Top", "ItemName", "Rarity", "Rim", "Teams" }
+local FRONT = { "Buy", "Gift", "Top", "ItemName", "Rarity", "Rim", "Teams" }
 
 local ShopStage = { AWAY = AWAY }
 

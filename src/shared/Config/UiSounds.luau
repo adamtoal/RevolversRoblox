@@ -120,7 +120,7 @@ return table.freeze({
 	-- The InputContext that is on while a menu is open, and its sound. LevelRewardsMenu is also Challenges.
 	Menus = {
 		LoadoutMenu = "Loadout", CaseMenu = "Cases", ShopMenu = "Shop", SettingsMenu = "Settings", LevelRewardsMenu = "Rewards",
-		ProfileMenu = "Profile", TradeMenu = "Trade", PartyMenu = "Profile", GunMasteryMenu = "Mastery",
+		ProfileMenu = "Profile", TradeMenu = "Trade", PartyMenu = "Profile", GiftMenu = "Profile", GunMasteryMenu = "Mastery",
 	} :: { [string]: string },
 
 	-- Buttons by name. None: something to drag, what is behind a window, or the touch controls. A button with the attribute OwnSound makes its own click.

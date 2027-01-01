@@ -71,6 +71,8 @@ local function frameFigure(view: ViewportFrame)
 	camera.CFrame = CFrame.lookAt(middle.Position + Vector3.new(-0.3, 0.12, -1).Unit * away, middle.Position)
 end
 
+BuyMoment.frameFigure = frameFigure
+
 local function stop()
 	if playing then playing:Disconnect() end
 	playing, skipTo = nil, nil

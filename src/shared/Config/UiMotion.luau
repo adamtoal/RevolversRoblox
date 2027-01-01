@@ -30,6 +30,7 @@ return table.freeze({
 		ProfileMenu = { Move = "Profile.Canvas.Board" },
 		TradeMenu = { Move = "Trade.Canvas.Board" },
 		PartyMenu = { Move = "Party.Canvas.Board" },
+		GiftMenu = { Move = "Gift.Board" },
 	} :: { [string]: { Move: string, Cards: string? } },
 	DropTime = 0.62,
 	DropRock = 1.6, -- boards that hold no list rock when they land

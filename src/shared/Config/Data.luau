@@ -3,6 +3,7 @@
 
 return table.freeze({
 	StoreName = "PlayerData",
+	GiftStoreName = "Gifts", -- what was given to each player and not picked up yet (GiftService). Studio has one of its own
 	TradeStoreName = "Trades", -- one short-lived record per trade (Server/TradeGuns)
 	-- Key = KeyPrefix .. UserId, the pattern Roblox's right-to-be-forgotten deletion can match
 	-- (register "User_{UserId}" in Creator Hub > Data Stores Manager > RTBF Deletion).

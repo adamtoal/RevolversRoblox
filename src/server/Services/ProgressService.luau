@@ -45,6 +45,13 @@ function ProgressService.of(data: any): any
 	return progress
 end
 
+-- Stars that Robux were paid for, by this player or by who gave them: see the top of ShopService for what paidStars does.
+function ProgressService.addBought(player: Player, data: any, count: number)
+	ProgressService.of(data).stars += count
+	data.paidStars = true
+	ProgressService.publish(player)
+end
+
 -- Shows the player what is in their data. Level goes last: the HUD waits for it.
 function ProgressService.publish(player: Player)
 	local profile = PlayerDataService.get(player)

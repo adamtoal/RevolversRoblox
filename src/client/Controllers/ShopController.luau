@@ -40,6 +40,7 @@ local ShopOutfits = require(Ui:WaitForChild("ShopOutfits") :: ModuleScript) :: a
 local UiSounds = require(Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local inLobby = require(Ui:WaitForChild("InLobby") :: ModuleScript) :: any
 local LoadoutController = require(script.Parent:WaitForChild("LoadoutController") :: ModuleScript) :: any
+local GiftController = require(script.Parent:WaitForChild("GiftController") :: ModuleScript) :: any
 local CaseController = require(script.Parent:WaitForChild("CaseController") :: ModuleScript) :: any
 
 local SECTIONS = { "Featured", "Cases", "Outfits", "Deaths", "Stars" }
@@ -72,6 +73,7 @@ local PROBLEMS: { [string]: string } = {
 	NotForSale = "This isn't on sale yet",
 	Restricted = "This can't be sold in your country",
 	Owned = "You already own this",
+	Waiting = "The last purchase is still on its way. Try again in a moment",
 	TooFewStars = "You don't have enough Stars",
 }
 -- How a card arrives: pixels it comes from, and its first size.
@@ -476,7 +478,8 @@ local function render(dt: number)
 		end
 	end
 	UserInputService.MouseBehavior, UserInputService.MouseIconEnabled = Enum.MouseBehavior.Default, true
-	if GuiService.SelectedObject == nil and scrolling == nil and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = firstBuy() end
+	local giving = GiftController.isOpen() -- its board lies over the shop
+	if GuiService.SelectedObject == nil and not giving and scrolling == nil and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then GuiService.SelectedObject = firstBuy() end
 	followScroll()
 	local arrived = StarsMoment.stars()
 	if starsShown ~= arrived then setPrice(if math.abs(arrived - starsShown) < 2 then arrived else starsShown + (arrived - starsShown) * (1 - math.exp(-12 * dt))) end
@@ -489,7 +492,7 @@ local function render(dt: number)
 	local top, bottom = page.AbsolutePosition.Y, page.AbsolutePosition.Y + page.AbsoluteSize.Y
 	for _, stage in stages do stage.on = false end
 	local selected, near = GuiService.SelectedObject, nil :: any -- the card under the mouse, or with the selected button
-	if not calm then
+	if not calm and not giving then
 		for _, card in cards do
 			local p, s = card.frame.AbsolutePosition, card.frame.AbsoluteSize
 			if selected then
@@ -588,6 +591,7 @@ function ShopController.setOpen(open: boolean, at: string?, id: string?, closed:
 		if at then page.CanvasPosition = Vector2.new(0, sectionTop(at)) end
 		if id then pointAt(id) end
 	else
+		GiftController.close()
 		if scrolling then scrolling:Cancel() end
 		scrolling = nil
 		ShopArt.stop(tops)
@@ -696,6 +700,7 @@ function ShopController.start()
 			end)
 			card.kicks = { setOnce(frame, id, top) }
 		end
+		if frame:FindFirstChild("Gift") then buttonFx(frame.Gift, function() GiftController.open(id) end) end
 		if frame:FindFirstChild("Rarity") then
 			local assets = (ReplicatedStorage :: any).Assets
 			local rarity = (if kind == "Outfit" then assets.Outfits else assets.Effects.DeathEffects)[id]:GetAttribute("Rarity") or "Common"
