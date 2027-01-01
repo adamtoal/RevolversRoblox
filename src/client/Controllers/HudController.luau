@@ -169,11 +169,11 @@ end
 
 -- The card under the quests: the next item or case of Config/LevelRewards.
 local prizeLevel = 0 -- of the one on the card
-local function showPrize(room: boolean)
+local function showPrize()
 	local card, xp = root.NextReward, LobbyRewardsController.xp()
 	local prize, before = nil, 1
 	if player:GetAttribute("Level") ~= nil then prize, before = LevelRewardsController.prizeAfter((Levels.of(xp))) end
-	card.Visible = prize ~= nil and room
+	card.Visible = prize ~= nil and not phone -- phones have no room for it, like the quests
 	if prize == nil then return end
 	local had, needed = Levels.total(before), Levels.total(prize.level)
 	local matches = math.ceil((needed - xp) / (Progress.UsualMatchXP * vipTimes(player)))
@@ -183,7 +183,7 @@ local function showPrize(room: boolean)
 		elseif matches <= FEW_MATCHES then `About {matches} more matches`
 		else `Reach level {prize.level}`
 	progressBar(card.Bar.Fill, (xp - had) / (needed - had))
-	if prizeLevel ~= 0 and prizeLevel ~= prize.level then
+	if card.Visible and prizeLevel ~= 0 and prizeLevel ~= prize.level then
 		Juice.bump(card)
 		Juice.sparksAt(card.Icon)
 	end
@@ -275,7 +275,7 @@ local function refresh()
 		progressBar(row.Bar.Fill, progress / quest.Goal)
 		row.Bar.Fill.Full.Enabled, row.Bar.Fill.Partly.Enabled = progress == quest.Goal, progress < quest.Goal
 	end
-	showPrize(not (phone and voting))
+	showPrize()
 	badge(root.Bar.Cases.Badge, CaseMenu.total() - LobbyRewardsController.casesHeld())
 	local reached = LobbyRewardsController.level()
 	local tier = 1
