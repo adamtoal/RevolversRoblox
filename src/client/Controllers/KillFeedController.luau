@@ -79,7 +79,7 @@ function KillFeedController.start()
 		local above = if list.Visible then back elseif wanted.Visible then wantedBack elseif button.Visible then button else nil
 		local top = if above then (above.AbsolutePosition.Y + above.AbsoluteSize.Y - screen.AbsolutePosition.Y) / screen.AbsoluteSize.Y + GAP else list.Position.Y.Scale
 		feed.Position = UDim2.fromScale(feed.Position.X.Scale, top)
-		feed.Size = UDim2.fromScale(feed.Size.X.Scale, height * (if screen.AbsoluteSize.Y < PHONE_HEIGHT then PHONE_SCALE else 1))
+		feed.Size = UDim2.fromScale(feed.Size.X.Scale, height * (if screen.AbsoluteSize.Y < PHONE_HEIGHT then PHONE_SCALE else 1) * PlayerSettings.get("HudSize"))
 	end
 	for _, item in { back, wantedBack, button, gui.Root } do
 		item:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -88,7 +88,7 @@ function KillFeedController.start()
 	list:GetPropertyChangedSignal("Visible"):Connect(fit)
 	button:GetPropertyChangedSignal("Visible"):Connect(fit)
 	wanted:GetPropertyChangedSignal("Visible"):Connect(fit)
-	fit()
+	PlayerSettings.follow("HudSize", fit)
 
 	-- Hidden whenever the scoreboard is: behind the Loadout menu and the winner screen. Players can also switch it off.
 	local function cover() gui.Enabled = scoreboard.Enabled end

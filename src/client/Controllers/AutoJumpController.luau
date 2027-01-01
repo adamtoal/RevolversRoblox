@@ -12,6 +12,8 @@ local Movement = require(Shared:WaitForChild("Config"):WaitForChild("Movement") 
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 
+local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
+
 local AutoJumpController = {}
 
 local BODY = Vector3.new(1.4, 4, 0.4)
@@ -50,6 +52,7 @@ local function update()
 		held = false
 		binding:Fire(false)
 	end
+	if not PlayerSettings.get("AutoJump") then return end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?

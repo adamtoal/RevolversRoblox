@@ -86,9 +86,9 @@ function ControlsController.start()
 		end
 	end
 
-	local function resize() list.UIScale.Scale = gui.AbsoluteSize.Y / Controls.ScreenHeight end
+	local function resize() list.UIScale.Scale = gui.AbsoluteSize.Y / Controls.ScreenHeight * PlayerSettings.get("HudSize") end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
-	resize()
+	PlayerSettings.follow("HudSize", resize)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(writeKeys)
 	writeKeys()
 	PlayerSettings.follow("RollKey", function(key: string) list.Roll.Key.Face.Label.Text = Controls.RollNames[key] or key end)
@@ -98,7 +98,7 @@ function ControlsController.start()
 
 	while true do
 		-- Not while the map's name is at the bottom left (before the "Draw!"), nor behind menus: those hide the timer too.
-		list.Visible = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and scoreboard.Enabled
+		list.Visible = PlayerSettings.get("ControlsList") and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and scoreboard.Enabled
 			and not (UserInputService.TouchEnabled and gui.AbsoluteSize.Y < PHONE_HEIGHT)
 			and player.Team ~= nil and not Round.frozen() and not inLobby()
 		task.wait(0.1)

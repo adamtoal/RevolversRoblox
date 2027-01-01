@@ -15,6 +15,7 @@ local Medals = require(Shared:WaitForChild("Config"):WaitForChild("Medals") :: M
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local AuraController = require(script.Parent:WaitForChild("AuraController") :: ModuleScript) :: any
+local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
 local Portrait = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Portrait") :: ModuleScript) :: any
 local UiSounds = require((script.Parent :: any).Parent.Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 
@@ -89,7 +90,7 @@ local function watch(who: any)
 		local now = level()
 		local up = now > last
 		last = now
-		if not up or Round.state() ~= "Playing" or Players.LocalPlayer.Team == nil or #waiting >= Config.MostWaiting then return end
+		if not up or Round.state() ~= "Playing" or Players.LocalPlayer.Team == nil or #waiting >= Config.MostWaiting or not PlayerSettings.get("StreakPosters") then return end
 		table.insert(waiting, { who = who, level = now })
 		if running == nil then running = task.spawn(run) end
 	end)
@@ -99,6 +100,8 @@ function StreakPosterController.start()
 	poster = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("StreakPoster"):WaitForChild("Poster")
 	home = poster.Position
 	away = home - UDim2.fromScale(0.3, 0)
+	local size = poster.Size
+	PlayerSettings.follow("HudSize", function(scale: number) poster.Size = UDim2.fromScale(size.X.Scale, size.Y.Scale * scale) end)
 	Participants.onAdded(watch)
 	ReplicatedStorage:WaitForChild(Round.FOLDER_NAME):GetAttributeChangedSignal("State"):Connect(clear) -- not over the winner screen
 	Players.LocalPlayer:GetPropertyChangedSignal("Team"):Connect(clear) -- nor in the saloon

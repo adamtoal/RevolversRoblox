@@ -201,14 +201,17 @@ local function update(deltaTime: number)
 	-- Look input: mouse movement (first person, or right mouse held) plus right stick.
 	local mouseDelta = Vector2.zero
 	if (firstPerson or turning) and not touch then
-		mouseDelta = UserInputService:GetMouseDelta() * Camera.MouseSensitivity * userSettings.MouseSensitivity * PlayerSettings.get("Sensitivity")
+		mouseDelta = UserInputService:GetMouseDelta() * Camera.MouseSensitivity * userSettings.MouseSensitivity
 	end
-	local stick = gamepadLook * Camera.GamepadSpeed * deltaTime
+	local sensitivity = PlayerSettings.get("Sensitivity")
+	local flip = if PlayerSettings.get("InvertY") then -1 else 1 -- up and down
+	local stick = gamepadLook * Camera.GamepadSpeed * deltaTime * sensitivity
+	mouseDelta *= sensitivity
 	yaw -= math.rad(mouseDelta.X + stick.X)
-	pitch = math.clamp(pitch - math.rad(mouseDelta.Y - stick.Y), -math.rad(Camera.PitchLimit), math.rad(Camera.PitchLimit))
+	pitch = math.clamp(pitch - math.rad(mouseDelta.Y - stick.Y) * flip, -math.rad(Camera.PitchLimit), math.rad(Camera.PitchLimit))
 
 	if touch then
-		local turn = -fingerLook * Touch.LookSpeed * PlayerSettings.get("Sensitivity") * math.rad(1)
+		local turn = -fingerLook * Vector2.new(1, flip) * Touch.LookSpeed * sensitivity * math.rad(1)
 		if inMatch() and CameraController.film == nil then turn = AimAssist.turn(camera.CFrame, turn, CameraController.aiming, deltaTime) else AimAssist.stop() end
 		yaw += turn.X
 		pitch = math.clamp(pitch + turn.Y, -math.rad(Camera.PitchLimit), math.rad(Camera.PitchLimit))
@@ -223,7 +226,7 @@ local function update(deltaTime: number)
 		cameraCFrame = CFrame.new(origin) * rotation * CFrame.new(Camera.FirstPersonOffset)
 	else
 		-- Raycast from the head to the shoulder position so the camera never ends up behind a wall.
-		local offset = Vector3.new(Camera.ShoulderOffset.X, Camera.ShoulderOffset.Y, zoom)
+		local offset = Vector3.new(Camera.ShoulderOffset.X * (if PlayerSettings.get("CameraSide") == 1 then -1 else 1), Camera.ShoulderOffset.Y, zoom)
 		local wanted = (CFrame.new(origin) * rotation * CFrame.new(offset)).Position
 		local hit = Workspace:Raycast(origin, wanted - origin, wallParams)
 		local reach = (wanted - origin).Magnitude

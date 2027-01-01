@@ -2,6 +2,7 @@
 -- Names above heads (UI: adamtoal). Drives the hand-built StarterGui.Nameplates.Templates.Plate; the look lives there.
 -- Plain UI that follows the heads, not BillboardGuis: those get blurred by the depth of field and cut off by trees.
 --   Lobby: everyone's name, close by.
+--   The colours of a match can be changed in the settings, together with the outlines.
 --   Match, teammates: blue name and team icon, also through walls; far away only the icon.
 --   Match, enemies: only the name, in red, and only while this camera really sees them, so it never gives anyone away.
 --   Bounty mode: the leader also has a poster and their bounty over the name, from any distance, but not through walls.
@@ -17,6 +18,7 @@ local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Bounty = require(Shared:WaitForChild("Bounty") :: ModuleScript)
 local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
+local Settings = require(Shared:WaitForChild("Config"):WaitForChild("Settings") :: ModuleScript) :: any
 local Cash = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Cash") :: ModuleScript) :: any
 local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 
@@ -30,7 +32,7 @@ local ABOVE = 1.85 -- studs over the middle of the head: clear of the hat
 local SMALLEST = 0.75 -- plate size at the end of its range; 1 up close
 local TEAMMATE = 0.12 -- how see-through a teammate's plate is
 local NEUTRAL = Color3.fromRGB(255, 246, 232)
-local ENEMY, MATE = Color3.fromRGB(255, 143, 118), Color3.fromRGB(122, 204, 255) -- whichever team you are on, like the outlines
+local ENEMY: Color3, MATE: Color3 -- from the settings, whichever team you are on, like the outlines
 
 local NameplateController = {}
 
@@ -64,6 +66,8 @@ function NameplateController.start()
 	local templates = gui:WaitForChild("Templates")
 
 	PlayerSettings.follow("Names", function(on: boolean) names = on end)
+	PlayerSettings.follow("EnemyColor", function(picked: number) ENEMY = Color3.fromHex(Settings.EnemyColors[picked].Name) end)
+	PlayerSettings.follow("TeamColor", function(picked: number) MATE = Color3.fromHex(Settings.TeamColors[picked].Name) end)
 	Participants.onRemoved(function(who)
 		local plate = plates[who]
 		if plate then plate.gui:Destroy() end

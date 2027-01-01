@@ -31,7 +31,7 @@ function UiSounds.play(name: string, higher: number?)
 		clip.Name, clip.SoundId, clip.Volume = "Ui" .. name, `rbxassetid://{layer.Id}`, sound.Loud * layer.Share / layer.Peak
 		clip.PlaybackSpeed = layer.Speed * pitch
 		clip.PlaybackRegionsEnabled, clip.PlaybackRegion = true, NumberRange.new(layer.From, layer.To)
-		clip.SoundGroup = SoundService:FindFirstChild("Effects") :: SoundGroup?
+		clip.SoundGroup = SoundService:FindFirstChild("MenuSounds", true) :: SoundGroup?
 		clip.Parent = SoundService
 		if layer.Wait > 0 then task.delay(layer.Wait, clip.Play, clip) else clip:Play() end
 		Debris:AddItem(clip, layer.Wait + (layer.To - layer.From) / clip.PlaybackSpeed + 1)

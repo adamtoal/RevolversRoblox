@@ -1,6 +1,5 @@
 --!strict
--- Crosshair where the player aims: four short lines around a gap, plus a centre dot (see
--- "Reference images/image.png"). It sits at the mouse cursor in third person, or the screen centre in
+-- Crosshair where the player aims, in the shape the player made in the Settings menu (Ui/CrosshairShape). It sits at the mouse cursor in third person, or the screen centre in
 -- first person or on a controller (CameraController decides). Call CrosshairController.kick() when the
 -- player fires: the crosshair is replaced by a ring of dots that fills in until the revolver is ready
 -- again, then the crosshair returns. (The gap kick still runs but is hidden behind the ring while
@@ -18,6 +17,7 @@ local Combat = require(Config:WaitForChild("Combat") :: ModuleScript)
 local Movement = require(Config:WaitForChild("Movement") :: ModuleScript)
 local Settings = require(Config:WaitForChild("Settings") :: ModuleScript) :: any
 local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
+local CrosshairShape = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("CrosshairShape") :: ModuleScript) :: any
 local inLobby = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("InLobby") :: ModuleScript) :: any
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
 
@@ -102,15 +102,9 @@ function CrosshairController.start()
 	root.BackgroundTransparency = 1
 	root.Parent = gui
 
-	local length, thickness = Camera.CrosshairLineLength, Camera.CrosshairThickness
-	local horizontal = UDim2.fromOffset(length, thickness)
-	local vertical = UDim2.fromOffset(thickness, length)
-	local left = newBar(root, horizontal)
-	local right = newBar(root, horizontal)
-	local up = newBar(root, vertical)
-	local down = newBar(root, vertical)
-	local dot = newBar(root, UDim2.fromOffset(thickness, thickness)) -- centre dot
-	local crosshair = { left, right, up, down, dot }
+	local lines = Instance.new("Frame") -- hidden while the ring is there
+	lines.Name, lines.Size, lines.BackgroundTransparency, lines.Parent = "Lines", UDim2.new(), 1, root
+	local drawLines = CrosshairShape(lines)
 
 	-- Cooldown ring: dots clockwise from the top, lit as the cooldown runs out.
 	local ring: { Frame } = {}
@@ -123,9 +117,7 @@ function CrosshairController.start()
 
 	PlayerSettings.follow("Crosshair", function(picked: number)
 		local color = Color3.fromHex(Settings.CrosshairColors[picked])
-		for _, parts in { crosshair, ring } do
-			for _, part in parts do part.BackgroundColor3 = color end
-		end
+		for _, part in ring do part.BackgroundColor3 = color end
 	end)
 
 	-- A CanvasGroup, so the whole horseshoe fades as one.
@@ -150,12 +142,7 @@ function CrosshairController.start()
 
 		-- Kick: full extra gap right after a shot, easing back to normal over CrosshairKickRecover.
 		local t = math.clamp((os.clock() - kickedAt) / Camera.CrosshairKickRecover, 0, 1)
-		local extra = Camera.CrosshairKick * (1 - t) ^ 2
-		local offset = Camera.CrosshairGap + extra + length / 2
-		left.Position = UDim2.fromOffset(-offset, 0)
-		right.Position = UDim2.fromOffset(offset, 0)
-		up.Position = UDim2.fromOffset(0, -offset)
-		down.Position = UDim2.fromOffset(0, offset)
+		drawLines(Camera.CrosshairKick * (1 - t) ^ 2)
 
 		-- Both cooldowns: read from the simulation's attributes on our own (predicted) character. A kill ends them early.
 		local character = Players.LocalPlayer.Character
@@ -173,9 +160,7 @@ function CrosshairController.start()
 			ringDot.Visible = coolingDown
 			ringDot.BackgroundTransparency = if i <= lit then 0 else 0.75
 		end
-		for _, bar in crosshair do
-			bar.Visible = not coolingDown
-		end
+		lines.Visible = not coolingDown
 
 		local remaining = timeLeft("AbilityReadyAt")
 		shoe.Visible = remaining > -(SHOE_FLASH + SHOE_OUT)

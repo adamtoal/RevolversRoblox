@@ -11,6 +11,7 @@ local Downloads = require(game:GetService("ReplicatedFirst"):WaitForChild("First
 local Config = require(Shared:WaitForChild("Config"):WaitForChild("Medals") :: ModuleScript) :: any
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript) :: any
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
+local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
 
 local FIRST, STEP = 0.15, 0.15 -- seconds: the first one starts, then each next one
 local SLAM, LAND = 0.34, 0.175 -- how long one takes to settle, and when it hits
@@ -22,6 +23,7 @@ local FADE, RISE = 0.32, 0.1 -- seconds, and row heights
 local MedalController = {}
 
 local gui: any
+local rowSize: UDim2
 local shown: { any } = {}
 local step: RBXScriptConnection?
 
@@ -86,6 +88,7 @@ end
 
 local function show(ids: { string })
 	clear()
+	if not PlayerSettings.get("Medals") then return end
 	for _, medal in Config.List do -- keeps the order of the list, and skips ids it doesn't know
 		if not table.find(ids, medal.Id) then continue end
 		local item = gui.Templates.Medal:Clone()
@@ -101,7 +104,9 @@ local function show(ids: { string })
 		item.Parent = gui.Row
 	end
 
-	local home, started = gui.Templates:GetAttribute("RowY") :: number, os.clock()
+	local size = PlayerSettings.get("HudSize")
+	local home, started = (gui.Templates:GetAttribute("RowY") :: number) * size, os.clock() -- bigger ones lower: clear of the score
+	gui.Row.Size = UDim2.fromScale(rowSize.X.Scale, rowSize.Y.Scale * size)
 	local leave = FIRST + (count - 1) * STEP + SLAM + Config.Hold
 	step = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - started
@@ -114,6 +119,7 @@ end
 
 function MedalController.start()
 	gui = Players.LocalPlayer:WaitForChild("PlayerGui"):WaitForChild("Medals")
+	rowSize = gui:WaitForChild("Row").Size
 	Remotes.get("Medals").OnClientEvent:Connect(show)
 	ReplicatedStorage:WaitForChild(Round.FOLDER_NAME):GetAttributeChangedSignal("State"):Connect(clear) -- not over the winner screen
 

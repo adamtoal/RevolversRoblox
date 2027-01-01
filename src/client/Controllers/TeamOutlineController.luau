@@ -1,6 +1,6 @@
 --!strict
 -- Outlines round the living, only on your own screen, whichever team you are on:
---   teammates blue, also through walls; enemies (everyone in Free for All) thin red, only the parts you can see,
+--   teammates blue, also through walls; enemies (everyone in Free for All) thin red, only the parts you can see (the colours: Config/Settings),
 --   and not while they have a killstreak aura: that keeps its own look (user, 2026-12-28).
 -- Bounty mode: every few seconds the leader's red line shows through walls for a moment (Config/Bounty).
 
@@ -14,6 +14,8 @@ local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript
 local Round = require(Shared:WaitForChild("Round") :: ModuleScript)
 local Standings = require(Shared:WaitForChild("Standings") :: ModuleScript)
 local Bounties = require(Shared:WaitForChild("Config"):WaitForChild("Bounty") :: ModuleScript)
+local Settings = require(Shared:WaitForChild("Config"):WaitForChild("Settings") :: ModuleScript) :: any
+local PlayerSettings = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("PlayerSettings") :: ModuleScript) :: any
 local Auras = require((script.Parent :: any).Parent:WaitForChild("Ui"):WaitForChild("Auras") :: ModuleScript) :: any
 local AuraController = require(script.Parent:WaitForChild("AuraController") :: ModuleScript) :: any
 local GhostController = require(script.Parent:WaitForChild("GhostController") :: ModuleScript) :: any
@@ -46,6 +48,8 @@ local function lookOf(who: Participants.Participant, character: Model, wanted: n
 end
 
 function TeamOutlineController.start()
+	PlayerSettings.follow("TeamColor", function(picked: number) MATE.Color = Color3.fromHex(Settings.TeamColors[picked].Line) end)
+	PlayerSettings.follow("EnemyColor", function(picked: number) ENEMY.Color = Color3.fromHex(Settings.EnemyColors[picked].Line) end)
 	RunService:BindToRenderStep("TeamOutlines", Enum.RenderPriority.Last.Value, function()
 		local alive: { [Model]: boolean } = {}
 		local amount = reveal()

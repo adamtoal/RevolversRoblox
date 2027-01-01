@@ -1,7 +1,8 @@
 --!strict
 -- Every sound belongs to one of two groups, Music or Effects, so the Settings menu can turn each up, down and off.
 -- A Sound that names no group joins Effects by itself; music has to be put in SoundService.Music.
--- The gunshots' own group (SoundService.Shots, which QuietShots turns down) sits inside Effects.
+-- The gunshots' own group (SoundService.Shots, which QuietShots turns down) sits inside Effects, and inside that only the
+-- real gunshots (Assets.Effects.ShotSounds), not the footsteps: Gunshots. Ui/UiSounds play in Effects.MenuSounds. Both have their own slider.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -98,6 +99,11 @@ function SoundController.start()
 	end
 	local shots = SoundService:FindFirstChild("Shots")
 	if shots then shots.Parent = groups.Effects end
+	for name, parent in { Gunshots = shots or groups.Effects, MenuSounds = groups.Effects } do
+		local group = Instance.new("SoundGroup")
+		group.Name, group.Parent = name, parent
+		PlayerSettings.follow(name, function(volume: number) group.Volume = volume end)
+	end
 
 	local function join(item: Instance)
 		if item:IsA("Sound") and item.SoundGroup == nil then item.SoundGroup = groups.Effects end

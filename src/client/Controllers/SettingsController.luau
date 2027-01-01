@@ -1,6 +1,7 @@
 --!strict
--- The Settings menu (UI: adamtoal): sliders, switches, the roll key and codes. Drives the hand-built
--- StarterGui.Settings; the look lives there. What the settings do is up to the screens that follow them (Ui/PlayerSettings).
+-- The Settings menu (UI: adamtoal): five tabs of sliders, switches, choices and the roll key, a window that shows what they do
+-- (Ui/SettingsWindow), and codes. Drives the hand-built StarterGui.Settings; the look lives there. A row is named after its setting;
+-- what is in it (Track, Switch, Pick1...) says what kind it is. What the settings do is up to the screens that follow them (Ui/PlayerSettings).
 -- Opens from the lobby HUD, the top bar and the P key (in first person the mouse can't reach the top bar). A match goes on behind it.
 
 local GuiService = game:GetService("GuiService")
@@ -16,6 +17,8 @@ local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local Ui = (script.Parent :: any).Parent:WaitForChild("Ui")
 local Graphics = require(Ui:WaitForChild("Graphics") :: ModuleScript) :: any
 local PlayerSettings = require(Ui:WaitForChild("PlayerSettings") :: ModuleScript) :: any
+local CrosshairShape = require(Ui:WaitForChild("CrosshairShape") :: ModuleScript) :: any
+local SettingsWindow = require(Ui:WaitForChild("SettingsWindow") :: ModuleScript) :: any
 local UiSounds = require(Ui:WaitForChild("UiSounds") :: ModuleScript) :: any
 local buttonFx = require(Ui:WaitForChild("ButtonFx") :: ModuleScript) :: any
 
@@ -25,21 +28,25 @@ local ON, OFF = ColorSequence.new(Color3.fromHex("3fae2a"), Color3.fromHex("74dc
 local KNOB_IN = 18 / 74 -- of a switch: from its edge to the middle of its knob
 local FADED = 0.55 -- see-through part of a slider whose switch is off
 local WORKED, FAILED = Color3.fromHex("8df06a"), Color3.fromHex("ff9a8a") -- what a code answered
-local PICKED, UNPICKED = Color3.fromHex("ffc23a"), Color3.fromHex("2a1409") -- ring around a crosshair colour
+local PICKED, UNPICKED = Color3.fromHex("ffc23a"), Color3.fromHex("2a1409") -- ring around a colour
+local TABS = { "Controls", "Crosshair", "Screen", "Players", "Sound" } -- each has Tabs[name] and Plate[name .. "Page"]
+local PREVIEW, PREVIEW_ROOM = 3, 66 -- the big crosshair: times its real size, or what fits (design pixels from the middle)
+local BOARD_HEIGHT = 800 -- of the design
 
 local SettingsController = {}
 
 local player = Players.LocalPlayer
 local gui: any, board: any, codes: any
 local menuInput: InputContext
+local openTab = TABS[1]
 local listening = false -- waiting for a new roll key
 
 local function percent(value: number): string return `{math.round(value * 100)}%` end
-local SLIDERS: { [string]: (number) -> string } = {
+local function pixels(value: number): string return tostring(value) end
+local WRITE: { [string]: (number) -> string } = {
 	Sensitivity = function(value) return string.format("%.2f", value) end,
-	FieldOfView = function(value) return tostring(value) end,
-	Music = percent,
-	Effects = percent,
+	FieldOfView = pixels, CrosshairSize = pixels, CrosshairGap = pixels, CrosshairThickness = pixels,
+	HudSize = percent, Music = percent, Effects = percent, Gunshots = percent, MenuSounds = percent,
 }
 
 -- Something else fills the screen: no menu on top of it.
@@ -49,16 +56,46 @@ local function blocked(): boolean
 end
 
 local function row(name: string): any
-	return board:FindFirstChild(name, true)
+	return board.Plate:FindFirstChild(name, true)
 end
 
 -- The number next to a slider, or "Off".
 local function showValue(name: string)
-	row(name).Value.Text = if PlayerSettings.get(name .. "On") == false then "Off" else SLIDERS[name](PlayerSettings.get(name))
+	row(name).Value.Text = if PlayerSettings.get(name .. "On") == false then "Off" else WRITE[name](PlayerSettings.get(name))
 end
 
 local function showKey(text: string?)
 	row("RollKey").Key.Top.Label.Text = text or Settings.RollKeys[PlayerSettings.get("RollKey")]
+end
+
+-- With a controller the first thing of the tab is selected.
+local function selectFirst()
+	if UserInputService.PreferredInput ~= Enum.PreferredInput.Gamepad then return end
+	local first: any = nil
+	for _, line in board.Plate[openTab .. "Page"]:GetChildren() do
+		if line:IsA("Frame") and line.Visible and line.LayoutOrder > 0 and (first == nil or line.LayoutOrder < first.LayoutOrder) then first = line end
+	end
+	GuiService.SelectedObject = first:FindFirstChild("Hit") or first:FindFirstChild("Switch") or first:FindFirstChild("Pick1")
+end
+
+local function showTab(name: string)
+	openTab, listening = name, false
+	showKey()
+	for _, tab in TABS do
+		local open = tab == name
+		board.Plate[tab .. "Page"].Visible = open
+		local button, like = board.Tabs[tab], if open then board.Codes else board.Reset -- gold, or plain wood
+		button.BackgroundColor3, button.Top.Rim.BackgroundColor3 = like.BackgroundColor3, like.Top.Rim.BackgroundColor3
+		button.Top.Face.UIGradient.Color = like.Top.Face.UIGradient.Color
+	end
+	SettingsWindow.tab(name)
+end
+
+-- Controller: the next or the previous tab.
+local function turnTab(way: number)
+	if not board.Visible then return end
+	showTab(TABS[(table.find(TABS, openTab) :: number - 1 + way) % #TABS + 1])
+	selectFirst()
 end
 
 local function setOpen(open: boolean)
@@ -67,7 +104,9 @@ local function setOpen(open: boolean)
 	board.Visible, codes.Visible, listening = true, false, false
 	showKey()
 	GuiService.TouchControlsEnabled = not open
-	GuiService.SelectedObject = if open and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then row("Sensitivity").Hit else nil
+	SettingsWindow.open(open)
+	GuiService.SelectedObject = nil
+	if open then selectFirst() end
 end
 
 function SettingsController.toggle() setOpen(not gui.Enabled) end
@@ -124,28 +163,33 @@ local function buildSwitch(line: any, setting: string)
 	end)
 end
 
-local function buildColors()
-	local line = row("Crosshair")
-	for i, hex in Settings.CrosshairColors do
-		line["Color" .. i].Activated:Connect(function() PlayerSettings.set("Crosshair", i) end)
+-- One of several: colours get a ring, buttons turn green. Pick1, Pick2... are the setting's numbers.
+local function buildPicks(line: any, setting: string)
+	local range = Settings.Ranges[setting]
+	for i = range.Min, range.Max do
+		line["Pick" .. i].Activated:Connect(function() PlayerSettings.set(setting, i) end)
 	end
-	PlayerSettings.follow("Crosshair", function(picked: number)
-		for i in Settings.CrosshairColors do line["Color" .. i].UIStroke.Color = if i == picked then PICKED else UNPICKED end
-		for _, bar in line.Preview:GetChildren() do
-			if bar.Name == "Line" then bar.BackgroundColor3 = Color3.fromHex(Settings.CrosshairColors[picked]) end
+	PlayerSettings.follow(setting, function(picked: number)
+		for i = range.Min, range.Max do
+			local button = line["Pick" .. i]
+			if button:FindFirstChild("Label") then button.UIGradient.Color = if i == picked then ON else OFF else button.UIStroke.Color = if i == picked then PICKED else UNPICKED end
 		end
 	end)
 end
 
--- Low, Medium, High: Level1 to Level3.
-local function buildGraphics()
-	local line, range = row("Graphics"), Settings.Ranges.Graphics
-	for i = range.Min, range.Max do
-		line["Level" .. i].Activated:Connect(function() PlayerSettings.set(Graphics.Setting, i) end)
+-- The crosshair, big, over its own rows.
+local function buildPreview()
+	local preview = row("Preview")
+	local scale = Instance.new("UIScale")
+	scale.Parent = preview.Middle
+	local draw = CrosshairShape(preview.Middle)
+	local function again()
+		local reach = PlayerSettings.get("CrosshairSize") + PlayerSettings.get("CrosshairGap") + PlayerSettings.get("CrosshairThickness")
+		scale.Scale = math.min(PREVIEW, PREVIEW_ROOM / reach) * board.AbsoluteSize.Y / BOARD_HEIGHT
+		draw(0)
 	end
-	PlayerSettings.follow(Graphics.Setting, function(picked: number)
-		for i = range.Min, range.Max do line["Level" .. i].UIGradient.Color = if i == picked then ON else OFF end
-	end)
+	for _, name in { "Crosshair", "CrosshairShape", "CrosshairSize", "CrosshairGap", "CrosshairThickness", "CrosshairOutline" } do PlayerSettings.follow(name, again) end
+	board:GetPropertyChangedSignal("AbsoluteSize"):Connect(again)
 end
 
 local function buildRollKey()
@@ -175,13 +219,10 @@ local function buildRollKey()
 	PlayerSettings.follow("RollKey", function() showKey() end)
 end
 
--- With fingers there is no mouse and no roll key: the sensitivity gets that box for itself.
+-- With fingers there are no keys; the other rows close up.
 local function fitTouch()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	local line, key = row("Sensitivity"), row("RollKey")
-	key.Visible = not touch
-	line.Label.Text = if touch then "Look sensitivity" else "Mouse sensitivity"
-	line.Position = if touch then UDim2.fromScale(0, (1 - line.Size.Y.Scale) / 2) else UDim2.fromScale(0, 1 - key.Position.Y.Scale - key.Size.Y.Scale)
+	row("RollKey").Visible, row("ControlsList").Visible = not touch, not touch
 end
 
 local function buildCodes()
@@ -242,6 +283,8 @@ local function buildInput()
 	for name in Settings.RollKeys do table.insert(block, (K :: any)[name]) end
 	newAction(menuInput, "Block", block)
 	newAction(menuInput, "Close", { K.ButtonB }).Pressed:Connect(function() setOpen(false) end)
+	newAction(menuInput, "LastTab", { K.ButtonL1 }).Pressed:Connect(function() turnTab(-1) end)
+	newAction(menuInput, "NextTab", { K.ButtonR1 }).Pressed:Connect(function() turnTab(1) end)
 	menuInput.Parent = ReplicatedStorage
 end
 
@@ -255,14 +298,17 @@ function SettingsController.start()
 	playerGui:WaitForChild("Hud")
 
 	buildInput()
-	for name in SLIDERS do buildSlider(name) end
-	buildSwitch(row("Music"), "MusicOn")
-	buildSwitch(row("Effects"), "EffectsOn")
-	buildSwitch(row("Names"), "Names")
-	buildSwitch(row("KillFeed"), "KillFeed")
-	buildSwitch(row("Trading"), "Trading")
-	buildColors()
-	buildGraphics()
+	SettingsWindow.start(board:WaitForChild("Window"))
+	for _, tab in TABS do
+		for _, line in board.Plate[tab .. "Page"]:GetChildren() do
+			if line:FindFirstChild("Track") then buildSlider(line.Name) end
+			if line:FindFirstChild("Switch") then buildSwitch(line, if line:FindFirstChild("Track") then line.Name .. "On" else line.Name) end
+			if line:FindFirstChild("Pick1") then buildPicks(line, if line.Name == "Graphics" then Graphics.Setting else line.Name) end
+		end
+		buttonFx(board.Tabs[tab], function() showTab(tab) end)
+	end
+	buildPreview()
+	showTab(openTab)
 	buildRollKey()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(fitTouch)
 	fitTouch()

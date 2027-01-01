@@ -43,10 +43,7 @@ return table.freeze({
 	GamepadDeadzone = 0.15,
 	PitchLimit = 80, -- degrees up or down
 
-	-- Crosshair (pixels): four lines with a gap and a centre dot. Kick = how much the gap grows per shot.
-	CrosshairGap = 6,
-	CrosshairLineLength = 8,
-	CrosshairThickness = 2,
+	-- Crosshair: how much its gap grows per shot, in pixels. The rest is up to the player (Config/Settings).
 	CrosshairKick = 6,
 	CrosshairKickRecover = 0.25, -- seconds to shrink back
 })
