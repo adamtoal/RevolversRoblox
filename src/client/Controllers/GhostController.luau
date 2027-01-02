@@ -12,6 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"):WaitForChild("Ghost") :: ModuleScript)
 local AuraLooks = require(Shared:WaitForChild("Config"):WaitForChild("Auras") :: ModuleScript)
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
+local SmoothMotionController = require(script.Parent:WaitForChild("SmoothMotionController") :: ModuleScript)
 local Viewmodel = require(script.Parent:WaitForChild("Viewmodel") :: ModuleScript)
 
 type Ghost = {
@@ -114,8 +115,9 @@ local function draw(body: Model, ghost: Ghost, camera: Camera)
 	if root == nil or humanoid == nil then return end
 	local own = body == Players.LocalPlayer.Character
 	local hidden = own and Viewmodel.shown() ~= nil
-	local feet = root.Position.Y - root.Size.Y / 2 - humanoid.HipHeight
-	local tall = root.Position.Y + 3 - feet
+	local at = SmoothMotionController.drawn(root).Position
+	local feet = at.Y - root.Size.Y / 2 - humanoid.HipHeight
+	local tall = at.Y + 3 - feet
 	local line = -Config.Soft + ghost.solid * (1 + 2 * Config.Soft) -- everything below it is solid
 	ghost.edge.Enabled = not hidden
 	if not hidden then
@@ -131,10 +133,10 @@ local function draw(body: Model, ghost: Ghost, camera: Camera)
 		end
 	end
 
-	local seen = not hidden and (root.Position - camera.CFrame.Position).Magnitude < Config.Far
+	local seen = not hidden and (at - camera.CFrame.Position).Magnitude < Config.Far
 	for _, e in ghost.mist do e.Enabled = seen and ghost.solid == 0 end
 	local across = camera.CFrame.RightVector
-	foot.CFrame = CFrame.new(root.Position.X, feet + 0.15, root.Position.Z)
+	foot.CFrame = CFrame.new(at.X, feet + 0.15, at.Z)
 	local up = math.max(line, 0) * tall
 	for _, side in { -1, 1 } do
 		(foot:FindFirstChild(if side < 0 then "Left" else "Right") :: Attachment).WorldPosition = foot.Position + Vector3.yAxis * up + across * side * 2.6

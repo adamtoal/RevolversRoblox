@@ -11,6 +11,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assist = require(Shared:WaitForChild("Config"):WaitForChild("Touch") :: ModuleScript).Assist
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 
+local SmoothMotionController = require((script.Parent :: any).Parent:WaitForChild("Controllers"):WaitForChild("SmoothMotionController") :: ModuleScript)
+
 local AIM_AT = { "UpperTorso", "Head", "LowerTorso" }
 
 local AimAssist = {}
@@ -84,8 +86,9 @@ end
 function AimAssist.turn(view: CFrame, wanted: Vector2, aiming: boolean, dt: number): Vector2
 	local character, spot, close = find(view)
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart? -- not a part that bobs along with the animation
+	local now = root and SmoothMotionController.drawn(root).Position
 	local before = if character == target then lastPosition else nil
-	target, lastPosition = character, root and root.Position
+	target, lastPosition = character, now
 	if not aiming then
 		strength, owed = 0, Vector2.zero
 		return wanted
@@ -96,7 +99,7 @@ function AimAssist.turn(view: CFrame, wanted: Vector2, aiming: boolean, dt: numb
 	-- Only a finger that goes their way is pulled along, so you never get stuck on someone.
 	if off.Magnitude > 1e-4 then turn += off.Unit * math.clamp(wanted:Dot(off.Unit) * Assist.Pull * strength, 0, off.Magnitude * math.min(Assist.PullEase * dt, 1)) end
 	-- Both seen from where you are now: only what the enemy moved counts, not what you walked.
-	if before and root then owed += turnBetween(before - view.Position, root.Position - view.Position) * Assist.Follow * strength end
+	if before and now then owed += turnBetween(before - view.Position, now - view.Position) * Assist.Follow * strength end
 	local glide = owed * (1 - math.exp(-3 * dt / Assist.Glide))
 	owed -= glide
 	return turn + glide

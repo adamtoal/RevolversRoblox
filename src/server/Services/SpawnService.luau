@@ -362,6 +362,7 @@ function SpawnService.spawn(player: Participants.Participant, standing: Model?)
 	local look = spawnPart.CFrame.LookVector
 	local facing = if Vector3.new(look.X, 0, look.Z).Magnitude > 0.01 then Vector3.new(look.X, 0, look.Z) else Vector3.zAxis
 	local target = CFrame.lookAlong(top + Vector3.yAxis * height, facing)
+	if armed then character:SetAttribute("SpawnFacing", facing) end -- CameraController looks that way: the body turns with the old view before its owner sees it
 	character:PivotTo(if standing then standing:GetPivot() else target * root.CFrame:ToObjectSpace(character:GetPivot()))
 
 	-- Spawn protection: shots can't eliminate a player with a ForceField (ShotService checks for it).

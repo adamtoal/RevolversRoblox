@@ -52,6 +52,7 @@ local yaw = 0
 local pitch = 0
 local firstPerson = false
 local wantsFirst = false -- the player's choice, for matches
+local facedFor: Model? = nil -- the character the view was turned for when it came into the match
 
 local function inMatch(): boolean
 	local character = player.Character
@@ -179,6 +180,13 @@ local function update(deltaTime: number)
 	local head = character and character:FindFirstChild("Head") :: BasePart?
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if camera == nil or character == nil or head == nil or root == nil then return end
+
+	-- A new life starts looking where the spawn looks, not where the last one ended.
+	if facedFor ~= character then
+		facedFor = character
+		local facing = character:GetAttribute("SpawnFacing")
+		if typeof(facing) == "Vector3" then CameraController.face(facing) end
+	end
 
 	firstPerson = wantsFirst and inMatch() and CameraController.film == nil
 	local gamepad = usingGamepad()

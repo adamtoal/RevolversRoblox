@@ -163,6 +163,7 @@ function ScoreboardController.start()
 	list = gui:WaitForChild("List")
 	round = ReplicatedStorage:WaitForChild("Round")
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) -- ours replaces Roblox's
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false) -- one shot kills: it only showed up empty, and pushed Leave Match aside
 
 	buttonFx(gui.PlayersButton, function()
 		if inRound() then return MatchBoardController.switch() end

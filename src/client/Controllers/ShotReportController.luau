@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Participants = require(Shared:WaitForChild("Participants") :: ModuleScript)
 local Remotes = require(Shared:WaitForChild("Remotes") :: ModuleScript)
 local CameraController = require(script.Parent:WaitForChild("CameraController") :: ModuleScript)
+local SmoothMotionController = require(script.Parent:WaitForChild("SmoothMotionController") :: ModuleScript)
 
 local DUMMY_TAG = "HitDebugDummy" -- Studio test dummies (Server/Services/HitHistory) count as targets
 
@@ -29,7 +30,7 @@ local function views(): { { target: Model, root: Vector3 } }
 	local function add(model: Model?)
 		local root = model and model:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if model and root then
-			table.insert(list, { target = model, root = root.Position })
+			table.insert(list, { target = model, root = SmoothMotionController.drawn(root).Position })
 		end
 	end
 	for _, other in Participants.all() do
