@@ -25,7 +25,7 @@ return table.freeze({
 	SpawnAny = 10, -- studs a spot may be worse than the best one and still be picked, so it isn't predictable
 	LobbyApart = 3.5, -- studs from anyone else in the saloon, while there is such a spot
 	SpawnApart = 12, -- studs from anyone else, teammates too, while there is such a spot
-	RoundDuration = table.freeze({ TeamDeathmatch = 210, FreeForAll = 300, Bounty = 300 }), -- seconds
+	RoundDuration = table.freeze({ TeamDeathmatch = 210, FreeForAll = 180, Bounty = 210 }), -- seconds
 	IntermissionDuration = 8, -- seconds the winner is shown before the next round
 	RespawnDelay = 2.5, -- seconds; brief says about 2-3
 	LoadWait = 60, -- seconds after which someone counts as loaded even if their game never said so

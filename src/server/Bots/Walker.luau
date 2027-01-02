@@ -34,14 +34,16 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
--- Turns one direction towards another, easing in at the end, never faster than a person moves their mouse.
-function Walker.turn(from: Vector3, to: Vector3, rate: number, dt: number): Vector3
+-- Turns one direction towards another like a person moves their mouse: it builds up speed, has a top speed and slows down at the end.
+-- `speed` is what the last call gave back (radians per second), 0 from a standstill.
+function Walker.turn(from: Vector3, to: Vector3, rate: number, dt: number, speed: number): (Vector3, number)
 	local angle = math.acos(math.clamp(from:Dot(to), -1, 1))
-	if angle < 1e-3 then return to end
+	if angle < 1e-3 then return to, 0 end
 	local axis = from:Cross(to)
 	if axis.Magnitude < 1e-3 then axis = Vector3.yAxis end -- straight behind
-	local step = math.min(angle * (1 - math.exp(-rate * dt)), math.rad(Bots.MaxTurn) * dt)
-	return (CFrame.fromAxisAngle(axis.Unit, step) * from).Unit
+	local fastest = math.min(speed + math.rad(Bots.TurnBuildUp) * dt, math.rad(Bots.MaxTurn))
+	local step = math.min(angle * (1 - math.exp(-rate * dt)), fastest * dt)
+	return (CFrame.fromAxisAngle(axis.Unit, step) * from).Unit, if dt > 0 then step / dt else speed
 end
 
 function Walker.new(bot: Participants.Participant)
@@ -69,6 +71,7 @@ function Walker.new(bot: Participants.Participant)
 		look = nil :: Vector3?,
 		home = nil :: Vector3?, -- which way its spot in the saloon faces
 		heading = Vector3.zAxis, -- where the body faces
+		headingSpeed = 0, -- how fast that turns (Walker.turn)
 		rollAt = 0,
 		secondJumpAt = nil :: number?,
 		checkedAt = 0,
@@ -422,7 +425,7 @@ function Walker.turnBody(self: Walker, humanoid: Humanoid, root: BasePart, dt: n
 	if climbing or wanted.Magnitude < 0.05 then
 		self.heading = flat(root.CFrame.LookVector).Unit
 	else
-		self.heading = Walker.turn(self.heading, wanted.Unit, if self.face then 25 else 9, dt)
+		self.heading, self.headingSpeed = Walker.turn(self.heading, wanted.Unit, if self.face then 25 else 9, dt, self.headingSpeed)
 		self:set("LookAction", self.heading)
 	end
 	self:set("FaceCameraAction", not climbing) -- on a ladder the game turns it

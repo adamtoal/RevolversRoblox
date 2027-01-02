@@ -69,11 +69,11 @@ return table.freeze({
 
 	-- How good they are: each bot gets one number from every pair and keeps it. Bots/Difficulty shifts them a little.
 	Skill = table.freeze({
-		Reaction = table.freeze({ 0.34, 0.68 }), -- from seeing someone to starting to aim (longer when far away)
-		AimError = table.freeze({ 1.5, 3.1 }), -- degrees, once settled
+		Reaction = table.freeze({ 0.66, 1.2 }), -- from seeing someone to starting to aim (longer when far away)
+		AimError = table.freeze({ 1.75, 3.6 }), -- degrees, once settled
 		FirstError = table.freeze({ 2.5, 4.5 }), -- times AimError when they start to aim
 		Settle = table.freeze({ 0.25, 0.55 }), -- seconds to get from there to AimError
-		TurnRate = table.freeze({ 9, 15 }), -- how fast the gun follows
+		TurnRate = table.freeze({ 7, 12 }), -- how fast the gun follows
 		Follow = table.freeze({ 7, 13 }), -- how closely they keep up with someone who moves; lower = more behind
 		Lead = table.freeze({ 0.3, 1 }), -- how much of that they make up for
 		Trigger = table.freeze({ 0.08, 0.48 }), -- hesitation before each shot, picked anew every time
@@ -90,7 +90,8 @@ return table.freeze({
 	BodyWidth = 1.2, -- this many studs beside it if that is more, and
 	Impatience = 6, -- so many degrees more for every second they have been ready to shoot
 	Blink = 0.6, -- seconds someone can be out of sight without the bot starting over
-	MaxTurn = 270, -- degrees per second, the fastest a bot ever turns to look or aim
+	MaxTurn = 200, -- degrees per second, the fastest a bot ever turns to look or aim
+	TurnBuildUp = 500, -- degrees per second, every second: how quickly a turn gets up to speed; lower = a softer start
 	TooClose = 5, -- studs; an enemy nearer than this is aimed at as if it were this far away
 	NewMistake = table.freeze({ 0.35, 0.9 }), -- seconds between changes of the aiming mistake
 

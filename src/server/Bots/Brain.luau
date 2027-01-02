@@ -84,6 +84,7 @@ function Brain.new(bot: Participants.Participant)
 		targetAt = 0,
 		belief = Vector3.zero, -- where it thinks the target's chest is
 		aim = Vector3.zAxis, -- where the gun points
+		aimSpeed = 0, -- how fast that turns (Walker.turn)
 		mistake = Vector2.zero, -- degrees
 		mistakeGoal = Vector2.zero,
 		mistakeAt = 0,
@@ -230,7 +231,7 @@ function Brain.pickTarget(self: Brain, root: BasePart)
 		self:lost(true)
 		return
 	end
-	if self.target == nil then self.aim = root.CFrame.LookVector end
+	if self.target == nil then self.aim, self.aimSpeed = root.CFrame.LookVector, 0 end
 	self.target, self.targetAt = best, now
 	self.belief = self.known[best].position
 	self.fireAt = now + between(Bots.Skill.Trigger) * self.slowness
@@ -346,7 +347,7 @@ function Brain.shoot(self: Brain, character: Model, root: BasePart, known: Known
 	local from = muzzle
 	local straight = CFrame.lookAt(from, believed)
 	local wanted = (straight * CFrame.Angles(math.rad(self.mistake.Y * size), math.rad(self.mistake.X * size), 0)).LookVector
-	self.aim = Walker.turn(self.aim, wanted, skill.TurnRate, dt)
+	self.aim, self.aimSpeed = Walker.turn(self.aim, wanted, skill.TurnRate, dt, self.aimSpeed)
 	self.walker.face = self.aim
 	self.walker:set("AimAction", self.aim)
 
